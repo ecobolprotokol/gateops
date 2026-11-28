@@ -1,14 +1,14 @@
 import { getActivityListAction } from "@/app/actions/activity";
 import { getGateListAction } from "@/app/actions/gate";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDateTime, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface HistoryPageProps {
   searchParams: Promise<{ 
@@ -71,96 +71,35 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Tanggal Mulai</label>
-              <Input type="date" value={dateFrom} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("dateFrom", e.target.value);
-                else url.searchParams.delete("dateFrom");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput type="date" name="dateFrom" value={dateFrom} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Tanggal Akhir</label>
-              <Input type="date" value={dateTo} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("dateTo", e.target.value);
-                else url.searchParams.delete("dateTo");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput type="date" name="dateTo" value={dateTo} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Nama</label>
-              <Input placeholder="Nama" value={name} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("name", e.target.value);
-                else url.searchParams.delete("name");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput name="name" placeholder="Nama" value={name} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">NRP</label>
-              <Input placeholder="NRP" value={nrp} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("nrp", e.target.value);
-                else url.searchParams.delete("nrp");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput name="nrp" placeholder="NRP" value={nrp} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Gate</label>
-              <Select value={gateId} onValueChange={value => {
-                const url = new URL(window.location.href);
-                if (value) url.searchParams.set("gateId", value);
-                else url.searchParams.delete("gateId");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Semua Gate" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Semua Gate</SelectItem>
-                  {gates.map(g => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <QueryParamSelect name="gateId" value={gateId} options={[{ value: "", label: "Semua Gate" }, ...gates.map(g => ({ value: g.id, label: g.name }))]} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Tujuan</label>
-              <Input placeholder="Tujuan" value={tujuan} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("tujuan", e.target.value);
-                else url.searchParams.delete("tujuan");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput name="tujuan" placeholder="Tujuan" value={tujuan} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Status</label>
-              <Select value={status} onValueChange={value => {
-                const url = new URL(window.location.href);
-                if (value !== "ALL") url.searchParams.set("status", value);
-                else url.searchParams.delete("status");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Semua</SelectItem>
-                  <SelectItem value="AKTIF">AKTIF</SelectItem>
-                  <SelectItem value="SELESAI">SELESAI</SelectItem>
-                </SelectContent>
-              </Select>
+              <QueryParamSelect name="status" value={status} options={[{ value: "ALL", label: "Semua" }, { value: "AKTIF", label: "AKTIF" }, { value: "SELESAI", label: "SELESAI" }]} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">&nbsp;</label>
-              <Button variant="outline" onClick={() => window.location.href = "/riwayat"}>
-                Reset Filter
-              </Button>
+              <Link href="/riwayat"><Button variant="outline">Reset Filter</Button></Link>
             </div>
           </div>
         </CardContent></Card>
