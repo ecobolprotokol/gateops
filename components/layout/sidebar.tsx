@@ -32,7 +32,6 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
   SUPER_ADMIN: [
     { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
     { label: "Data Personel", href: "/personel", icon: "Users" },
-    { label: "Keluar-Masuk", href: "/keluar-masuk/scan", icon: "LogOut" },
     { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
     { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
     { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
