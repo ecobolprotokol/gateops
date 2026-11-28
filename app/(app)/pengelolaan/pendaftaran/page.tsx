@@ -1,13 +1,11 @@
 import { getRegistrationLinkAction } from "@/app/actions/registration";
 import { getPendingRegistrationsAction } from "@/app/actions/personnel";
-import { approveRegistrationAction, rejectRegistrationAction } from "@/app/actions/personnel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { RegistrationLinkControls, RegistrationApprovalActions } from "@/components/registration/registration-controls";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 interface RegistrationPageProps {
   searchParams: Promise<{ tab?: string; page?: string }>;
