@@ -1,6 +1,6 @@
 // import "server-only"; // Temporarily disabled for test compatibility
 
-import { eq, and, desc, asc, count, inArray } from "drizzle-orm";
+import { eq, and, desc, asc, count, inArray, ilike, or } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, persitLinks, activities, type Account, type PersitLink } from "../db/schema";
 import { hashPassword } from "../auth/crypto";
@@ -180,5 +180,59 @@ export async function getPersitDashboard(persitAccountId: string): Promise<{ lin
     link: linkData,
     personnel: personnel[0],
     presence: activeActivity.length > 0 ? "DI LUAR" : "DI DALAM",
+  };
+}
+
+export async function getPersitAccountList(filters: {
+  search?: string;
+  status?: "AKTIF" | "NONAKTIF" | "ALL";
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<{
+  data: (Account & { requestedNrp: string; linkStatus: "MENUNGGU" | "DISETUJUI" | "DITOLAK"; personnelName?: string; presence: "DI DALAM" | "DI LUAR" })[];
+  total: number;
+}> {
+  const { search = "", status = "ALL", page = 1, pageSize = 25 } = filters;
+  const db = getDb();
+  const conditions = [eq(accounts.role, "PERSIT")];
+  if (search.trim()) {
+    conditions.push(or(ilike(accounts.nama, `%${search.trim()}%`), ilike(accounts.username, `%${search.trim()}%`))!);
+  }
+  if (status === "AKTIF") conditions.push(eq(accounts.status, "AKTIF"));
+  if (status === "NONAKTIF") conditions.push(eq(accounts.status, "NONAKTIF"));
+  const whereClause = and(...conditions);
+  const totalResult = await db.select({ count: count() }).from(accounts).where(whereClause);
+  const total = totalResult[0]?.count ?? 0;
+  const persitAccounts = await db.select().from(accounts).where(whereClause)
+    .orderBy(asc(accounts.nama)).limit(pageSize).offset((page - 1) * pageSize);
+  const ids = persitAccounts.map(account => account.id);
+  if (ids.length === 0) return { data: [], total };
+  const links = await db.select({
+    persitAccountId: persitLinks.persitAccountId,
+    requestedNrp: persitLinks.requestedNrp,
+    status: persitLinks.status,
+    personnelAccountId: persitLinks.personnelAccountId,
+  }).from(persitLinks).where(inArray(persitLinks.persitAccountId, ids));
+  const personnelIds = links.map(link => link.personnelAccountId).filter((id): id is string => Boolean(id));
+  const personnel = personnelIds.length
+    ? await db.select({ id: accounts.id, nama: accounts.nama }).from(accounts).where(inArray(accounts.id, personnelIds))
+    : [];
+  const personnelById = new Map(personnel.map(person => [person.id, person.nama]));
+  const active = await db.select({ personnelAccountId: activities.personnelAccountId })
+    .from(activities).where(and(eq(activities.status, "AKTIF"), inArray(activities.personnelAccountId, ids)));
+  const activeIds = new Set(active.map(activity => activity.personnelAccountId));
+  const linkByAccount = new Map(links.map(link => [link.persitAccountId, link]));
+  return {
+    data: persitAccounts.map(account => {
+      const link = linkByAccount.get(account.id);
+      return {
+        ...account,
+        requestedNrp: link?.requestedNrp ?? "-",
+        linkStatus: link?.status ?? "DITOLAK",
+        personnelName: link?.personnelAccountId ? personnelById.get(link.personnelAccountId) : undefined,
+        presence: activeIds.has(account.id) ? "DI LUAR" : "DI DALAM",
+      };
+    }),
+    total,
   };
 }
