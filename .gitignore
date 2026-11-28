@@ -44,8 +44,7 @@ next-env.d.ts
 *.swo
 
 # Drizzle
-drizzle/*.sql
-!drizzle/0000_initial.sql
+
 
 # Logs
 logs
