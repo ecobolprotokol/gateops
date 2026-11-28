@@ -28,11 +28,11 @@ export default async function PersitDataPage({ searchParams }: PersitPageProps) 
       <Card>
         <CardHeader><CardTitle>Daftar Keluarga Persit</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
+            <div className="min-w-0">
               <QueryParamInput name="search" placeholder="Cari nama atau username Persit..." value={search} />
             </div>
-            <QueryParamSelect name="status" value={status} className="w-[200px]" options={[
+            <QueryParamSelect name="status" value={status} className="max-w-full sm:w-full sm:shrink-0" options={[
               { value: "ALL", label: "Semua status" },
               { value: "AKTIF", label: "AKTIF" },
               { value: "NONAKTIF", label: "NONAKTIF" },

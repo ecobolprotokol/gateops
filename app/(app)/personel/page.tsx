@@ -40,11 +40,11 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
           <CardTitle>Daftar Personel</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
+            <div className="min-w-0">
               <QueryParamInput name="search" placeholder="Cari nama, NRP, username..." value={search} />
             </div>
-            <QueryParamSelect name="status" value={status} className="w-[200px]" options={[{ value: "ALL", label: "Semua" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }, { value: "MENUNGGU", label: "Menunggu Persetujuan" }]} />
+            <QueryParamSelect name="status" value={status} className="max-w-full sm:w-full sm:shrink-0" options={[{ value: "ALL", label: "Semua" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }, { value: "MENUNGGU", label: "Menunggu Persetujuan" }]} />
           </div>
 
           <div className="overflow-x-auto">
