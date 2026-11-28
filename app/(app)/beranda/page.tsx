@@ -63,7 +63,29 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, []);
 
   const startGpsTracking = React.useCallback(() => {
-    if (typeof window === "undefined" || (window as any).__gpsTrackingInterval) return;
+    if (typeof window === "undefined" || (window as any).__gpsTrackingController) return;
+
+    let watchId: number | null = null;
+    let heartbeatId: number | null = null;
+    let lastReportAt = 0;
+    let inFlight = false;
+
+    const sendLocation = async (latitude: number, longitude: number) => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const response = await fetch("/api/gps/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ permissionState: "GRANTED", latitude, longitude }),
+        });
+        if (response.ok) lastReportAt = Date.now();
+      } catch {
+        // A later watch/heartbeat callback retries the report.
+      } finally {
+        inFlight = false;
+      }
+    };
 
     const reportDenied = async () => {
       try {
@@ -75,39 +97,55 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       } catch {}
     };
 
-    const reportGps = () => {
+    const requestCurrentPosition = () => {
       if (!navigator.geolocation) {
         void reportDenied();
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          try {
-            await fetch("/api/gps/report", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                permissionState: "GRANTED",
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-              }),
-            });
-          } catch {}
-        },
+        position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
         () => { void reportDenied(); },
-        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
       );
     };
 
-    reportGps();
-    (window as any).__gpsTrackingInterval = window.setInterval(reportGps, 2 * 60 * 1000);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") requestCurrentPosition();
+    };
+
+    if (!navigator.geolocation) {
+      void reportDenied();
+      return;
+    }
+
+    // Watch for movement; the heartbeat also refreshes a stationary device's location.
+    watchId = navigator.geolocation.watchPosition(
+      position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
+      () => { void reportDenied(); },
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
+    );
+    requestCurrentPosition();
+    heartbeatId = window.setInterval(() => {
+      if (document.visibilityState === "visible" && Date.now() - lastReportAt >= 45000) {
+        requestCurrentPosition();
+      }
+    }, 30000);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    (window as any).__gpsTrackingController = {
+      stop: () => {
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        if (heartbeatId !== null) window.clearInterval(heartbeatId);
+        document.removeEventListener("visibilitychange", handleVisibility);
+      },
+    };
   }, []);
 
   const stopGpsTracking = React.useCallback(() => {
     if (typeof window === "undefined") return;
-    const interval = (window as any).__gpsTrackingInterval;
-    if (interval) window.clearInterval(interval);
-    (window as any).__gpsTrackingInterval = null;
+    const controller = (window as any).__gpsTrackingController;
+    if (controller?.stop) controller.stop();
+    (window as any).__gpsTrackingController = null;
   }, []);
 
   const fetchGpsStatus = React.useCallback(async () => {
@@ -117,7 +155,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       const data = await res.json();
       if (data.gps) {
         setGpsStatus(data.gps.status);
-        if (data.gps.latitude && data.gps.longitude) {
+        if (data.gps.latitude !== null && data.gps.longitude !== null) {
           setGpsLocation({ lat: data.gps.latitude, lng: data.gps.longitude });
         }
       }
