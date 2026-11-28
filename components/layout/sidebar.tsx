@@ -21,6 +21,9 @@ import {
   FileText,
   Home,
   QrCode,
+  Activity,
+  ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -31,14 +34,26 @@ interface SidebarProps {
 export const menuItems: Record<string, SidebarMenuItem[]> = {
   SUPER_ADMIN: [
     { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
-    { label: "Data Personel", href: "/personel", icon: "Users" },
-    { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
-    { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
-    { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
-    { label: "Verifikasi Persit", href: "/keluarga/verifikasi", icon: "UserCheck" },
     {
-      label: "Pengelolaan",
-      icon: "Settings",
+      label: "Pemantauan",
+      icon: "Activity",
+      children: [
+        { label: "Data Personel", href: "/personel", icon: "Users" },
+        { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
+        { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
+        { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
+      ],
+    },
+    {
+      label: "Verifikasi",
+      icon: "ShieldCheck",
+      children: [
+        { label: "Verifikasi Persit", href: "/keluarga/verifikasi", icon: "UserCheck" },
+      ],
+    },
+    {
+      label: "Administrasi",
+      icon: "SlidersHorizontal",
       children: [
         { label: "Gate", href: "/pengelolaan/gate", icon: "DoorOpen" },
         { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
@@ -50,10 +65,16 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
   ],
   KOMANDAN: [
     { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
-    { label: "Data Personel", href: "/personel", icon: "Users" },
-    { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
-    { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
-    { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
+    {
+      label: "Pemantauan",
+      icon: "Activity",
+      children: [
+        { label: "Data Personel", href: "/personel", icon: "Users" },
+        { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
+        { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
+        { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
+      ],
+    },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
   PERSONEL: [
@@ -81,7 +102,7 @@ export const iconMap: Record<string, React.ReactNode> = {
   UserCog: <UserCog className="h-5 w-5" aria-hidden="true" />,
   FileText: <FileText className="h-5 w-5" aria-hidden="true" />,
   Home: <Home className="h-5 w-5" aria-hidden="true" />,
-  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,
+  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,\n  Activity: <Activity className="h-5 w-5" aria-hidden="true" />,\n  ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,\n  SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
 };
 
 export function Sidebar({ role, user }: SidebarProps) {
