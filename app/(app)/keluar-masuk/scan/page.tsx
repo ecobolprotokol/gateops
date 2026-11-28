@@ -225,8 +225,9 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
 
   React.useEffect(() => {
     return () => {
+      // Kamera hanya aktif selama halaman scan terbuka.
+      // GPS tracking sengaja dibiarkan berjalan lintas halaman.
       stopCamera();
-      stopGpsTracking();
     };
   }, []);
 
