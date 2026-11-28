@@ -25,9 +25,7 @@ const personelItems: NavItem[] = [
 
 const persitItems: NavItem[] = [
   { label: "Beranda", href: "/beranda", icon: Home },
-  { label: "Scan QR", href: "/keluar-masuk/scan", icon: QrCode },
   { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: History },
-  { label: "Keluarga", href: "/keluarga", icon: Users },
   { label: "Pengaturan", href: "/pengaturan", icon: Settings },
 ];
 
