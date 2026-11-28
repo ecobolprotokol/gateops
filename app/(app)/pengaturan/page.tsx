@@ -1,11 +1,8 @@
 
-import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { getSession } from "@/server/auth/session";
+import { logoutAction } from "@/app/actions/auth";
 
 export default async function SettingsPage() {
   const session = await getSession();
@@ -60,11 +57,11 @@ export default async function SettingsPage() {
           <CardTitle>Keluar</CardTitle>
         </CardHeader>
         <CardContent>
-          <Button variant="destructive" asChild>
-            <form action="/api/auth/logout" method="POST">
-              <button type="submit" className="w-full">Keluar dari akun</button>
-            </form>
-          </Button>
+          <form action={logoutAction}>
+            <Button type="submit" variant="destructive" className="w-full">
+              Keluar dari akun
+            </Button>
+          </form>
         </CardContent></Card>
     </div>
   );

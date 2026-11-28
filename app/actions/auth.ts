@@ -1,6 +1,6 @@
 "use server";
 
-import { getSession, createSession, revokeAllSessions, changePassword, forceChangePassword, resetPasswordByAdmin, verifyLogin } from "@/server/auth/session";
+import { getSession, createSession, revokeSession, revokeAllSessions, clearSessionCookie, changePassword, forceChangePassword, resetPasswordByAdmin, verifyLogin } from "@/server/auth/session";
 import { getDb } from "@/server/db/client";
 import { accounts, sessions } from "@/server/db/schema";
 import { eq } from "drizzle-orm";
@@ -9,6 +9,7 @@ import { createAuditLog } from "@/server/audit";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 export async function loginAction(formData: FormData) {
   const username = formData.get("username") as string;
@@ -41,10 +42,11 @@ export async function loginAction(formData: FormData) {
 export async function logoutAction() {
   const session = await getSession();
   if (session) {
-    await revokeAllSessions(session.account.id);
+    await revokeSession(session.session.id);
   }
+  await clearSessionCookie();
   revalidatePath("/login");
-  return { success: true };
+  redirect("/login");
 }
 
 export async function changePasswordAction(formData: FormData) {
