@@ -1,0 +1,5 @@
+allowBuilds:
+  argon2: true
+  argon2,sharp,esbuild: true
+  esbuild: true
+  sharp: true

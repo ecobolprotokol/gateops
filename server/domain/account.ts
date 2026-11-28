@@ -1,0 +1,186 @@
+import "server-only";
+
+import { eq, and, or, ilike, desc, asc, count, ne } from "drizzle-orm";
+import { getDb, withTransaction } from "../db";
+import { accounts, activities, sessions, type Account, type NewAccount } from "../db/schema";
+import { hashPassword, verifyPassword } from "../auth/crypto";
+import { createAuditLog, createAuditLogInTransaction } from "../audit";
+import { resetPasswordByAdmin } from "../auth/session";
+import { z } from "zod";
+
+export const accountSchema = z.object({
+  nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
+  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
+  password: z.string().min(1, "Password wajib diisi").max(256, "Password maksimal 256 karakter"),
+  role: z.enum(["SUPER_ADMIN", "KOMANDAN"]),
+  nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka").optional(),
+  pangkat: z.string().max(100, "Pangkat maksimal 100 karakter").optional(),
+  jabatan: z.string().max(100, "Jabatan maksimal 100 karakter").optional(),
+});
+
+export type AccountInput = z.infer<typeof accountSchema>;
+
+export async function createAccount(actor: Account, data: AccountInput): Promise<Account> {
+  return withTransaction(async (tx) => {
+    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
+    if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
+
+    if (data.role === "KOMANDAN") {
+      if (!data.nrp || !data.pangkat || !data.jabatan) throw new Error("VALIDATION_FAILED:NRP, pangkat, dan jabatan wajib diisi untuk Komandan.");
+      const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, data.nrp)).limit(1);
+      if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");
+    }
+
+    const passwordHash = await hashPassword(data.password);
+    const now = new Date();
+
+    const result = await tx
+      .insert(accounts)
+      .values({
+        role: data.role,
+        username: data.username.toLowerCase(),
+        passwordHash,
+        nama: data.nama,
+        nrp: data.role === "KOMANDAN" ? data.nrp! : null,
+        pangkat: data.role === "KOMANDAN" ? data.pangkat! : null,
+        jabatan: data.role === "KOMANDAN" ? data.jabatan! : null,
+        approvalStatus: "DISETUJUI",
+        status: "AKTIF",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    const account = result[0];
+    await createAuditLogInTransaction(tx, actor, "ACCOUNT_CREATED", "account", account.id, { source: "MANUAL" });
+
+    return account;
+  });
+}
+
+export async function updateAccount(actor: Account, accountId: string, data: Partial<Omit<AccountInput, "role" | "password" | "nrp">>): Promise<Account> {
+  return withTransaction(async (tx) => {
+    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    if (existing[0].role === "PERSONEL" || existing[0].role === "PERSIT") throw new Error("FORBIDDEN:Tidak dapat mengubah akun personel atau persit dari sini.");
+
+    const updates: Partial<NewAccount> = { updatedAt: new Date() };
+    const changedFields: string[] = [];
+
+    if (data.nama !== undefined && data.nama !== existing[0].nama) {
+      updates.nama = data.nama;
+      changedFields.push("nama");
+    }
+    if (data.username !== undefined) {
+      const normalized = data.username.toLowerCase();
+      if (normalized !== existing[0].username) {
+        const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.username, normalized), ne(accounts.id, accountId))).limit(1);
+        if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
+        updates.username = normalized;
+        changedFields.push("username");
+      }
+    }
+    if (existing[0].role === "KOMANDAN") {
+      if (data.pangkat !== undefined && data.pangkat !== existing[0].pangkat) {
+        updates.pangkat = data.pangkat;
+        changedFields.push("pangkat");
+      }
+      if (data.jabatan !== undefined && data.jabatan !== existing[0].jabatan) {
+        updates.jabatan = data.jabatan;
+        changedFields.push("jabatan");
+      }
+    }
+
+    if (changedFields.length > 0) {
+      await tx.update(accounts).set(updates).where(eq(accounts.id, accountId));
+      await createAuditLogInTransaction(tx, actor, "ACCOUNT_UPDATED", "account", accountId, { changedFields });
+    }
+
+    const updated = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    return updated[0];
+  });
+}
+
+export async function changeAccountStatus(actor: Account, accountId: string, status: "AKTIF" | "NONAKTIF"): Promise<Account> {
+  return withTransaction(async (tx) => {
+    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+
+    const target = existing[0];
+
+    if (target.id === actor.id) throw new Error("FORBIDDEN:Tidak dapat mengubah status akun sendiri.");
+    if (target.role === "SUPER_ADMIN" && status === "NONAKTIF") {
+      const activeSuperAdmins = await tx.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "SUPER_ADMIN"), eq(accounts.status, "AKTIF")));
+      if (activeSuperAdmins[0]?.count === 1) throw new Error("FORBIDDEN:Tidak dapat menonaktifkan Super Admin AKTIF terakhir.");
+    }
+    if (target.role === "PERSONEL") {
+      const activeActivity = await tx.select({ id: activities.id }).from(activities).where(and(eq(activities.personnelAccountId, target.id), eq(activities.status, "AKTIF"))).limit(1);
+      if (activeActivity.length > 0) throw new Error("FORBIDDEN:Personel sedang DI LUAR. Harus kembali terlebih dahulu.");
+    }
+
+    const statusBefore = target.status;
+    await tx.update(accounts).set({ status, updatedAt: new Date() }).where(eq(accounts.id, accountId));
+    await createAuditLogInTransaction(tx, actor, "ACCOUNT_STATUS_CHANGED", "account", accountId, { statusBefore, statusAfter: status });
+
+    if (status === "NONAKTIF") {
+      await tx.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.accountId, accountId));
+    }
+
+    const updated = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    return updated[0];
+  });
+}
+
+export async function resetAccountPassword(actor: Account, accountId: string): Promise<{ tempPassword: string }> {
+  return withTransaction(async (tx) => {
+    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+
+    const { tempPassword } = await resetPasswordByAdmin(accountId);
+
+    await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, {});
+
+    return { tempPassword };
+  });
+}
+
+export async function getAccountList(
+  filters: {
+    search?: string;
+    role?: "SUPER_ADMIN" | "KOMANDAN" | "ALL";
+    status?: "AKTIF" | "NONAKTIF" | "ALL";
+    page?: number;
+    pageSize?: number;
+  } = {}
+): Promise<{ data: Account[]; total: number }> {
+  const { search, role = "ALL", status = "ALL", page = 1, pageSize = 25 } = filters;
+  const db = getDb();
+
+  const conditions = [ne(accounts.role, "PERSONEL"), ne(accounts.role, "PERSIT")];
+  if (search) {
+    conditions.push(or(ilike(accounts.nama, `%${search}%`), ilike(accounts.username, `%${search}%`), ilike(accounts.nrp, `%${search}%`))!);
+  }
+  if (role !== "ALL") conditions.push(eq(accounts.role, role));
+  if (status !== "ALL") conditions.push(eq(accounts.status, status));
+
+  const whereClause = and(...conditions);
+
+  const totalResult = await db.select({ count: count() }).from(accounts).where(whereClause);
+  const total = totalResult[0]?.count ?? 0;
+
+  const data = await db
+    .select()
+    .from(accounts)
+    .where(whereClause)
+    .orderBy(asc(accounts.nama))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+
+  return { data, total };
+}
+
+export async function getAccountById(id: string): Promise<Account | null> {
+  const db = getDb();
+  const result = await db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
+  return result[0] ?? null;
+}

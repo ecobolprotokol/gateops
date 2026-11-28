@@ -1,0 +1,119 @@
+"use server";
+
+import { getSession } from "@/server/auth/session";
+import { requirePermission } from "@/server/auth/authorization";
+import { createPersonnel, updatePersonnel, deletePersonnel, getPersonnelList, getPendingRegistrations, approveRegistration, rejectRegistration, createPersonnelFromCsv } from "@/server/domain/personnel";
+import { revalidatePath } from "next/cache";
+import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
+import { type PersonnelInput } from "@/server/domain/personnel";
+
+export async function createPersonnelAction(formData: FormData) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:create");
+
+  const data = {
+    nrp: formData.get("nrp") as string,
+    nama: formData.get("nama") as string,
+    pangkat: formData.get("pangkat") as string,
+    jabatan: formData.get("jabatan") as string,
+    username: formData.get("username") as string,
+    password: formData.get("password") as string,
+  };
+
+  const result = await createPersonnel(session.account, data as PersonnelInput);
+  if ("error" in result) return { error: result.error };
+
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return { success: true };
+}
+
+export async function updatePersonnelAction(personnelId: string, formData: FormData) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:update");
+
+  const data = {
+    nama: formData.get("nama") as string,
+    pangkat: formData.get("pangkat") as string,
+    jabatan: formData.get("jabatan") as string,
+    username: formData.get("username") as string,
+  };
+
+  const result = await updatePersonnel(session.account, personnelId, data);
+  if ("error" in result) return { error: result.error };
+
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return { success: true };
+}
+
+export async function deletePersonnelAction(personnelId: string) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:delete");
+
+  await deletePersonnel(session.account, personnelId);
+
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return { success: true };
+}
+
+export async function getPersonnelListAction(filters: {
+  search?: string;
+  status?: "AKTIF" | "NONAKTIF" | "MENUNGGU" | "ALL";
+  page?: number;
+  pageSize?: number;
+} = {}) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:read");
+
+  return getPersonnelList(filters);
+}
+
+export async function getPendingRegistrationsAction() {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:approve");
+
+  return getPendingRegistrations();
+}
+
+export async function approveRegistrationAction(personnelId: string) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:approve");
+
+  await approveRegistration(session.account, personnelId);
+
+  revalidatePath("/pengelolaan/pendaftaran");
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return { success: true };
+}
+
+export async function rejectRegistrationAction(personnelId: string) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:approve");
+
+  await rejectRegistration(session.account, personnelId);
+
+  revalidatePath("/pengelolaan/pendaftaran");
+  return { success: true };
+}
+
+export async function importPersonnelCsvAction(rows: PersonnelInput[]) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:create");
+
+  const result = await createPersonnelFromCsv(session.account, rows);
+
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return result;
+}

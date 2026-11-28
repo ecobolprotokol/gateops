@@ -1,0 +1,59 @@
+import "server-only";
+
+import { type Account } from "../db/schema";
+
+export type Role = "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
+
+export { type Account } from "../db/schema";
+
+export const rolePermissions: Record<Role, string[]> = {
+  SUPER_ADMIN: ["*"],
+  KOMANDAN: [
+    "dashboard:read",
+    "personnel:read",
+    "gate:read",
+    "gps:read",
+    "activity:read",
+    "report:read",
+    "persit:verify",
+    "settings:password",
+  ],
+  PERSONEL: [
+    "scan:create",
+    "gps:report",
+    "activity:read:own",
+    "settings:password",
+  ],
+  PERSIT: [
+    "dashboard:read:family",
+    "persit:register",
+    "settings:password",
+  ],
+};
+
+export function hasPermission(account: Account, permission: string): boolean {
+  const permissions = rolePermissions[account.role as Role] || [];
+  if (permissions.includes("*")) return true;
+  return permissions.includes(permission);
+}
+
+export function requirePermission(account: Account | null, permission: string): asserts account is Account {
+  if (!account) {
+    throw new Error("UNAUTHENTICATED");
+  }
+  if (!hasPermission(account, permission)) {
+    throw new Error("FORBIDDEN");
+  }
+  if (account.mustChangePassword && !["settings:password", "scan:create", "gps:report", "activity:read:own"].includes(permission)) {
+    throw new Error("MUST_CHANGE_PASSWORD");
+  }
+}
+
+export function requireRole(account: Account | null, ...roles: Role[]): asserts account is Account {
+  if (!account) {
+    throw new Error("UNAUTHENTICATED");
+  }
+  if (!roles.includes(account.role as Role)) {
+    throw new Error("FORBIDDEN");
+  }
+}

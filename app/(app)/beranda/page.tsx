@@ -1,0 +1,220 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime, formatDuration } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { QrCode, MapPin, Clock, History } from "lucide-react";
+
+interface BerandaPageProps {
+  searchParams: Promise<{}>;
+}
+
+export default function BerandaPage({ searchParams }: BerandaPageProps) {
+  const router = useRouter();
+  const [presence, setPresence] = React.useState<"DI DALAM" | "DI LUAR">("DI DALAM");
+  const [activity, setActivity] = React.useState<any>(null);
+  const [gpsStatus, setGpsStatus] = React.useState<"AKTIF" | "OFFLINE" | "TIDAK AKTIF">("TIDAK AKTIF");
+  const [gpsLocation, setGpsLocation] = React.useState<{ lat: number; lng: number } | null>(null);
+  const [duration, setDuration] = React.useState(0);
+  const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
+
+  React.useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [activityRes, recentRes] = await Promise.all([
+        fetch("/api/activity/current").then(r => r.json()),
+        fetch("/api/activity/recent").then(r => r.json()),
+      ]);
+
+      if (activityRes.activity) {
+        const act = activityRes.activity;
+        setPresence("DI LUAR");
+        setActivity(act);
+        setDuration(Math.floor((Date.now() - new Date(act.exitAt).getTime()) / 1000));
+      } else {
+        setPresence("DI DALAM");
+        setActivity(null);
+        setDuration(0);
+      }
+
+      if (recentRes.activities) {
+        setRecentActivities(recentRes.activities);
+      }
+    } catch {}
+  };
+
+  const fetchGpsStatus = async () => {
+    if (presence !== "DI LUAR" || !activity) return;
+    try {
+      const res = await fetch(`/api/gps/${activity.personnelAccountId}`);
+      const data = await res.json();
+      if (data.gps) {
+        setGpsStatus(data.gps.status);
+        if (data.gps.latitude && data.gps.longitude) {
+          setGpsLocation({ lat: data.gps.latitude, lng: data.gps.longitude });
+        }
+      }
+    } catch {}
+  };
+
+  React.useEffect(() => {
+    if (presence === "DI LUAR") {
+      fetchGpsStatus();
+      const interval = setInterval(fetchGpsStatus, 15000);
+      return () => clearInterval(interval);
+    }
+  }, [presence, activity]);
+
+  React.useEffect(() => {
+    if (presence === "DI LUAR" && activity) {
+      const interval = setInterval(() => {
+        setDuration(prev => prev + 1);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [presence, activity]);
+
+  const formatDurationDisplay = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (hours > 0) return `${hours} jam ${minutes} menit`;
+    return `${minutes} menit`;
+  };
+
+  const getGpsStatusLabel = (status: string) => {
+    switch (status) {
+      case "AKTIF": return "Lokasi aktif (terkirim < 3 menit lalu)";
+      case "OFFLINE": return "Lokasi offline (> 3 menit tidak update atau izin ditolak)";
+      case "TIDAK AKTIF": return "Belum ada lokasi terkirim";
+      default: return "";
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-page-title font-semibold tracking-tight">Beranda</h1>
+        <p className="text-text-secondary mt-1">Status kehadiran dan akses cepat</p>
+      </div>
+
+      <Card>
+        <CardContent className="pt-0">
+          <div className="text-center py-8">
+            <div className="inline-flex items-center gap-3 mb-4">
+              <span className={cn(
+                "text-4xl font-bold",
+                presence === "DI LUAR" ? "text-warning" : "text-success"
+              )}>
+                {presence}
+              </span>
+            </div>
+            {presence === "DI LUAR" && activity && (
+              <div className="space-y-3 text-left max-w-md mx-auto">
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <MapPin className="h-5 w-5" />
+                  <span>{activity.gateName}</span>
+                </div>
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <span className="font-medium">Tujuan:</span> {activity.tujuan}
+                </div>
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <span className="font-medium">Keperluan:</span> {activity.keperluan}
+                </div>
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <Clock className="h-5 w-5" />
+                  <span>Keluar: {formatDateTime(activity.occurredAt)}</span>
+                </div>
+                <div className="flex items-center gap-2 text-text-secondary">
+                  <Clock className="h-5 w-5" />
+                  <span>Durasi: {formatDurationDisplay(duration)}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={
+                    gpsStatus === "AKTIF" ? "accent" :
+                    gpsStatus === "OFFLINE" ? "warning" : "neutral"
+                  }>
+                    GPS: {gpsStatus}
+                  </Badge>
+                  <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
+                </div>
+                {gpsLocation && (
+                  <div className="flex items-center gap-2 text-text-secondary">
+                    <MapPin className="h-5 w-5" />
+                    <span className="font-mono text-sm">{gpsLocation.lat.toFixed(6)}, {gpsLocation.lng.toFixed(6)}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Button
+          size="lg"
+          className="h-20"
+          onClick={() => router.push("/keluar-masuk/scan")}
+        >
+          {presence === "DI DALAM" ? (
+            <>
+              <QrCode className="h-6 w-6 mr-2" />
+              Scan QR untuk Keluar
+            </>
+          ) : (
+            <>
+              <QrCode className="h-6 w-6 mr-2" />
+              Scan QR untuk Kembali
+            </>
+          )}
+        </Button>
+        <Button size="lg" variant="outline" className="h-20" onClick={() => router.push("/keluar-masuk/riwayat")}>
+          <History className="h-6 w-6 mr-2" />
+          Riwayat Saya
+        </Button>
+      </div>
+
+      <Card>
+        <CardContent className="pt-0">
+          {recentActivities.length === 0 ? (
+            <p className="text-text-secondary text-center py-8">Belum ada aktivitas.</p>
+          ) : (
+            <div className="space-y-3">
+              {recentActivities.slice(0, 3).map(act => (
+                <div key={act.id} className="p-3 rounded-[10px] bg-background/50">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">{act.type === "KELUAR" ? "Keluar" : "Kembali"}</p>
+                      <p className="text-label-sm text-text-secondary">{act.gateName} &bull; {formatDateTime(act.occurredAt)}</p>
+                    </div>
+                    <Badge variant={act.type === "KELUAR" ? "warning" : "neutral"}>
+                      {act.type === "KELUAR" ? "KELUAR" : "KEMBALI"}
+                    </Badge>
+                  </div>
+                  {act.type === "KELUAR" && (
+                    <div className="mt-2 text-label-sm text-text-secondary">
+                      Tujuan: {act.tujuan} &bull; Keperluan: {act.keperluan}
+                    </div>
+                  )}
+                  {act.type === "KEMBALI" && act.durationSeconds && (
+                    <div className="mt-2 text-label-sm text-text-secondary">
+                      Durasi: {formatDurationDisplay(act.durationSeconds)}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
