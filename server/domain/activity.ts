@@ -27,11 +27,11 @@ export async function processScan(
   exitInput?: ExitInput
 ): Promise<ScanResult> {
   return withTransaction(async (tx) => {
-    const personnel = await tx.select({ id: accounts.id, role: accounts.role }).from(accounts).where(and(eq(accounts.id, personnelId), eq(accounts.role, "PERSONEL"))).limit(1);
-    if (personnel.length === 0) throw new Error("NOT_FOUND:Personel tidak ditemukan.");
+    const personnel = await tx.select({ id: accounts.id, role: accounts.role }).from(accounts).where(and(eq(accounts.id, personnelId), inArray(accounts.role, ["PERSONEL", "PERSIT"]))).limit(1);
+    if (personnel.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
 
     const lockResult = await tx.execute(sql`SELECT 1 FROM ${accounts} WHERE ${accounts.id} = ${personnelId} FOR UPDATE NOWAIT`);
-    if (lockResult.rowCount === 0) throw new Error("NOT_FOUND:Personel tidak ditemukan.");
+    if (lockResult.rowCount === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
 
     // Small delay in test environment to hold lock for concurrency testing
     if (process.env.NODE_ENV === "test") {
