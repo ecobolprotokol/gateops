@@ -95,7 +95,7 @@ export function RegistrationApprovalActions({ personnelId }: { personnelId: stri
       const result = approved
         ? await approveRegistrationAction(personnelId)
         : await rejectRegistrationAction(personnelId);
-      if ("error" in result) setMessage(result.error);
+      if ("error" in result) setMessage(String(result.error ?? "Terjadi kesalahan."));
       else router.refresh();
     } catch {
       setMessage("Gagal memproses pendaftaran. Silakan coba lagi.");
