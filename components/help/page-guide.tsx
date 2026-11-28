@@ -267,14 +267,25 @@ function resolveGuide(pathname: string): Guide {
     ],
     warning: "Jangan mengubah data identitas untuk menyesuaikan transaksi. Koreksi harus berdasarkan data administrasi yang sah."
   };
-  if (pathname.startsWith("/keluar-masuk/riwayat/") || pathname.startsWith("/riwayat/")) return {
-    title: "Detail Riwayat Keluar-Masuk",
-    intro: "Halaman ini menampilkan rincian satu aktivitas, termasuk informasi keluar, kembali, durasi, Gate, dan identitas pemilik transaksi.",
+  if (pathname.startsWith("/keluar-masuk/riwayat/")) return {
+    title: "Detail Aktivitas Saya",
+    intro: "Halaman ini menampilkan rincian aktivitas keluar-masuk milik akun yang sedang login, termasuk Gate, waktu, tujuan, keperluan, status kembali, dan identitas akun.",
     sections: [
-      { title: "Informasi transaksi", items: ["Jenis KELUAR menandakan catatan saat Personel meninggalkan area; KEMBALI menandakan catatan saat kembali.", "Gate menunjukkan lokasi scan yang tercatat untuk peristiwa tersebut.", "Waktu adalah waktu transaksi dicatat sistem.", "Durasi ditampilkan jika tersedia dan menunjukkan lama aktivitas di luar."] },
-      { title: "Detail keluar dan kembali", items: ["Bagian Detail Keluar menampilkan Tujuan dan Keperluan yang diisi saat keluar.", "Bagian Detail Kembali menampilkan Gate Kembali dan Durasi Luar jika transaksi telah ditutup.", "Identitas Personel menampilkan nama, NRP, pangkat, dan jabatan yang terkait dengan transaksi.", "Tanda strip berarti informasi tidak tersedia pada catatan tersebut, bukan bukti bahwa informasi tidak pernah ada."] },
-      { title: "Tindak lanjut", items: ["Gunakan tombol Kembali untuk kembali ke daftar riwayat.", "Jika transaksi tampak keliru, catat identitas, waktu, dan rincian transaksi lalu sampaikan kepada admin.", "Jangan membuat transaksi baru untuk memperbaiki transaksi lama tanpa mengikuti prosedur koreksi."] },
+      { title: "Membaca informasi aktivitas", items: ["Nama di bagian atas menunjukkan pemilik aktivitas yang sedang diperiksa.", "Gate dan Waktu menunjukkan lokasi pemindaian serta waktu keluar yang tercatat.", "Status AKTIF berarti aktivitas belum ditutup dengan pemindaian kembali; bagian Detail Kembali baru tersedia setelah aktivitas ditutup.", "Durasi menunjukkan lama aktivitas di luar jika nilainya tersedia."] },
+      { title: "Memeriksa detail keluar dan kembali", items: ["Detail Keluar memuat Tujuan dan Keperluan yang dicatat ketika keluar.", "Jika sudah kembali, periksa Gate Kembali dan Durasi Luar pada bagian Detail Kembali.", "Bagian Identitas Akun menunjukkan nama akun dan informasi Personel terkait jika tersedia; akun Keluarga dapat tidak memiliki NRP, pangkat, atau jabatan.", "Tanda strip berarti informasi tersebut tidak tersedia pada catatan yang ditampilkan."] },
+      { title: "Kembali dan melaporkan ketidaksesuaian", items: ["Gunakan tombol Kembali untuk kembali ke Riwayat Aktivitas Saya.", "Jika rincian tidak sesuai, catat waktu, Gate, dan informasi aktivitas lalu sampaikan kepada admin.", "Jangan membuat transaksi baru untuk mengganti catatan yang keliru."] },
     ],
+    note: "Halaman ini hanya menampilkan aktivitas milik akun yang sedang login; bukan daftar aktivitas seluruh Personel atau Keluarga."
+  };
+  if (pathname.startsWith("/riwayat/")) return {
+    title: "Detail Aktivitas Personel",
+    intro: "Halaman ini menampilkan rincian satu aktivitas Personel yang dipilih dari Riwayat Aktivitas administrasi.",
+    sections: [
+      { title: "Membaca informasi aktivitas", items: ["Nama di bagian atas menunjukkan Personel pemilik aktivitas.", "Gate dan Waktu menunjukkan lokasi pemindaian serta waktu keluar yang tercatat.", "Status AKTIF berarti aktivitas belum ditutup dengan pemindaian kembali; bagian Detail Kembali baru tersedia setelah aktivitas ditutup.", "Durasi menunjukkan lama aktivitas di luar jika nilainya tersedia."] },
+      { title: "Memeriksa detail keluar dan kembali", items: ["Detail Keluar memuat Tujuan dan Keperluan yang dicatat ketika Personel keluar.", "Jika sudah kembali, periksa Gate Kembali dan Durasi Luar pada bagian Detail Kembali.", "Identitas Personel menampilkan nama, NRP, pangkat, dan jabatan yang terkait dengan transaksi.", "Tanda strip berarti informasi tersebut tidak tersedia pada catatan yang ditampilkan."] },
+      { title: "Tindak lanjut administrasi", items: ["Gunakan tombol Kembali untuk kembali ke Riwayat Aktivitas.", "Jika transaksi tampak keliru, catat nama, NRP, waktu, Gate, dan rincian transaksi lalu sampaikan kepada admin berwenang.", "Jangan membuat transaksi baru untuk memperbaiki transaksi lama tanpa mengikuti prosedur koreksi."] },
+    ],
+    note: "Halaman ini merupakan detail aktivitas Personel yang dipilih dari daftar administrasi, bukan riwayat pribadi akun Keluarga."
   };
   return {
     title: "Panduan Halaman",
