@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
+import { getGateByIdAction, updateGateAction, regenerateQrAction } from "@/app/actions/gate";
 
 interface GateDetailPageProps {
   params: Promise<{ id: string }>;
@@ -32,21 +32,25 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
   const [showRegenerateConfirm, setShowRegenerateConfirm] = React.useState(false);
 
   React.useEffect(() => {
-    fetch(`/api/gates/${id}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.gate) {
-          setGate(data.gate);
-          setFormData({
-            name: data.gate.name,
-            location: data.gate.location,
-            status: data.gate.status,
-          });
+    let active = true;
+    getGateByIdAction(String(id))
+      .then(result => {
+        if (!active) return;
+        if (result && typeof result === "object" && "error" in result) {
+          setError(String(result.error));
+          return;
         }
+        if (!result) {
+          setError("Gate tidak ditemukan.");
+          return;
+        }
+        setGate(result);
+        setFormData({ name: result.name, location: result.location, status: result.status });
       })
       .catch(() => {
-        setError("Gagal memuat data gate");
+        if (active) setError("Gagal memuat data gate.");
       });
+    return () => { active = false; };
   }, [id]);
 
   const validateField = (name: string, value: string) => {
@@ -87,19 +91,15 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/gates/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal mengubah gate");
+      const payload = new FormData();
+      payload.set("name", formData.name);
+      payload.set("location", formData.location);
+      payload.set("status", formData.status);
+      const result = await updateGateAction(String(id), payload);
+      if (result && "error" in result) {
+        setError(String(result.error));
         return;
       }
-
       setGate((prev: any) => prev ? { ...prev, ...formData } : null);
     } catch {
       setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
@@ -115,18 +115,12 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
     setLoading(true);
 
     try {
-      const res = await fetch(`/api/gates/${id}/regenerate`, {
-        method: "POST",
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal meregenerasi QR");
+      const result = await regenerateQrAction(String(id));
+      if (result && "error" in result) {
+        setError(String(result.error));
         return;
       }
-
-      setQrToken(data.qrToken);
+      setQrToken(result.qrToken);
       setGate((prev: any) => prev ? { ...prev, qrRegeneratedAt: new Date().toISOString() } : null);
     } catch {
       setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
@@ -246,10 +240,11 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
             </div>
           )}
 
-          <div className="flex justify-center">
-            <QRCodeSVG value={gate.id} size={256} level="M" />
-          </div>
-          <p className="text-sm text-text-secondary text-center font-mono break-all">{gate.id}</p>
+          {!qrToken && (
+            <p className="text-sm text-text-secondary text-center">
+              Token QR hanya ditampilkan saat gate dibuat atau QR diregenerasi. Untuk menampilkan QR yang valid, pilih <strong>Regenerasi QR</strong>.
+            </p>
+          )}
           <p className="text-label-sm text-text-secondary text-center">Regenerasi terakhir: {new Date(gate.qrRegeneratedAt).toLocaleString("id-ID")}</p>
         </CardContent></Card>
 
