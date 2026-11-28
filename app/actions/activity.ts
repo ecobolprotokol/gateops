@@ -2,7 +2,7 @@
 
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { getActivityList, getActivityById, getActiveActivities, getDashboardStats, getRecentActivitiesForPersonnel, getActiveActivityByPersonnel } from "@/server/domain/activity";
+import { getActivityList, getActivityById, getActiveActivities, getDashboardStats, getRecentActivitiesForPersonnel, getRecentActivities, getActiveActivityByPersonnel } from "@/server/domain/activity";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import type { Activity } from "@/server/db/schema";
 
@@ -75,7 +75,9 @@ export async function getRecentActivitiesAction(): Promise<(Activity & { personn
     requirePermission(session.account, "dashboard:read");
   }
 
-  return getRecentActivitiesForPersonnel(session.account.id);
+  return session.account.role === "PERSONEL"
+    ? getRecentActivitiesForPersonnel(session.account.id)
+    : getRecentActivities();
 }
 
 export async function getCurrentActivityAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string } }) | null | { error: string }> {
