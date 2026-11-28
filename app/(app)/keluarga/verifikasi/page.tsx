@@ -48,7 +48,8 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                 <TableRow>
                   <TableHead>Nama Persit</TableHead>
                   <TableHead>Username</TableHead>
-                  <TableHead>NRP Diajuakan</TableHead>
+                  <TableHead>NRP Diajukan</TableHead>
+                  <TableHead>Personel Cocok</TableHead>
                   <TableHead>Waktu Pengajuan</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
@@ -57,7 +58,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
               <TableBody>
                 {data.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-text-secondary">
+                    <TableCell colSpan={7} className="text-center py-8 text-text-secondary">
                       Belum ada pengajuan.
                     </TableCell>
                   </TableRow>
@@ -67,6 +68,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                       <TableCell className="font-medium">{link.persit.nama}</TableCell>
                       <TableCell>{link.persit.username}</TableCell>
                       <TableCell>{link.requestedNrp}</TableCell>
+                      <TableCell>{link.personnel ? <span><span className="font-medium">{link.personnel.nama}</span><span className="block text-xs text-text-secondary">{link.personnel.nrp} · {link.personnel.pangkat ?? "—"}</span></span> : <span className="text-text-secondary">Belum ditemukan</span>}</TableCell>
                       <TableCell className="text-label-sm text-text-secondary">{formatDateTime(link.createdAt)}</TableCell>
                       <TableCell>
                         <Badge variant={
@@ -77,10 +79,10 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        {link.status === "MENUNGGU" && link.personnelAccountId && (
+                        {link.status === "MENUNGGU" && link.personnel && (
                           <form action={async () => { "use server"; await approvePersitLinkAction(link.persitAccountId); }}><Button size="sm" type="submit">Setujui</Button></form>
                         )}
-                        {link.status === "MENUNGGU" && !link.personnelAccountId && (
+                        {link.status === "MENUNGGU" && !link.personnel && (
                           <Button size="sm" variant="outline" disabled>
                             NRP tidak ditemukan
                           </Button>

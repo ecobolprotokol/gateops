@@ -91,16 +91,32 @@ export async function getPersitLinkList(
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  const personnelIds = links.map(l => l.link.personnelAccountId).filter((id): id is string => id !== null);
-  const personnel = personnelIds.length > 0
-    ? await db.select({ id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan }).from(accounts).where(inArray(accounts.id, personnelIds))
+  // For pending requests, personnelAccountId is intentionally NULL until approval.
+  // Resolve the requested NRP to an eligible, approved personnel record so the
+  // Super Admin can see whether the request is approvable before clicking Setujui.
+  const requestedNrps = [...new Set(links.map(l => l.link.requestedNrp).filter(Boolean))];
+  const personnel = requestedNrps.length > 0
+    ? await db.select({
+        id: accounts.id,
+        nama: accounts.nama,
+        nrp: accounts.nrp,
+        pangkat: accounts.pangkat,
+        jabatan: accounts.jabatan,
+      }).from(accounts).where(and(
+        inArray(accounts.nrp, requestedNrps),
+        eq(accounts.role, "PERSONEL"),
+        eq(accounts.approvalStatus, "DISETUJUI"),
+      ))
     : [];
-  const personnelMap = new Map(personnel.map(p => [p.id, p]));
+  const personnelById = new Map(personnel.map(p => [p.id, p]));
+  const personnelByNrp = new Map(personnel.map(p => [p.nrp, p]));
 
   const data = links.map(l => ({
     ...l.link,
     persit: l.persit,
-    personnel: l.link.personnelAccountId ? personnelMap.get(l.link.personnelAccountId) : undefined,
+    personnel: l.link.personnelAccountId
+      ? personnelById.get(l.link.personnelAccountId)
+      : personnelByNrp.get(l.link.requestedNrp),
   }));
 
   return { data, total };
