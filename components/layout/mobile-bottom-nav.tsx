@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Home, QrCode, History, Settings, Users, type LucideIcon } from "lucide-react";
+import { Home, History, Settings, type LucideIcon } from "lucide-react";
 
 interface MobileBottomNavProps {
   role: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
@@ -18,7 +18,6 @@ interface NavItem {
 
 const personelItems: NavItem[] = [
   { label: "Beranda", href: "/beranda", icon: Home },
-  { label: "Scan QR", href: "/keluar-masuk/scan", icon: QrCode },
   { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: History },
   { label: "Pengaturan", href: "/pengaturan", icon: Settings },
 ];
@@ -43,7 +42,7 @@ export function MobileBottomNav({ role }: MobileBottomNavProps) {
       className="fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-[20px] border-t border-border lg:hidden"
       aria-label="Navigasi mobile"
     >
-      <div className={`grid ${items.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
+      <div className={`grid ${items.length === 3 ? "grid-cols-3" : items.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
         {items.map(item => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           const Icon = item.icon;
