@@ -31,6 +31,12 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Error) {
       const message = error.message;
+      if (message === "FORBIDDEN" || message === "MUST_CHANGE_PASSWORD") {
+        return Response.json({ error: { code: message, message: "Akun tidak memiliki izin untuk mengirim lokasi GPS." } }, { status: 403 });
+      }
+      if (message === "UNAUTHENTICATED") {
+        return Response.json({ error: { code: message, message: "Sesi login berakhir. Silakan login kembali." } }, { status: 401 });
+      }
       if (message.startsWith("NOT_OUT:")) {
         return Response.json({ error: { code: ERROR_CODES.NOT_OUT, message: message.slice(8) } }, { status: 400 });
       }
