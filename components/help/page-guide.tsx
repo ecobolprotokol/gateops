@@ -203,6 +203,104 @@ function resolveGuide(pathname: string): Guide {
       { title: "Memeriksa detail", items: ["Pastikan identitas pemilik aktivitas sesuai.", "Periksa jenis transaksi, waktu, gate, tujuan, dan keperluan.", "Bandingkan dengan catatan lain jika sedang melakukan pemeriksaan.", "Gunakan informasi ini sebagai bahan verifikasi, bukan asumsi di luar data yang tercatat."] },
     ],
   };
+  if (pathname === "/riwayat") return {
+    title: "Riwayat Aktivitas",
+    intro: "Halaman ini digunakan admin dan Komandan untuk menelusuri transaksi keluar-masuk Personel berdasarkan periode, identitas, Gate, tujuan, dan status transaksi.",
+    sections: [
+      { title: "Mengatur filter", items: ["Tanggal Mulai dan Tanggal Akhir membatasi waktu transaksi yang ditampilkan. Gunakan rentang tanggal yang mencakup waktu kejadian.", "Nama mencari berdasarkan nama Personel.", "NRP mencari berdasarkan nomor registrasi Personel. Masukkan angka sesuai data administrasi.", "Gate membatasi hasil berdasarkan Gate yang dipilih. Pilih Semua Gate jika ingin melihat seluruh lokasi.", "Tujuan mencari transaksi berdasarkan tujuan yang diisi ketika Personel keluar.", "Status Semua menampilkan transaksi aktif maupun selesai; AKTIF berarti aktivitas keluar belum memiliki catatan kembali; SELESAI berarti aktivitas sudah ditutup dengan pencatatan kembali.", "Reset Filter mengembalikan filter ke kondisi awal. Hasil ditampilkan dalam halaman, maksimal 25 catatan per halaman."] },
+      { title: "Membaca tabel hasil", items: ["Personel menunjukkan identitas pemilik transaksi.", "Gate Keluar adalah lokasi QR saat transaksi keluar dicatat.", "Gate Kembali adalah lokasi QR saat transaksi kembali dicatat; tanda strip berarti belum ada catatan kembali.", "Waktu Keluar dan Waktu Kembali menunjukkan waktu transaksi masing-masing.", "Tujuan / Keperluan berasal dari isian saat Personel mencatat keluar.", "Durasi menunjukkan lama waktu antara keluar dan kembali jika transaksi sudah selesai.", "Pilih baris atau tautan detail untuk membuka informasi satu transaksi."] },
+      { title: "Menindaklanjuti transaksi", items: ["Periksa transaksi AKTIF yang belum kembali sesuai prosedur pengawasan.", "Jika data tampak tidak sesuai, buka detail transaksi dan catat identitas serta waktu sebelum melapor.", "Jangan mengubah kesimpulan hanya berdasarkan tujuan yang diisi pengguna; gunakan prosedur konfirmasi satuan."] },
+    ],
+    note: "Filter diterapkan melalui parameter halaman. Jika hasil kosong, longgarkan satu per satu filter dan periksa rentang tanggal."
+  };
+  if (pathname === "/pengelolaan/akun/baru") return {
+    title: "Tambah Akun Admin atau Komandan",
+    intro: "Formulir ini membuat akun dengan role Super Admin atau Komandan. Pembuatan akun memberikan identitas login baru sehingga data harus diperiksa sebelum disimpan.",
+    sections: [
+      { title: "Mengisi identitas", items: ["Nama wajib diisi dengan nama lengkap, minimal 3 dan maksimal 100 karakter.", "Username wajib diawali huruf kecil dan hanya boleh berisi huruf kecil, angka, titik, atau garis bawah; panjang 3–32 karakter. Pilih username yang mudah dikenali dan tidak duplikat.", "Password wajib diisi. Jangan menggunakan password yang sama dengan akun lain dan sampaikan kepada pemilik akun melalui cara yang aman.", "Role menentukan kewenangan. Super Admin memiliki kewenangan administratif tertinggi; Komandan menggunakan menu pemantauan. Berikan Super Admin hanya jika benar-benar diperlukan.", "Jika role Komandan dipilih, NRP wajib berupa 6–12 digit angka. Pangkat dan Jabatan dapat diisi sesuai data resmi."] },
+      { title: "Validasi dan penyimpanan", items: ["Pesan di bawah kolom menunjukkan kesalahan format atau kolom wajib yang belum benar.", "Periksa kembali nama, username, role, dan NRP sebelum menekan Buat akun.", "Saat tombol menunjukkan Menyimpan..., tunggu hingga proses selesai dan jangan menekan berulang kali.", "Jika muncul pesan kesalahan, baca keterangannya. Jika koneksi terputus, periksa daftar akun terlebih dahulu sebelum mencoba membuat ulang."] },
+      { title: "Setelah akun dibuat", items: ["Aplikasi kembali ke daftar akun setelah proses berhasil.", "Cari username yang baru dibuat dan buka Detail untuk memeriksa role serta statusnya.", "Berikan informasi login kepada pemilik akun melalui saluran aman dan minta pemilik segera mengganti password bila diperlukan."] },
+    ],
+    warning: "Jangan membuat akun Super Admin untuk penggunaan bersama. Setiap pengguna harus memakai akun sendiri."
+  };
+  if (pathname.startsWith("/pengelolaan/akun/") && pathname.endsWith("/edit")) return {
+    title: "Ubah Data Akun",
+    intro: "Formulir ini memperbarui identitas akun yang sudah ada. Perubahan yang disimpan berlaku pada akun yang dipilih.",
+    sections: [
+      { title: "Kolom yang dapat diubah", items: ["Nama adalah nama tampilan pemilik akun; isi minimal 3 dan maksimal 100 karakter.", "Username adalah identitas untuk login. Format yang diterima diawali huruf kecil, diikuti huruf kecil, angka, titik, atau garis bawah, dengan panjang 3–32 karakter.", "Untuk akun Komandan, Pangkat dan Jabatan dapat diperbarui sesuai data administrasi. Kolom ini tidak ditampilkan untuk semua role.", "Role akun ditampilkan sebagai informasi; perubahan role tidak dilakukan melalui formulir ubah data ini."] },
+      { title: "Menyimpan perubahan", items: ["Periksa bahwa akun yang sedang diubah adalah akun yang benar.", "Ubah hanya kolom yang perlu diperbaiki.", "Jika tidak ada perubahan, aplikasi akan memberi tahu bahwa tidak ada perubahan untuk disimpan.", "Tekan Simpan/Perbarui sesuai tombol yang tersedia, tunggu hasilnya, lalu periksa daftar akun."] },
+      { title: "Dampak perubahan username", items: ["Pemilik akun harus menggunakan username terbaru pada login berikutnya.", "Sampaikan perubahan kepada pemilik akun secara aman.", "Jangan mengirimkan password melalui catatan audit atau pesan grup umum."] },
+    ],
+    warning: "Perubahan identitas akun harus berdasarkan data yang sah. Jangan mengubah username akun orang lain tanpa koordinasi."
+  };
+  if (pathname.startsWith("/pengelolaan/akun/") && !pathname.endsWith("/edit")) return {
+    title: "Detail Akun",
+    intro: "Halaman ini menampilkan identitas, role, status, informasi sistem, dan tindakan administratif untuk satu akun.",
+    sections: [
+      { title: "Membaca informasi akun", items: ["Identitas menampilkan nama dan username pemilik akun.", "Badge role menunjukkan tingkat kewenangan akun, misalnya SUPER ADMIN atau KOMANDAN.", "Badge status AKTIF menunjukkan akun diizinkan login; NONAKTIF menunjukkan akses akun dinonaktifkan.", "NRP, Pangkat, dan Jabatan ditampilkan jika tersedia.", "Informasi Sistem menunjukkan ID akun, waktu dibuat, waktu diperbarui, serta penanda wajib ganti password bila berlaku."] },
+      { title: "Menggunakan tindakan", items: ["Ubah Data membuka formulir untuk memperbarui nama, username, dan data yang tersedia.", "Nonaktifkan Akun menghentikan akses login akun yang dipilih. Gunakan hanya setelah ada keputusan yang berwenang.", "Aktifkan Akun mengembalikan akses akun yang sebelumnya nonaktif.", "Reset Password (jika tersedia di bagian tindakan) digunakan ketika pemilik akun perlu membuat password baru; pastikan identitas pemohon diverifikasi."] },
+      { title: "Pembatasan penting", items: ["Akun yang sedang digunakan tidak menampilkan tindakan tertentu untuk mencegah pengguna mengunci atau mengubah akses dirinya sendiri.", "Sebelum menonaktifkan akun, pastikan ada admin lain yang berwenang untuk melanjutkan administrasi.", "Setelah tindakan, kembali ke daftar akun dan pastikan status sudah sesuai."] },
+    ],
+    warning: "Jangan menonaktifkan satu-satunya akun Super Admin aktif. Pastikan selalu ada akun administrator yang sah untuk mengelola sistem."
+  };
+  if (pathname === "/pengelolaan/gate/baru") return {
+    title: "Tambah Gate",
+    intro: "Formulir ini mendaftarkan titik Gate baru beserta QR yang akan digunakan untuk pencatatan keluar-masuk.",
+    sections: [
+      { title: "Mengisi data Gate", items: ["Nama Gate wajib diisi dan sebaiknya menggunakan nama lokasi yang mudah dikenali petugas.", "Lokasi wajib diisi dengan keterangan yang jelas, misalnya nama pintu atau area penjagaan.", "Status AKTIF menandakan Gate dapat digunakan; NONAKTIF menandakan Gate tidak digunakan untuk transaksi baru.", "Periksa ejaan nama dan lokasi karena informasi ini akan muncul pada daftar dan riwayat transaksi."] },
+      { title: "Menyimpan dan menyiapkan QR", items: ["Simpan data Gate satu kali dan tunggu konfirmasi.", "Buka detail Gate yang baru dibuat untuk melihat QR terkait.", "Unduh QR dalam format yang disediakan aplikasi, lalu cetak dengan ukuran yang cukup dan kontras baik.", "Uji pemindaian menggunakan perangkat pengguna sebelum QR dipasang."] },
+    ],
+    note: "Pasang QR di lokasi Gate yang sesuai dan pastikan hanya kode yang masih berlaku yang dipajang."
+  };
+  if (pathname.startsWith("/pengelolaan/gate/") && pathname !== "/pengelolaan/gate/baru") return {
+    title: "Detail Gate dan Pengelolaan QR",
+    intro: "Halaman ini mengelola nama, lokasi, status Gate, serta QR yang dipakai pengguna untuk mencatat transaksi.",
+    sections: [
+      { title: "Memperbarui data Gate", items: ["Nama wajib diisi, panjang 3–100 karakter.", "Lokasi wajib diisi dan maksimal 200 karakter.", "Status AKTIF membuat Gate tersedia untuk alur scan; NONAKTIF digunakan untuk menonaktifkan Gate.", "Setelah mengubah data, tekan Simpan Perubahan dan pastikan informasi yang tampil sudah diperbarui."] },
+      { title: "Menampilkan dan mengunduh QR", items: ["Bagian QR menampilkan kode yang terhubung dengan Gate ini.", "Gunakan tombol unduh PNG atau SVG sesuai kebutuhan cetak dan distribusi.", "SVG cocok untuk pencetakan yang membutuhkan skala; PNG praktis untuk penggunaan umum.", "Simpan file QR pada perangkat petugas yang bertanggung jawab dan jangan menyebarkannya secara terbuka."] },
+      { title: "Regenerasi QR", items: ["Gunakan Regenerasi QR hanya jika QR lama perlu diganti atau diduga telah tersebar.", "Baca dialog konfirmasi sebelum menyetujui.", "Setelah berhasil, token baru hanya ditampilkan pada saat itu; simpan/unduh QR baru sebelum meninggalkan halaman.", "QR lama menjadi tidak berlaku. Segera ganti cetakan atau tampilan QR di lokasi Gate.", "Uji QR baru dengan pemindaian sebelum digunakan operasional."] },
+    ],
+    warning: "Regenerasi QR membatalkan QR lama. Jangan menutup atau meninggalkan halaman sebelum QR baru berhasil disimpan."
+  };
+  if (pathname === "/personel/baru") return {
+    title: "Tambah Data Personel",
+    intro: "Formulir ini membuat data Personel sekaligus kredensial akun sesuai kolom yang tersedia.",
+    sections: [
+      { title: "Mengisi identitas Personel", items: ["NRP wajib diisi berupa 6–12 digit angka. Periksa digit satu per satu dan pastikan belum terdaftar.", "Nama wajib diisi, minimal 3 dan maksimal 100 karakter; gunakan nama sesuai data administrasi.", "Pangkat wajib diisi sesuai pangkat resmi.", "Jabatan wajib diisi sesuai penugasan yang berlaku.", "Username wajib mengikuti format yang ditampilkan pada validasi formulir.", "Password digunakan untuk login awal. Buat password yang kuat dan sampaikan kepada pemilik akun secara aman."] },
+      { title: "Menyimpan data", items: ["Lengkapi semua kolom wajib dan perbaiki pesan validasi yang muncul.", "Periksa NRP, nama, pangkat, jabatan, dan username sebelum menyimpan.", "Tekan Buat Personel satu kali dan tunggu proses selesai.", "Jika koneksi terputus, periksa daftar Personel sebelum mengulangi pembuatan untuk menghindari data ganda."] },
+      { title: "Setelah pembuatan", items: ["Cari NRP pada daftar Personel untuk memastikan data sudah tercatat.", "Sampaikan username dan password awal secara pribadi kepada Personel.", "Minta pemilik akun menjaga kerahasiaan password dan menggantinya jika sistem meminta."] },
+    ],
+    warning: "NRP merupakan identitas penting untuk pencarian dan keterkaitan data. Kesalahan NRP dapat menyebabkan data tidak cocok."
+  };
+  if (pathname === "/personel/impor") return {
+    title: "Impor Data Personel",
+    intro: "Fitur impor digunakan untuk memasukkan sejumlah data Personel sekaligus menggunakan berkas dengan format yang didukung aplikasi.",
+    sections: [
+      { title: "Menyiapkan berkas", items: ["Gunakan format dan contoh berkas yang disediakan pada halaman impor jika tersedia.", "Pastikan kolom wajib seperti NRP, nama, pangkat, dan jabatan terisi sesuai format.", "Pastikan NRP berisi 6–12 digit angka dan tidak ada NRP duplikat dalam berkas.", "Periksa spasi tambahan, baris kosong, karakter khusus, dan ejaan nama sebelum mengunggah."] },
+      { title: "Menjalankan impor", items: ["Pilih berkas dari perangkat melalui kontrol unggah.", "Periksa nama berkas yang dipilih sebelum menekan tombol impor.", "Tunggu proses validasi dan penyimpanan sampai selesai; jangan menutup halaman selama proses berlangsung.", "Baca ringkasan hasil atau daftar kesalahan yang ditampilkan aplikasi."] },
+      { title: "Jika impor gagal sebagian", items: ["Unduh atau catat rincian baris yang gagal jika aplikasi menyediakannya.", "Perbaiki sumber berkas terlebih dahulu.", "Sebelum mengunggah ulang seluruh data, periksa daftar Personel untuk memastikan baris yang berhasil tidak dibuat ganda."] },
+    ],
+    warning: "Jangan mengunggah berkas yang belum diperiksa. Data impor dapat langsung menjadi data administrasi yang digunakan menu lain."
+  };
+  if (pathname.startsWith("/personel/") && pathname.endsWith("/edit")) return {
+    title: "Ubah Data Personel",
+    intro: "Halaman ini memperbarui data Personel yang sudah terdaftar. Identitas dan akun terkait perlu diperiksa sebelum menyimpan perubahan.",
+    sections: [
+      { title: "Memeriksa data", items: ["Pastikan Personel yang dibuka sesuai dengan nama dan NRP yang dimaksud.", "Periksa nama, pangkat, jabatan, dan kolom akun yang tersedia.", "NRP berfungsi sebagai identitas utama dan tidak boleh diubah sembarangan; perubahan identitas harus melalui prosedur administrasi.", "Pastikan username tetap sesuai dengan pemilik akun."] },
+      { title: "Menyimpan perubahan", items: ["Ubah hanya informasi yang memang perlu diperbarui.", "Periksa ejaan dan kecocokan data dengan dokumen resmi.", "Tekan Simpan/Perbarui satu kali, lalu tunggu hasilnya.", "Kembali ke daftar Personel dan pastikan data yang diperbarui sudah tampil."] },
+      { title: "Dampak perubahan", items: ["Data Personel dapat digunakan untuk pencarian, verifikasi Keluarga, dan laporan.", "Jika ada perubahan identitas yang berdampak pada tautan Keluarga, pastikan hubungan data tetap benar."] },
+    ],
+    warning: "Jangan mengubah data identitas untuk menyesuaikan transaksi. Koreksi harus berdasarkan data administrasi yang sah."
+  };
+  if (pathname.startsWith("/keluar-masuk/riwayat/") || pathname.startsWith("/riwayat/")) return {
+    title: "Detail Riwayat Keluar-Masuk",
+    intro: "Halaman ini menampilkan rincian satu aktivitas, termasuk informasi keluar, kembali, durasi, Gate, dan identitas pemilik transaksi.",
+    sections: [
+      { title: "Informasi transaksi", items: ["Jenis KELUAR menandakan catatan saat Personel meninggalkan area; KEMBALI menandakan catatan saat kembali.", "Gate menunjukkan lokasi scan yang tercatat untuk peristiwa tersebut.", "Waktu adalah waktu transaksi dicatat sistem.", "Durasi ditampilkan jika tersedia dan menunjukkan lama aktivitas di luar."] },
+      { title: "Detail keluar dan kembali", items: ["Bagian Detail Keluar menampilkan Tujuan dan Keperluan yang diisi saat keluar.", "Bagian Detail Kembali menampilkan Gate Kembali dan Durasi Luar jika transaksi telah ditutup.", "Identitas Personel menampilkan nama, NRP, pangkat, dan jabatan yang terkait dengan transaksi.", "Tanda strip berarti informasi tidak tersedia pada catatan tersebut, bukan bukti bahwa informasi tidak pernah ada."] },
+      { title: "Tindak lanjut", items: ["Gunakan tombol Kembali untuk kembali ke daftar riwayat.", "Jika transaksi tampak keliru, catat identitas, waktu, dan rincian transaksi lalu sampaikan kepada admin.", "Jangan membuat transaksi baru untuk memperbaiki transaksi lama tanpa mengikuti prosedur koreksi."] },
+    ],
+  };
   return {
     title: "Panduan Halaman",
     intro: "Panduan ini menjelaskan penggunaan dasar halaman yang sedang dibuka. Isi menu dan tindakan dapat berbeda sesuai role akun.",
