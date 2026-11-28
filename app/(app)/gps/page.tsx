@@ -8,10 +8,10 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { formatDateTime } from "@/lib/format";
 import nextDynamic from "next/dynamic";
 
-const MapContainer = nextDynamic(() => import("react-leaflet").then(mod => mod.MapContainer), { ssr: false });
-const TileLayer = nextDynamic(() => import("react-leaflet").then(mod => mod.TileLayer), { ssr: false });
-const Marker = nextDynamic(() => import("react-leaflet").then(mod => mod.Marker), { ssr: false });
-const Popup = nextDynamic(() => import("react-leaflet").then(mod => mod.Popup), { ssr: false });
+const GPSMap = nextDynamic(() => import("@/components/maps/gps-map"), {
+  ssr: false,
+  loading: () => <div className="flex h-full items-center justify-center text-text-secondary">Memuat peta…</div>,
+});
 
 interface GPSData {
   personnelId: string;
@@ -50,7 +50,8 @@ export default function GPSPage() {
     return () => clearInterval(interval);
   }, []);
 
-  const markers = gpsData.filter(g => g.latitude && g.longitude).map(g => ({
+  const markers = gpsData.filter(g => g.latitude !== null && g.longitude !== null && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)).map(g => ({
+    id: g.personnelId,
     position: [g.latitude!, g.longitude!] as [number, number],
     name: g.nama,
     nrp: g.nrp,
@@ -72,11 +73,11 @@ export default function GPSPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2" style={{ height: "500px" }}>
+        <Card className="lg:col-span-2" style={{ height: "560px", minHeight: "460px" }}>
           <CardHeader>
             <CardTitle>Peta Lokasi Personel DI LUAR</CardTitle>
           </CardHeader>
-          <CardContent className="p-0" style={{ height: "calc(100% - 60px)" }}>
+          <CardContent className="p-0" style={{ height: "calc(100% - 64px)", minHeight: "420px" }}>
             {loading ? (
               <div className="p-5">
                 <Skeleton className="h-full w-full" />
@@ -86,34 +87,7 @@ export default function GPSPage() {
                 Belum ada personel DI LUAR dengan lokasi GPS.
               </div>
             ) : (
-              <MapContainer
-                center={markers[0].position}
-                zoom={13}
-                scrollWheelZoom={true}
-                className="h-full w-full rounded-[10px]"
-              >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                {markers.map((marker, idx) => (
-                  <Marker key={idx} position={marker.position}>
-                    <Popup>
-                      <div className="min-w-[200px] space-y-1">
-                        <p className="font-medium">{marker.name}</p>
-                        <p className="text-label-sm text-text-secondary">{marker.nrp} &middot; {marker.pangkat} {marker.jabatan}</p>
-                        <p className="text-label-sm text-text-secondary">{marker.exitGate}</p>
-                        <p className="text-label-sm text-text-secondary">{marker.tujuan} &middot; {marker.keperluan}</p>
-                        <p className="text-label-sm text-text-secondary">Keluar: {formatDateTime(marker.exitAt)}</p>
-                        <Badge variant={marker.status === "AKTIF" ? "accent" : marker.status === "OFFLINE" ? "warning" : "neutral"} className="mt-1">
-                          GPS: {marker.status}
-                        </Badge>
-                        <p className="text-label-sm text-text-secondary">Update: {formatDateTime(marker.gpsUpdatedAt)}</p>
-                      </div>
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
+              <GPSMap markers={markers} />
             )}
           </CardContent>
         </Card>
@@ -146,7 +120,7 @@ export default function GPSPage() {
                         {gps.status}
                       </Badge>
                       <span className="text-label-sm text-text-secondary">
-                        {gps.latitude && gps.longitude ? `${gps.latitude.toFixed(6)}, ${gps.longitude.toFixed(6)}` : "Belum ada lokasi"}
+                        {gps.latitude !== null && gps.longitude !== null ? `${gps.latitude.toFixed(6)}, ${gps.longitude.toFixed(6)}` : "Belum ada lokasi"}
                       </span>
                     </div>
                     <p className="mt-1 text-label-sm text-text-secondary">Update: {formatDateTime(gps.gpsUpdatedAt)}</p>
