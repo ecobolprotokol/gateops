@@ -38,8 +38,14 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       if (!hasActivityError && activityRes && activityRes !== null) {
         const act = activityRes;
         setPresence("DI LUAR");
-        setActivity(act);
-        setDuration(Math.floor((Date.now() - new Date(act.exitAt).getTime()) / 1000));
+        // Normalize DB relation fields to the shape used by the dashboard UI.
+        setActivity({
+          ...act,
+          gateName: act.exitGate?.name ?? "Gate",
+          occurredAt: act.exitAt,
+          personnelAccountId: act.personnelAccountId,
+        });
+        setDuration(Math.max(0, Math.floor((Date.now() - new Date(act.exitAt).getTime()) / 1000)));
       } else {
         setPresence("DI DALAM");
         setActivity(null);
@@ -47,7 +53,11 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       }
 
       if (!hasRecentError && recentRes && Array.isArray(recentRes)) {
-        setRecentActivities(recentRes);
+        setRecentActivities(recentRes.map((item: any) => ({
+          ...item,
+          gateName: item.exitGate?.name ?? "Gate",
+          occurredAt: item.exitAt ?? item.createdAt,
+        })));
       }
     } catch {}
   }, []);
