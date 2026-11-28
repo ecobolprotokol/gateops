@@ -2,7 +2,7 @@
 
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { registerPersit, getPersitLinkList, approvePersitLink, rejectPersitLink, deletePersitAccount, getPersitDashboard } from "@/server/domain/persit";
+import { registerPersit, getPersitLinkList, getPersitAccountList, approvePersitLink, rejectPersitLink, deletePersitAccount, getPersitDashboard } from "@/server/domain/persit";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { type PersitRegistrationInput } from "@/server/domain/persit";
@@ -72,4 +72,16 @@ export async function getPersitDashboardAction() {
   requirePermission(session.account, "dashboard:read:family");
 
   return getPersitDashboard(session.account.id);
+}
+
+export async function getPersitAccountListAction(filters: {
+  search?: string;
+  status?: "AKTIF" | "NONAKTIF" | "ALL";
+  page?: number;
+  pageSize?: number;
+} = {}) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "persit:verify");
+  return getPersitAccountList(filters);
 }
