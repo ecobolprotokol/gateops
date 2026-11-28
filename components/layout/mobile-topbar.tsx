@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { SidebarMenu, type SidebarMenuItem } from "./sidebar-menu";
 import { menuItems, iconMap } from "./sidebar";
 import { logoutAction } from "@/app/actions/auth";
-import { redirect } from "next/navigation";
 import { Menu } from "lucide-react";
 
 interface MobileTopbarProps {
@@ -22,10 +21,7 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
   const items: SidebarMenuItem[] = menuItems[role] || [];
 
   const handleLogout = async () => {
-    const result = await logoutAction();
-    if (result.success) {
-      redirect("/login");
-    }
+    await logoutAction();
   };
 
   return (

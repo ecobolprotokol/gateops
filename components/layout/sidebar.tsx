@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SidebarMenu, type SidebarMenuItem } from "./sidebar-menu";
 import { logoutAction } from "@/app/actions/auth";
-import { redirect } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
@@ -113,10 +112,7 @@ export function Sidebar({ role, user }: SidebarProps) {
   const items = menuItems[role] || [];
 
   const handleLogout = async () => {
-    const result = await logoutAction();
-    if (result.success) {
-      redirect("/login");
-    }
+    await logoutAction();
   };
 
   return (
