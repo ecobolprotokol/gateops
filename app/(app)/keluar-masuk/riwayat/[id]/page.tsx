@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, AlertCircle } from "lucide-react";
+import { getActivityByIdAction } from "@/app/actions/activity";
 
 interface ActivityDetailPageProps {
   params: Promise<{ id: string }>;
@@ -22,18 +23,23 @@ export default function ActivityDetailPage({ params: _params }: ActivityDetailPa
 
   const fetchActivity = React.useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
-      const res = await fetch(`/api/activities/${id}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal memuat detail aktivitas");
+      const result = await getActivityByIdAction(id);
+      if (result && "error" in result) throw new Error(result.error);
+      if (!result) {
+        setActivity(null);
         return;
       }
-      if (data.activity) {
-        setActivity(data.activity);
-      }
-    } catch {
-      setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
+      setActivity({
+        ...result,
+        type: result.status === "AKTIF" ? "KELUAR" : "KEMBALI",
+        gateName: result.exitGate?.name ?? "Gate",
+        occurredAt: result.exitAt,
+        returnGateName: result.returnGate?.name,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memuat detail aktivitas");
     } finally {
       setLoading(false);
     }
@@ -204,7 +210,7 @@ export default function ActivityDetailPage({ params: _params }: ActivityDetailPa
           )}
 
           <div className="border-t pt-4">
-            <h3 className="font-medium mb-3">Identitas Personel</h3>
+            <h3 className="font-medium mb-3">Identitas Akun</h3>
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1.5">
                 <p className="text-label-sm text-text-secondary">Nama</p>
@@ -212,7 +218,7 @@ export default function ActivityDetailPage({ params: _params }: ActivityDetailPa
               </div>
               <div className="space-y-1.5">
                 <p className="text-label-sm text-text-secondary">NRP</p>
-                <p>{activity.personnel?.nrp || "-"}</p>
+                <p>{activity.personnel?.nrp || (activity.personnel?.role === "PERSIT" ? "Akun Persit" : "-")}</p>
               </div>
               <div className="space-y-1.5">
                 <p className="text-label-sm text-text-secondary">Pangkat</p>
