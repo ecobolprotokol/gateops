@@ -306,7 +306,7 @@ export async function getActiveActivityByPersonnel(personnelId: string): Promise
   return { ...result[0].activity, personnel: result[0].personnel, exitGate: result[0].exitGate };
 }
 
-export async function getRecentActivitiesForPersonnel(personnelId: string, limit = 10): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp">; exitGate: Gate; type: "KELUAR" | "KEMBALI" })[]> {
+export async function getRecentActivitiesForPersonnel(personnelId: string, limit = 10): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp" | "role">; exitGate: Gate; type: "KELUAR" | "KEMBALI" })[]> {
   const db = getDb();
   const results = await db
     .select({

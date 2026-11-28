@@ -50,7 +50,7 @@ export async function getActivityByIdAction(id: string): Promise<(Activity & { p
   }
 }
 
-export async function getActiveActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string } })[] | { error: string }> {
+export async function getActiveActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null; role: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT" }; exitGate: { id: string; name: string } })[] | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "activity:read");
@@ -58,7 +58,7 @@ export async function getActiveActivitiesAction(): Promise<(Activity & { personn
   return getActiveActivities();
 }
 
-export async function getDashboardStatsAction(): Promise<{ total: number; diDalam: number; diLuar: number; pendingApproval: number } | { error: string }> {
+export async function getDashboardStatsAction(): Promise<{ total: number; diDalam: number; diLuar: number; pendingApproval: number; persitTotal: number; persitDiDalam: number; persitDiLuar: number; persitPending: number } | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "dashboard:read");
@@ -66,7 +66,7 @@ export async function getDashboardStatsAction(): Promise<{ total: number; diDala
   return getDashboardStats();
 }
 
-export async function getRecentActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null }; exitGate: { id: string; name: string }; type: "KELUAR" | "KEMBALI" })[] | { error: string }> {
+export async function getRecentActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; role: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT" }; exitGate: { id: string; name: string }; type: "KELUAR" | "KEMBALI" })[] | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   if (["PERSONEL", "PERSIT"].includes(session.account.role)) {
