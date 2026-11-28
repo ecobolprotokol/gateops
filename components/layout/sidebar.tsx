@@ -141,7 +141,7 @@ export function Sidebar({ role, user }: SidebarProps) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-text-primary">{user.nama}</p>
-            <p className="text-label-sm capitalize text-text-secondary">{user.role.toLowerCase().replace("_", " ")}</p>
+            <p className="text-label-sm capitalize text-text-secondary">{user.role === "PERSIT" ? "Keluarga" : user.role.toLowerCase().replace("_", " ")}</p>
           </div>
         </div>
         <Button variant="outline" className="mt-3 w-full" onClick={handleLogout}>

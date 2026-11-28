@@ -9,6 +9,15 @@ import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+const auditActionLabels: Record<string, string> = {
+  PERSIT_REGISTERED: "KELUARGA TERDAFTAR",
+  PERSIT_APPROVED: "PENGAITAN KELUARGA DISETUJUI",
+  PERSIT_REJECTED: "PENGAITAN KELUARGA DITOLAK",
+  PERSIT_ACCOUNT_DELETED: "AKUN KELUARGA DIHAPUS",
+};
+
+const formatAuditAction = (action: string) => auditActionLabels[action] ?? action.replace(/_/g, " ");
+
 const auditActions = [
   "ACCOUNT_CREATED",
   "ACCOUNT_UPDATED",
@@ -94,7 +103,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Aksi</label>
-              <QueryParamSelect name="action" value={action} options={[{ value: "", label: "Semua Aksi" }, ...auditActions.map(a => ({ value: a, label: a.replace(/_/g, " ") }))]} />
+              <QueryParamSelect name="action" value={action} options={[{ value: "", label: "Semua Aksi" }, ...auditActions.map(a => ({ value: a, label: formatAuditAction(a) }))]} />
             </div>
             <div className="space-y-1.5 lg:col-span-4">
               <label className="text-label-sm font-medium text-text-secondary">&nbsp;</label>
@@ -136,11 +145,11 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
                       <TableCell>{log.actorUsername || "-"}</TableCell>
                       <TableCell>
                         <Badge variant={log.actorRole === "SUPER_ADMIN" ? "accent" : log.actorRole === "KOMANDAN" ? "warning" : "neutral"}>
-                          {log.actorRole}
+                          {log.actorRole === "PERSIT" ? "KELUARGA" : log.actorRole}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="neutral">{log.action.replace(/_/g, " ")}</Badge>
+                        <Badge variant="neutral">{formatAuditAction(log.action)}</Badge>
                       </TableCell>
                       <TableCell>{log.objectType}</TableCell>
                       <TableCell className="font-mono text-sm">{log.objectId || "-"}</TableCell>

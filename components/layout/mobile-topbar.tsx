@@ -41,7 +41,7 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
         <div className="mt-4 border-t border-border pt-4">
           <p className="px-2 text-sm font-medium text-text-primary">{user.nama}</p>
           <p className="px-2 text-label-sm capitalize text-text-secondary">
-            {user.role.toLowerCase().replace("_", " ")}
+            {user.role === "PERSIT" ? "Keluarga" : user.role.toLowerCase().replace("_", " ")}
           </p>
           <Button variant="outline" className="mt-3 w-full" onClick={handleLogout}>
             Keluar
