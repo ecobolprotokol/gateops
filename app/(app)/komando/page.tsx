@@ -15,10 +15,11 @@ export default async function KomandoDashboard() {
     getPendingRegistrationsAction(),
   ]);
 
-  const stats = ("data" in statsResult ? statsResult.data : { total: 0, diDalam: 0, diLuar: 0, pendingApproval: 0 }) as { total: number; diDalam: number; diLuar: number; pendingApproval: number };
-  const recentActivities = ("data" in recentActivitiesResult ? recentActivitiesResult.data : []) as any[];
-  const activeActivities = ("data" in activeActivitiesResult ? activeActivitiesResult.data : []) as any[];
-  const gpsData = ("data" in gpsResult ? gpsResult.data : []) as any[];
+  // Server actions return raw arrays/objects on success and { error } on failure.
+  const stats = (statsResult && !("error" in statsResult) ? statsResult : { total: 0, diDalam: 0, diLuar: 0, pendingApproval: 0 }) as { total: number; diDalam: number; diLuar: number; pendingApproval: number };
+  const recentActivities = Array.isArray(recentActivitiesResult) ? recentActivitiesResult : [];
+  const activeActivities = Array.isArray(activeActivitiesResult) ? activeActivitiesResult : [];
+  const gpsData = Array.isArray(gpsResult) ? gpsResult : [];
   const pendingCount = Array.isArray(pendingResult) ? pendingResult.length : 0;
 
   const stats_cards = [
@@ -94,7 +95,7 @@ export default async function KomandoDashboard() {
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-label-sm text-text-secondary">{formatDateTime(activity.createdAt)}</p>
+                      <p className="text-label-sm text-text-secondary">{formatDateTime(activity.status === "AKTIF" ? activity.exitAt : activity.returnAt ?? activity.exitAt)}</p>
                       <Badge variant={activity.type === "KELUAR" ? "warning" : "neutral"} className="mt-1">
                         {activity.type === "KELUAR" ? "KELUAR" : "KEMBALI"}
                       </Badge>
@@ -138,9 +139,9 @@ export default async function KomandoDashboard() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {gps.latitude && gps.longitude ? (
+                        {gps.latitude !== null && gps.latitude !== undefined && gps.longitude !== null && gps.longitude !== undefined ? (
                           <>
-                            <p className="font-mono text-sm">{gps.latitude.toFixed(6)}, {gps.longitude.toFixed(6)}</p>
+                            <p className="font-mono text-sm">{Number(gps.latitude).toFixed(6)}, {Number(gps.longitude).toFixed(6)}</p>
                             <p className="text-label-sm text-text-secondary">{gps.exitGate}</p>
                           </>
                         ) : (
