@@ -96,32 +96,29 @@ export default function GPSPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-text-secondary">Sedang dipantau</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{loading ? "—" : visibleData.length}</p>
-          <p className="text-xs text-text-secondary">{categoryLabel} di luar</p>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Sedang dipantau</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : visibleData.length}</p></div>
+          <span className="hidden text-[11px] text-text-secondary sm:block">{categoryLabel} di luar</span>
         </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-text-secondary">GPS aktif</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{loading ? "—" : activeCount}</p>
-          <p className="text-xs text-text-secondary">Mengirim lokasi</p>
+        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">GPS aktif</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : activeCount}</p></div>
+          <span className="hidden text-[11px] text-text-secondary sm:block">Mengirim lokasi</span>
         </CardContent></Card>
-        <Card className="col-span-2 sm:col-span-1"><CardContent className="p-4">
-          <p className="text-xs text-text-secondary">Lokasi tersedia</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums">{loading ? "—" : withLocation.length}</p>
-          <p className="text-xs text-text-secondary">{offlineCount} offline</p>
+        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Lokasi tersedia</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : withLocation.length}</p></div>
+          <span className="text-[10px] text-text-secondary sm:text-[11px]">{offlineCount} offline</span>
         </CardContent></Card>
       </div>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)]">
+      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(250px,0.62fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(270px,0.55fr)]">
         <Card className="min-w-0 overflow-hidden">
           <CardHeader className="space-y-1 pb-3">
             <CardTitle>Peta Lokasi {categoryLabel}</CardTitle>
             <p className="text-xs font-normal text-text-secondary">{withLocation.length} titik lokasi · diperbarui otomatis setiap 15 detik</p>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="h-[360px] sm:h-[460px] xl:h-[560px]">
+            <div className="h-[360px] sm:h-[460px] xl:h-[500px]">
               {loading ? <div className="h-full p-4"><Skeleton className="h-full w-full rounded-lg" /></div> :
                 markers.length === 0 ? <div className="flex h-full items-center justify-center px-6 text-center text-sm text-text-secondary">Belum ada {categoryLabel.toLowerCase()} di luar dengan koordinat GPS yang tersedia.</div> :
                 <GPSMap markers={markers} />}
@@ -139,19 +136,17 @@ export default function GPSPage() {
           <CardContent>
             {loading ? <div className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div> :
               visibleData.length === 0 ? <p className="py-10 text-center text-sm text-text-secondary">Belum ada data {categoryLabel.toLowerCase()} yang sedang di luar.</p> :
-              <ul className="max-h-[560px] divide-y divide-border overflow-y-auto">
-                {visibleData.map(g => <li key={g.personnelId} className="py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-semibold">{g.nama}</p>
-                      <p className="mt-0.5 break-words text-xs text-text-secondary">{g.role === "PERSIT" ? "Keluarga (Persit)" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p>
-                    </div>
+              <ul className="max-h-[500px] divide-y divide-border overflow-y-auto">
+                {visibleData.map(g => <li key={g.personnelId} className="py-2 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="min-w-0 truncate text-sm font-semibold">{g.nama}</p>
                     {statusBadge(g.status)}
                   </div>
-                  <p className="mt-2 break-words text-xs text-text-secondary">{[g.exitGate, g.tujuan, g.keperluan].filter(Boolean).join(" · ") || "Informasi perjalanan tidak tersedia"}</p>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-text-secondary">
-                    <span className="font-mono">{g.latitude !== null && g.longitude !== null ? `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}` : "Belum ada lokasi"}</span>
-                    <span>{formatDateTime(g.gpsUpdatedAt)}</span>
+                  <p className="mt-0.5 truncate text-[11px] text-text-secondary">{g.role === "PERSIT" ? "Keluarga (Persit)" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-1 truncate text-[11px] text-text-secondary">{[g.exitGate, g.tujuan, g.keperluan].filter(Boolean).join(" · ") || "Informasi perjalanan tidak tersedia"}</p>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px] text-text-secondary">
+                    <span className="truncate font-mono">{g.latitude !== null && g.longitude !== null ? `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}` : "Belum ada lokasi"}</span>
+                    <span className="shrink-0">{formatDateTime(g.gpsUpdatedAt)}</span>
                   </div>
                 </li>)}
               </ul>}
