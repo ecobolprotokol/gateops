@@ -102,7 +102,10 @@ export const iconMap: Record<string, React.ReactNode> = {
   UserCog: <UserCog className="h-5 w-5" aria-hidden="true" />,
   FileText: <FileText className="h-5 w-5" aria-hidden="true" />,
   Home: <Home className="h-5 w-5" aria-hidden="true" />,
-  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,\n  Activity: <Activity className="h-5 w-5" aria-hidden="true" />,\n  ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,\n  SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
+  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,
+  Activity: <Activity className="h-5 w-5" aria-hidden="true" />,
+  ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
+  SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
 };
 
 export function Sidebar({ role, user }: SidebarProps) {
