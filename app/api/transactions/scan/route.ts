@@ -42,6 +42,9 @@ export async function POST(request: Request) {
       if (message.startsWith("NOT_FOUND:")) {
         return Response.json({ error: { code: ERROR_CODES.NOT_FOUND, message: message.slice(10) } }, { status: 404 });
       }
+      if (message.startsWith("PERSIT_LINK_REQUIRED:")) {
+        return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: message.slice(21) } }, { status: 403 });
+      }
       if (message.startsWith("FORBIDDEN:")) {
         return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: message.slice(10) } }, { status: 403 });
       }
