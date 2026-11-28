@@ -1,12 +1,12 @@
 import { getAuditLogsAction } from "@/app/actions/audit";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDateTime } from "@/lib/format";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const auditActions = [
@@ -82,57 +82,23 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Tanggal Mulai</label>
-              <Input type="date" value={dateFrom} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("dateFrom", e.target.value);
-                else url.searchParams.delete("dateFrom");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput type="date" name="dateFrom" value={dateFrom} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Tanggal Akhir</label>
-              <Input type="date" value={dateTo} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("dateTo", e.target.value);
-                else url.searchParams.delete("dateTo");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput type="date" name="dateTo" value={dateTo} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Username Pelaku</label>
-              <Input placeholder="Username" value={actorUsername} onChange={e => {
-                const url = new URL(window.location.href);
-                if (e.target.value) url.searchParams.set("actorUsername", e.target.value);
-                else url.searchParams.delete("actorUsername");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }} />
+              <QueryParamInput name="actorUsername" placeholder="Username" value={actorUsername} />
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">Aksi</label>
-              <Select value={action} onValueChange={value => {
-                const url = new URL(window.location.href);
-                if (value) url.searchParams.set("action", value);
-                else url.searchParams.delete("action");
-                url.searchParams.set("page", "1");
-                window.location.href = url.toString();
-              }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Semua Aksi" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">Semua Aksi</SelectItem>
-                  {auditActions.map(a => <SelectItem key={a} value={a}>{a.replace(/_/g, " ")}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <QueryParamSelect name="action" value={action} options={[{ value: "", label: "Semua Aksi" }, ...auditActions.map(a => ({ value: a, label: a.replace(/_/g, " ") }))]} />
             </div>
             <div className="space-y-1.5 lg:col-span-4">
               <label className="text-label-sm font-medium text-text-secondary">&nbsp;</label>
-              <Button variant="outline" onClick={() => window.location.href = "/pengelolaan/audit"}>
-                Reset Filter
-              </Button>
+              <Link href="/pengelolaan/audit"><Button variant="outline">Reset Filter</Button></Link>
             </div>
           </div>
         </CardContent>
