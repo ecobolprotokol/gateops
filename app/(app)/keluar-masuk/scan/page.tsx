@@ -39,7 +39,12 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       if (!hasError && res && res !== null) {
         const act = res;
         setPresence("DI LUAR");
-        setActivity(act);
+        setActivity({
+          ...act,
+          gateName: act.exitGate?.name ?? "Gate",
+          occurredAt: act.exitAt ?? act.createdAt,
+          personnelAccountId: act.personnelAccountId,
+        });
       } else {
         setPresence("DI DALAM");
         setActivity(null);
