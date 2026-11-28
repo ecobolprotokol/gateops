@@ -41,7 +41,7 @@ export async function getActivityByIdAction(id: string): Promise<(Activity & { p
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
-  if (session.account.role === "PERSONEL") {
+  if (["PERSONEL", "PERSIT"].includes(session.account.role)) {
     requirePermission(session.account, "activity:read:own");
     return getActivityById(id, session.account.id);
   } else {
@@ -69,7 +69,7 @@ export async function getDashboardStatsAction(): Promise<{ total: number; diDala
 export async function getRecentActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null }; exitGate: { id: string; name: string }; type: "KELUAR" | "KEMBALI" })[] | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
-  if (session.account.role === "PERSONEL") {
+  if (["PERSONEL", "PERSIT"].includes(session.account.role)) {
     requirePermission(session.account, "activity:read:own");
   } else {
     requirePermission(session.account, "dashboard:read");
@@ -90,4 +90,9 @@ export async function getCurrentActivityAction(): Promise<(Activity & { personne
   }
 
   return getActiveActivityByPersonnel(session.account.id);
+}
+export async function getCurrentAccountRoleAction() {
+  const session = await getSession();
+  if (!session) return null;
+  return session.account.role;
 }
