@@ -185,42 +185,6 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     }
   };
 
-  const startGpsTracking = () => {
-    if (typeof window === "undefined") return;
-    if ((window as any).__gpsTrackingInterval) return;
-
-    const reportGps = async () => {
-      try {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            await fetch("/api/gps/report", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                permissionState: "GRANTED",
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-              }),
-            });
-          },
-          async () => {
-            await fetch("/api/gps/report", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ permissionState: "DENIED" }),
-            });
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      } catch {}
-    };
-
-    reportGps();
-    const interval = setInterval(reportGps, 2 * 60 * 1000);
-    (window as any).__gpsTrackingInterval = interval;
-  };
-
   const stopGpsTracking = () => {
     if (typeof window === "undefined") return;
     const interval = (window as any).__gpsTrackingInterval;
