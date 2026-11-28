@@ -115,16 +115,16 @@ export default async function KomandoDashboard() {
       </div>
 
       <Card>
-        <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm">GPS Tracking Personel</CardTitle><Badge variant="neutral">Khusus Personel</Badge></div></CardHeader>
+        <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm">GPS Tracking</CardTitle><Badge variant="neutral">Personel & Persit</Badge></div></CardHeader>
         <CardContent>
-          {gpsData.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada data GPS personel.</p> : (
+          {gpsData.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada data GPS Personel maupun Persit.</p> : (
             <div className="overflow-x-auto">
               <Table>
-                <TableHeader><TableRow><TableHead>Personel</TableHead><TableHead>Status GPS</TableHead><TableHead>Lokasi Terakhir</TableHead><TableHead>Update</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Nama / Kategori</TableHead><TableHead>Status GPS</TableHead><TableHead>Lokasi Terakhir</TableHead><TableHead>Update</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {gpsData.slice(0, 8).map(gps => (
                     <TableRow key={gps.personnelId}>
-                      <TableCell><p className="text-sm font-medium">{gps.nama}</p><p className="text-xs text-text-secondary">{gps.nrp} · {gps.pangkat} {gps.jabatan}</p></TableCell>
+                      <TableCell><p className="text-sm font-medium">{gps.nama}</p><p className="text-xs text-text-secondary">{gps.role === "PERSIT" ? "Keluarga (Persit)" : `${gps.nrp} · ${gps.pangkat} ${gps.jabatan}`}</p></TableCell>
                       <TableCell><Badge variant={gps.status === "AKTIF" ? "accent" : gps.status === "OFFLINE" ? "warning" : "neutral"}>{gps.status}</Badge></TableCell>
                       <TableCell>{gps.latitude != null && gps.longitude != null ? <><p className="font-mono text-xs">{Number(gps.latitude).toFixed(5)}, {Number(gps.longitude).toFixed(5)}</p><p className="text-xs text-text-secondary">{gps.exitGate}</p></> : <span className="text-xs text-text-secondary">Belum ada lokasi</span>}</TableCell>
                       <TableCell className="text-xs text-text-secondary">{formatDateTime(gps.gpsUpdatedAt)}</TableCell>

@@ -28,6 +28,7 @@ export const rolePermissions: Record<Role, string[]> = {
     "dashboard:read:family",
     "persit:register",
     "scan:create",
+    "gps:report",
     "activity:read:own",
     "settings:password",
   ],

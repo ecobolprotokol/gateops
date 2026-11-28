@@ -12,6 +12,7 @@ export interface GpsReportInput {
 
 export interface GpsStatus {
   personnelId: string;
+  role: "PERSONEL" | "PERSIT";
   nama: string;
   nrp: string;
   pangkat: string;
@@ -83,7 +84,7 @@ export async function getGpsList(): Promise<GpsStatus[]> {
   if (activeActivities.length === 0) return [];
 
   const personnelIds = activeActivities.map(a => a.personnelAccountId);
-  const personnel = await db.select({ id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan }).from(accounts).where(inArray(accounts.id, personnelIds));
+  const personnel = await db.select({ id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan, role: accounts.role }).from(accounts).where(inArray(accounts.id, personnelIds));
   const personnelMap = new Map(personnel.map(p => [p.id, p]));
 
   const gpsData = await db.select().from(gpsLocations).where(inArray(gpsLocations.personnelAccountId, personnelIds));
@@ -107,8 +108,8 @@ export async function getGpsList(): Promise<GpsStatus[]> {
     let gpsUpdatedAt = now;
 
     if (gps) {
-      latitude = gps.latitude ? Number(gps.latitude) : null;
-      longitude = gps.longitude ? Number(gps.longitude) : null;
+      latitude = gps.latitude !== null ? Number(gps.latitude) : null;
+      longitude = gps.longitude !== null ? Number(gps.longitude) : null;
       permissionState = gps.permissionState;
       gpsUpdatedAt = gps.gpsUpdatedAt;
 
@@ -124,6 +125,7 @@ export async function getGpsList(): Promise<GpsStatus[]> {
 
     return {
       personnelId: activity.personnelAccountId,
+      role: p.role as "PERSONEL" | "PERSIT",
       nama: p.nama,
       nrp: p.nrp ?? "",
       pangkat: p.pangkat ?? "",
@@ -148,7 +150,7 @@ export async function getGpsForPersonnel(personnelId: string): Promise<GpsStatus
   if (activeActivity.length === 0) return null;
 
   const activity = activeActivity[0];
-  const personnel = await db.select({ id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan }).from(accounts).where(eq(accounts.id, personnelId)).limit(1);
+  const personnel = await db.select({ id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan, role: accounts.role }).from(accounts).where(eq(accounts.id, personnelId)).limit(1);
   if (personnel.length === 0) return null;
 
   const p = personnel[0];
@@ -166,8 +168,8 @@ export async function getGpsForPersonnel(personnelId: string): Promise<GpsStatus
 
   if (gps.length > 0) {
     const g = gps[0];
-    latitude = g.latitude ? Number(g.latitude) : null;
-    longitude = g.longitude ? Number(g.longitude) : null;
+    latitude = g.latitude !== null ? Number(g.latitude) : null;
+    longitude = g.longitude !== null ? Number(g.longitude) : null;
     permissionState = g.permissionState;
     gpsUpdatedAt = g.gpsUpdatedAt;
 
@@ -183,6 +185,7 @@ export async function getGpsForPersonnel(personnelId: string): Promise<GpsStatus
 
   return {
     personnelId,
+    role: p.role as "PERSONEL" | "PERSIT",
     nama: p.nama,
     nrp: p.nrp ?? "",
     pangkat: p.pangkat ?? "",

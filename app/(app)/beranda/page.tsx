@@ -183,7 +183,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, [fetchData]);
 
   React.useEffect(() => {
-    if (accountRole === "PERSONEL" && presence === "DI LUAR") {
+    if ((accountRole === "PERSONEL" || accountRole === "PERSIT") && presence === "DI LUAR") {
       fetchGpsStatus();
       const interval = setInterval(fetchGpsStatus, 15000);
       return () => clearInterval(interval);
@@ -191,7 +191,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, [accountRole, presence, activity, fetchGpsStatus]);
 
   React.useEffect(() => {
-    if (accountRole === "PERSONEL" && presence === "DI LUAR" && activity) startGpsTracking();
+    if ((accountRole === "PERSONEL" || accountRole === "PERSIT") && presence === "DI LUAR" && activity) startGpsTracking();
     else stopGpsTracking();
   }, [accountRole, presence, activity, startGpsTracking, stopGpsTracking]);
 
@@ -258,7 +258,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                   <Clock className="h-5 w-5" />
                   <span>Durasi: {formatDurationDisplay(duration)}</span>
                 </div>
-                {accountRole === "PERSONEL" && (
+                {(accountRole === "PERSONEL" || accountRole === "PERSIT") && (
                   <>
                     <div className="flex items-center gap-2">
                       <Badge variant={
