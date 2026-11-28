@@ -20,8 +20,9 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
     getPendingRegistrationsAction(),
   ]);
 
-  const link = (linkResult && "data" in linkResult ? linkResult.data : { isEnabled: false }) as { isEnabled: boolean };
-  const pending = ("data" in pendingResult ? pendingResult.data : []) as any[];
+  // Both server actions return their domain values directly (not a { data } envelope).
+  const link = linkResult ?? { isEnabled: false };
+  const pending = Array.isArray(pendingResult) ? pendingResult : [];
 
   return (
     <div className="space-y-6">
@@ -33,10 +34,10 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
       </div>
 
       <div className="flex gap-2 border-b border-border">
-        <Button variant={tab === "link" ? "default" : "ghost" } asChild>
+        <Button variant={tab === "link" ? "default" : "ghost"} asChild>
           <a href="/pengelolaan/pendaftaran?tab=link">Link Pendaftaran</a>
         </Button>
-        <Button variant={tab === "approval" ? "default" : "ghost" } asChild>
+        <Button variant={tab === "approval" ? "default" : "ghost"} asChild>
           <a href="/pengelolaan/pendaftaran?tab=approval">Menunggu Persetujuan ({pending.length})</a>
         </Button>
       </div>
@@ -47,14 +48,15 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
             <CardTitle>Link Pendaftaran Personel</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="font-medium">Status: <Badge variant={link.isEnabled ? "success" : "neutral"}>{link.isEnabled ? "AKTIF" : "NONAKTIF"}</Badge></p>
                 <p className="text-sm text-text-secondary">Satu link dapat dipakai banyak personel, tanpa batas waktu.</p>
               </div>
               <RegistrationLinkControls isEnabled={link.isEnabled} />
             </div>
-          </CardContent></Card>
+          </CardContent>
+        </Card>
       )}
 
       {tab === "approval" && (
@@ -80,7 +82,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pending.map(p => (
+                    {pending.map((p) => (
                       <TableRow key={p.id}>
                         <TableCell>{p.nrp}</TableCell>
                         <TableCell className="font-medium">{p.nama}</TableCell>
@@ -97,7 +99,8 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                 </Table>
               </div>
             )}
-          </CardContent></Card>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
