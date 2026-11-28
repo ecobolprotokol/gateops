@@ -9,7 +9,7 @@ import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { QrCode, MapPin, Clock, History } from "lucide-react";
 import { getCurrentActivityAction } from "@/app/actions/activity";
-import { getRecentActivitiesAction } from "@/app/actions/activity";
+import { getRecentActivitiesAction, getCurrentAccountRoleAction } from "@/app/actions/activity";
 
 interface BerandaPageProps {
   searchParams: Promise<{}>;
@@ -24,6 +24,9 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   const [gpsError, setGpsError] = React.useState<string | null>(null);
   const [duration, setDuration] = React.useState(0);
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
+  const [accountRole, setAccountRole] = React.useState<string | null>(null);
+
+  React.useEffect(() => { getCurrentAccountRoleAction().then(setAccountRole); }, []);
 
   const fetchData = React.useCallback(async () => {
     try {
@@ -180,17 +183,17 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, [fetchData]);
 
   React.useEffect(() => {
-    if (presence === "DI LUAR") {
+    if (accountRole === "PERSONEL" && presence === "DI LUAR") {
       fetchGpsStatus();
       const interval = setInterval(fetchGpsStatus, 15000);
       return () => clearInterval(interval);
     }
-  }, [presence, activity, fetchGpsStatus]);
+  }, [accountRole, presence, activity, fetchGpsStatus]);
 
   React.useEffect(() => {
-    if (presence === "DI LUAR" && activity) startGpsTracking();
+    if (accountRole === "PERSONEL" && presence === "DI LUAR" && activity) startGpsTracking();
     else stopGpsTracking();
-  }, [presence, activity, startGpsTracking, stopGpsTracking]);
+  }, [accountRole, presence, activity, startGpsTracking, stopGpsTracking]);
 
   React.useEffect(() => {
     if (presence === "DI LUAR" && activity) {
@@ -255,7 +258,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                   <Clock className="h-5 w-5" />
                   <span>Durasi: {formatDurationDisplay(duration)}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                {accountRole === "PERSONEL" && <div className="flex items-center gap-2">
                   <Badge variant={
                     gpsStatus === "AKTIF" ? "accent" :
                     gpsStatus === "OFFLINE" ? "warning" : "neutral"
@@ -265,11 +268,11 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                   <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
                   {gpsError && <p role="status" className="text-sm text-destructive mt-1">{gpsError}</p>}
                 </div>
-                {gpsLocation && (
+                {accountRole === "PERSONEL" && gpsLocation && (
                   <div className="flex items-center gap-2 text-text-secondary">
                     <MapPin className="h-5 w-5" />
                     <span className="font-mono text-sm">{gpsLocation.lat.toFixed(6)}, {gpsLocation.lng.toFixed(6)}</span>
-                  </div>
+                  </div>}
                 )}
               </div>
             )}
