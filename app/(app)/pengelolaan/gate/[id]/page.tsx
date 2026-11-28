@@ -138,9 +138,15 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
         </div>
         <Card>
           <CardContent className="space-y-4">
+            {error ? (
+              <div className="rounded-lg bg-danger/10 p-3 text-sm text-danger" role="alert">{error}</div>
+            ) : (
+              <>
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-full" />
             <Skeleton className="h-10 w-40" />
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
