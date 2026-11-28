@@ -5,7 +5,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { RegistrationLinkControls, RegistrationApprovalActions } from "@/components/registration/registration-controls";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -54,11 +54,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                 <p className="font-medium">Status: <Badge variant={link.isEnabled ? "success" : "neutral"}>{link.isEnabled ? "AKTIF" : "NONAKTIF"}</Badge></p>
                 <p className="text-sm text-text-secondary">Satu link dapat dipakai banyak personel, tanpa batas waktu.</p>
               </div>
-              {link.isEnabled ? (
-                <Button variant="outline" onClick={async () => { /* disable */ }}>Nonaktifkan</Button>
-              ) : (
-                <Button onClick={async () => { /* enable */ }}>Nyalakan</Button>
-              )}
+              <RegistrationLinkControls isEnabled={link.isEnabled} />
             </div>
           </CardContent></Card>
       )}
@@ -95,8 +91,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                         <TableCell>{p.username}</TableCell>
                         <TableCell className="text-label-sm text-text-secondary">{formatDateTime(p.createdAt)}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" onClick={async () => { /* approve */ }}>Setujui</Button>
-                          <Button size="sm" variant="outline" onClick={async () => { /* reject */ }}>Tolak</Button>
+                          <RegistrationApprovalActions personnelId={p.id} />
                         </TableCell>
                       </TableRow>
                     ))}
