@@ -246,12 +246,12 @@ export async function getActivityById(id: string, personnelId?: string): Promise
   return { ...activity, personnel, exitGate, returnGate };
 }
 
-export async function getActiveActivities(): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp" | "pangkat" | "jabatan">; exitGate: Gate })[]> {
+export async function getActiveActivities(): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp" | "pangkat" | "jabatan" | "role">; exitGate: Gate })[]> {
   const db = getDb();
   const results = await db
     .select({
       activity: activities,
-      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan },
+      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, pangkat: accounts.pangkat, jabatan: accounts.jabatan, role: accounts.role },
       exitGate: gates,
     })
     .from(activities)
@@ -329,12 +329,12 @@ export async function getRecentActivitiesForPersonnel(personnelId: string, limit
   }));
 }
  
-export async function getRecentActivities(limit = 10): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp">; exitGate: Gate; type: "KELUAR" | "KEMBALI" })[]> {
+export async function getRecentActivities(limit = 10): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp" | "role">; exitGate: Gate; type: "KELUAR" | "KEMBALI" })[]> {
   const db = getDb();
   const results = await db
     .select({
       activity: activities,
-      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp },
+      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, role: accounts.role },
       exitGate: gates,
     })
     .from(activities)
