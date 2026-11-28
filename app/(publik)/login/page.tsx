@@ -69,7 +69,7 @@ export default function LoginPage() {
         <section className="mx-auto mb-8 w-full max-w-xl text-center text-white lg:mb-0 lg:text-left">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium tracking-wide text-sky-100 shadow-sm backdrop-blur">
             <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
-            SISTEM MONITORING TERPADU
+            Yonzipur 9/LLB
           </div>
           <div className="mb-4 flex items-center justify-center gap-3 lg:justify-start">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-black tracking-tight text-white shadow-lg backdrop-blur">
@@ -80,12 +80,6 @@ export default function LoginPage() {
               <p className="text-[10px] font-medium tracking-[0.24em] text-sky-200">GATE OPERATION SYSTEM</p>
             </div>
           </div>
-          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-            Kendali pergerakan,<br className="hidden lg:block" /> dalam satu sistem.
-          </h1>
-          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-slate-300 lg:mx-0">
-            Sistem monitoring dan pengelolaan akses.
-          </p>
         </section>
 
         <Card className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border-0 bg-white shadow-[0_24px_80px_rgba(2,8,23,0.35)] lg:max-w-none">
