@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { registerPersitAction } from "@/app/actions/persit";
 
-export default function RegisterPersitPage() {
+export default function RegisterKeluargaPage() {
   const router = useRouter();
   const [formData, setFormData] = React.useState({
     nrp: "",
@@ -94,7 +94,7 @@ export default function RegisterPersitPage() {
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-page-title">Registrasi Keluarga (Persit)</CardTitle>
+          <CardTitle className="text-page-title">Registrasi Keluarga</CardTitle>
           <CardDescription>Daftar untuk memantau status personel</CardDescription>
         </CardHeader>
         <CardContent>

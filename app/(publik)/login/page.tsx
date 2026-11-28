@@ -104,7 +104,7 @@ export default function LoginPage() {
           </form>
           <div className="mt-6 space-y-2 text-sm text-text-secondary">
             <Link href="/registrasi-persit" className="text-accent hover:underline">
-              Registrasi Keluarga (Persit)
+              Registrasi Keluarga
             </Link>
             <p>Belum punya akun? Hubungi Super Admin untuk pendaftaran personel.</p>
           </div>

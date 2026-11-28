@@ -38,7 +38,7 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
       icon: "Activity",
       children: [
         { label: "Data Personel", href: "/personel", icon: "Users" },
-        { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
+        { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
         { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
         { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
       ],
@@ -47,7 +47,7 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
       label: "Verifikasi",
       icon: "ShieldCheck",
       children: [
-        { label: "Verifikasi Persit", href: "/keluarga/verifikasi", icon: "UserCheck" },
+        { label: "Verifikasi Keluarga", href: "/keluarga/verifikasi", icon: "UserCheck" },
       ],
     },
     {
@@ -69,7 +69,7 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
       icon: "Activity",
       children: [
         { label: "Data Personel", href: "/personel", icon: "Users" },
-        { label: "Data Keluarga (Persit)", href: "/pengelolaan/keluarga", icon: "Users" },
+        { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
         { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
         { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
       ],

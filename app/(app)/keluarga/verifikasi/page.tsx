@@ -10,11 +10,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-interface PersitVerificationPageProps {
+interface KeluargaVerificationPageProps {
   searchParams: Promise<{ status?: string; page?: string }>;
 }
 
-export default async function PersitVerificationPage({ searchParams }: PersitVerificationPageProps) {
+export default async function KeluargaVerificationPage({ searchParams }: KeluargaVerificationPageProps) {
   const params = await searchParams;
   const status = (params.status as "MENUNGGU" | "DISETUJUI" | "DITOLAK" | "ALL") || "MENUNGGU";
   const page = parseInt(params.page || "1", 10);
@@ -28,7 +28,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-page-title font-semibold tracking-tight">Verifikasi Pengaitan Persit</h1>
+          <h1 className="text-page-title font-semibold tracking-tight">Verifikasi Pengaitan Keluarga</h1>
           <p className="text-text-secondary mt-1">Kelola pengajuan pengaitan keluarga</p>
         </div>
       </div>
@@ -46,7 +46,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nama Persit</TableHead>
+                  <TableHead>Nama Keluarga</TableHead>
                   <TableHead>Username</TableHead>
                   <TableHead>NRP Diajukan</TableHead>
                   <TableHead>Personel Cocok</TableHead>

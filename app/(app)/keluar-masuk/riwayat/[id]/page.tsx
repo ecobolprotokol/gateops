@@ -218,7 +218,7 @@ export default function ActivityDetailPage({ params: _params }: ActivityDetailPa
               </div>
               <div className="space-y-1.5">
                 <p className="text-label-sm text-text-secondary">NRP</p>
-                <p>{activity.personnel?.nrp || (activity.personnel?.role === "PERSIT" ? "Akun Persit" : "-")}</p>
+                <p>{activity.personnel?.nrp || (activity.personnel?.role === "PERSIT" ? "Akun Keluarga" : "-")}</p>
               </div>
               <div className="space-y-1.5">
                 <p className="text-label-sm text-text-secondary">Pangkat</p>

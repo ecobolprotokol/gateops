@@ -50,11 +50,11 @@ export default async function KomandoDashboard() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-text-primary">Keluarga (Persit)</h2>
-          <Badge variant="accent">PERSIT</Badge>
+          <h2 className="text-sm font-semibold text-text-primary">Keluarga</h2>
+          <Badge variant="accent">KELUARGA</Badge>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <SummaryCard label="Total Akun Persit Aktif" value={Number(stats.persitTotal)} />
+          <SummaryCard label="Total Akun Keluarga Aktif" value={Number(stats.persitTotal)} />
           <SummaryCard label="Di Dalam" value={Number(stats.persitDiDalam)} />
           <SummaryCard label="Di Luar" value={Number(stats.persitDiLuar)} />
           <SummaryCard label="Menunggu Pengaitan" value={Number(stats.persitPending)} />
@@ -65,14 +65,14 @@ export default async function KomandoDashboard() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm">Sedang Di Luar</CardTitle></CardHeader>
           <CardContent>
-            {activeActivities.length === 0 ? <p className="py-4 text-sm text-text-secondary">Tidak ada personel atau Persit yang sedang di luar.</p> : (
+            {activeActivities.length === 0 ? <p className="py-4 text-sm text-text-secondary">Tidak ada personel atau keluarga yang sedang di luar.</p> : (
               <ul className="divide-y divide-border">
                 {activeActivities.slice(0, 6).map(activity => (
                   <li key={activity.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-medium text-text-primary">{activity.personnel.nama}</p>
-                        <Badge variant={activity.personnel.role === "PERSIT" ? "accent" : "neutral"}>{activity.personnel.role === "PERSIT" ? "PERSIT" : "PERSONEL"}</Badge>
+                        <Badge variant={activity.personnel.role === "PERSIT" ? "accent" : "neutral"}>{activity.personnel.role === "PERSIT" ? "KELUARGA" : "PERSONEL"}</Badge>
                       </div>
                       <p className="text-xs text-text-secondary">{activity.personnel.nrp || "Tanpa NRP"} · {activity.exitGate.name}</p>
                       <p className="truncate text-xs text-text-tertiary">{activity.tujuan} · {activity.keperluan}</p>
@@ -98,7 +98,7 @@ export default async function KomandoDashboard() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-sm font-medium text-text-primary">{activity.personnel.nama}</p>
-                        <Badge variant={activity.personnel.role === "PERSIT" ? "accent" : "neutral"}>{activity.personnel.role === "PERSIT" ? "PERSIT" : "PERSONEL"}</Badge>
+                        <Badge variant={activity.personnel.role === "PERSIT" ? "accent" : "neutral"}>{activity.personnel.role === "PERSIT" ? "KELUARGA" : "PERSONEL"}</Badge>
                       </div>
                       <p className="text-xs text-text-secondary">{activity.personnel.nrp || "Tanpa NRP"} · {activity.exitGate.name}</p>
                     </div>
@@ -115,16 +115,16 @@ export default async function KomandoDashboard() {
       </div>
 
       <Card>
-        <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm">GPS Tracking</CardTitle><Badge variant="neutral">Personel & Persit</Badge></div></CardHeader>
+        <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm">GPS Tracking</CardTitle><Badge variant="neutral">Personel & Keluarga</Badge></div></CardHeader>
         <CardContent>
-          {gpsData.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada data GPS Personel maupun Persit.</p> : (
+          {gpsData.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada data GPS Personel maupun Keluarga.</p> : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader><TableRow><TableHead>Nama / Kategori</TableHead><TableHead>Status GPS</TableHead><TableHead>Lokasi Terakhir</TableHead><TableHead>Update</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {gpsData.slice(0, 8).map(gps => (
                     <TableRow key={gps.personnelId}>
-                      <TableCell><p className="text-sm font-medium">{gps.nama}</p><p className="text-xs text-text-secondary">{gps.role === "PERSIT" ? "Keluarga (Persit)" : `${gps.nrp} · ${gps.pangkat} ${gps.jabatan}`}</p></TableCell>
+                      <TableCell><p className="text-sm font-medium">{gps.nama}</p><p className="text-xs text-text-secondary">{gps.role === "PERSIT" ? "Keluarga" : `${gps.nrp} · ${gps.pangkat} ${gps.jabatan}`}</p></TableCell>
                       <TableCell><Badge variant={gps.status === "AKTIF" ? "accent" : gps.status === "OFFLINE" ? "warning" : "neutral"}>{gps.status}</Badge></TableCell>
                       <TableCell>{gps.latitude != null && gps.longitude != null ? <><p className="font-mono text-xs">{Number(gps.latitude).toFixed(5)}, {Number(gps.longitude).toFixed(5)}</p><p className="text-xs text-text-secondary">{gps.exitGate}</p></> : <span className="text-xs text-text-secondary">Belum ada lokasi</span>}</TableCell>
                       <TableCell className="text-xs text-text-secondary">{formatDateTime(gps.gpsUpdatedAt)}</TableCell>

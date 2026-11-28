@@ -78,7 +78,7 @@ export default function GPSPage() {
     gpsUpdatedAt: g.gpsUpdatedAt,
   }));
 
-  const categoryLabel = category === "PERSONEL" ? "Personel" : "Keluarga (Persit)";
+  const categoryLabel = category === "PERSONEL" ? "Personel" : "Keluarga";
   const statusBadge = (status: GPSData["status"]) => (
     <Badge variant={status === "AKTIF" ? "accent" : status === "OFFLINE" ? "warning" : "neutral"}>{status}</Badge>
   );
@@ -92,7 +92,7 @@ export default function GPSPage() {
         </div>
         <div className="flex w-full gap-2 sm:w-auto">
           <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSONEL" ? "default" : "outline"} onClick={() => setCategory("PERSONEL")}>Personel</Button>
-          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSIT" ? "default" : "outline"} onClick={() => setCategory("PERSIT")}>Keluarga (Persit)</Button>
+          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSIT" ? "default" : "outline"} onClick={() => setCategory("PERSIT")}>Keluarga</Button>
         </div>
       </div>
 
@@ -132,7 +132,7 @@ export default function GPSPage() {
                     <p className="min-w-0 truncate text-[12px] font-semibold leading-tight">{g.nama}</p>
                     {statusBadge(g.status)}
                   </div>
-                  <p className="mt-0.5 truncate text-[10px] text-text-secondary">{g.role === "PERSIT" ? "Keluarga (Persit)" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-text-secondary">{g.role === "PERSIT" ? "Keluarga" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p>
                   <p className="mt-0.5 truncate text-[10px] text-text-secondary">{[g.exitGate, g.tujuan, g.keperluan].filter(Boolean).join(" · ") || "Informasi perjalanan tidak tersedia"}</p>
                   <div className="mt-0.5 flex items-center justify-between gap-2 text-[9px] text-text-secondary">
                     <span className="truncate font-mono">{g.latitude !== null && g.longitude !== null ? `${g.latitude.toFixed(5)}, ${g.longitude.toFixed(5)}` : "Belum ada lokasi"}</span>
@@ -176,7 +176,7 @@ export default function GPSPage() {
                 <Table>
                   <TableHeader><TableRow><TableHead>Nama</TableHead><TableHead>Status GPS</TableHead><TableHead>Lokasi Terakhir</TableHead><TableHead>Update Terakhir</TableHead></TableRow></TableHeader>
                   <TableBody>{visibleData.map(g => <TableRow key={g.personnelId}>
-                    <TableCell><p className="font-medium">{g.nama}</p><p className="text-xs text-text-secondary">{g.role === "PERSIT" ? "Keluarga (Persit)" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p></TableCell>
+                    <TableCell><p className="font-medium">{g.nama}</p><p className="text-xs text-text-secondary">{g.role === "PERSIT" ? "Keluarga" : [g.nrp, g.pangkat, g.jabatan].filter(Boolean).join(" · ")}</p></TableCell>
                     <TableCell>{statusBadge(g.status)}</TableCell>
                     <TableCell>{g.latitude !== null && g.longitude !== null ? <><p className="font-mono text-xs">{g.latitude.toFixed(6)}, {g.longitude.toFixed(6)}</p><p className="text-xs text-text-secondary">{g.exitGate || "—"}</p></> : <span className="text-xs text-text-secondary">Belum ada lokasi</span>}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs text-text-secondary">{formatDateTime(g.gpsUpdatedAt)}</TableCell>
@@ -185,7 +185,7 @@ export default function GPSPage() {
               </div>
               <div className="grid gap-2 md:hidden">
                 {visibleData.map(g => <div key={g.personnelId} className="rounded-lg border border-border p-3">
-                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="break-words text-sm font-medium">{g.nama}</p><p className="mt-0.5 text-xs text-text-secondary">{g.role === "PERSIT" ? "Keluarga (Persit)" : [g.nrp, g.pangkat].filter(Boolean).join(" · ")}</p></div>{statusBadge(g.status)}</div>
+                  <div className="flex items-start justify-between gap-2"><div className="min-w-0"><p className="break-words text-sm font-medium">{g.nama}</p><p className="mt-0.5 text-xs text-text-secondary">{g.role === "PERSIT" ? "Keluarga" : [g.nrp, g.pangkat].filter(Boolean).join(" · ")}</p></div>{statusBadge(g.status)}</div>
                   <p className="mt-2 break-all font-mono text-xs">{g.latitude !== null && g.longitude !== null ? `${g.latitude.toFixed(6)}, ${g.longitude.toFixed(6)}` : "Belum ada lokasi"}</p>
                   <p className="mt-1 text-xs text-text-secondary">{formatDateTime(g.gpsUpdatedAt)}</p>
                 </div>)}
