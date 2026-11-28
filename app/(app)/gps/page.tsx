@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 import nextDynamic from "next/dynamic";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Button } from "@/components/ui/button";
 
 const GPSMap = nextDynamic(() => import("@/components/maps/gps-map"), {
   ssr: false,
@@ -73,7 +73,7 @@ export default function GPSPage() {
         <h1 className="text-page-title font-semibold tracking-tight">GPS Tracking</h1>
         <p className="mt-1 text-text-secondary">Pantau lokasi akun yang sedang DI LUAR</p>
       </div>
-      <SegmentedControl value={category} onChange={v => setCategory(v as "PERSONEL" | "PERSIT")} options={[{label:"Personel",value:"PERSONEL"},{label:"Keluarga (Persit)",value:"PERSIT"}]} />
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant={category === "PERSONEL" ? "default" : "outline"} onClick={() => setCategory("PERSONEL")}>Personel</Button><Button size="sm" variant={category === "PERSIT" ? "default" : "outline"} onClick={() => setCategory("PERSIT")}>Keluarga (Persit)</Button></div>
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" style={{ height: "560px", minHeight: "460px" }}>
           <CardHeader><CardTitle>Peta Lokasi {category === "PERSONEL" ? "Personel" : "Keluarga (Persit)"} DI LUAR</CardTitle></CardHeader>
