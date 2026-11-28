@@ -21,6 +21,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
   ]);
 
   // Both server actions return their domain values directly (not a { data } envelope).
+  const linkError = linkResult && "error" in linkResult ? linkResult.error : null;
   const link = linkResult && "isEnabled" in linkResult ? linkResult : { isEnabled: false };
   const pending = Array.isArray(pendingResult) ? pendingResult : [];
 
@@ -48,6 +49,9 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
             <CardTitle>Link Pendaftaran Personel</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {linkError ? (
+              <p className="text-sm text-danger" role="alert">Status link tidak dapat dibaca: {linkError}</p>
+            ) : (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="font-medium">Status: <Badge variant={link.isEnabled ? "success" : "neutral"}>{link.isEnabled ? "AKTIF" : "NONAKTIF"}</Badge></p>
@@ -55,6 +59,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
               </div>
               <RegistrationLinkControls isEnabled={link.isEnabled} />
             </div>
+            )}
           </CardContent>
         </Card>
       )}
