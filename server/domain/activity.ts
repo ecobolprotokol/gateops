@@ -314,3 +314,25 @@ export async function getRecentActivitiesForPersonnel(personnelId: string, limit
     type: r.activity.status === "AKTIF" ? "KELUAR" : "KEMBALI",
   }));
 }
+ 
+export async function getRecentActivities(limit = 10): Promise<(Activity & { personnel: Pick<Account, "id" | "nama" | "nrp">; exitGate: Gate; type: "KELUAR" | "KEMBALI" })[]> {
+  const db = getDb();
+  const results = await db
+    .select({
+      activity: activities,
+      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp },
+      exitGate: gates,
+    })
+    .from(activities)
+    .innerJoin(accounts, eq(activities.personnelAccountId, accounts.id))
+    .innerJoin(gates, eq(activities.exitGateId, gates.id))
+    .orderBy(desc(activities.createdAt))
+    .limit(limit);
+
+  return results.map(r => ({
+    ...r.activity,
+    personnel: r.personnel,
+    exitGate: r.exitGate,
+    type: r.activity.status === "AKTIF" ? "KELUAR" : "KEMBALI",
+  }));
+}
