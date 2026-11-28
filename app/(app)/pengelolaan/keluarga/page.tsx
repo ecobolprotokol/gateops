@@ -20,52 +20,90 @@ export default async function PersitDataPage({ searchParams }: PersitPageProps) 
   const totalPages = Math.ceil(total / 25);
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      <div className="min-w-0">
         <h1 className="text-page-title font-semibold tracking-tight">Data Keluarga (Persit)</h1>
-        <p className="text-text-secondary mt-1">Kelola dan pantau akun keluarga Persit yang terdaftar.</p>
+        <p className="mt-1 text-sm text-text-secondary">Kelola akun Persit, hubungan dengan personel, dan status kehadiran.</p>
       </div>
+
       <Card>
-        <CardHeader><CardTitle>Daftar Keluarga Persit</CardTitle></CardHeader>
+        <CardHeader className="gap-1 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Daftar Keluarga Persit</CardTitle>
+            <span className="text-xs text-text-secondary">{total.toLocaleString("id-ID")} data</span>
+          </div>
+        </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
-            <div className="min-w-0">
-              <QueryParamInput name="search" placeholder="Cari nama atau username Persit..." value={search} />
-            </div>
-            <QueryParamSelect name="status" value={status} className="max-w-full sm:w-full sm:shrink-0" options={[
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <QueryParamInput name="search" placeholder="Cari nama atau username Persit..." value={search} />
+            <QueryParamSelect name="status" value={status} options={[
               { value: "ALL", label: "Semua status" },
-              { value: "AKTIF", label: "AKTIF" },
-              { value: "NONAKTIF", label: "NONAKTIF" },
+              { value: "AKTIF", label: "Aktif" },
+              { value: "NONAKTIF", label: "Nonaktif" },
             ]} />
           </div>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader><TableRow>
-                <TableHead>Nama Persit</TableHead>
-                <TableHead>Username</TableHead>
-                <TableHead>NRP Personel</TableHead>
-                <TableHead>Personel Terhubung</TableHead>
-                <TableHead>Status Akun</TableHead>
-                <TableHead>Status Pengaitan</TableHead>
-                <TableHead>Kehadiran Persit</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {data.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="text-center py-8 text-text-secondary">Belum ada data keluarga Persit.</TableCell></TableRow>
-                ) : data.map(persit => (
-                  <TableRow key={persit.id}>
-                    <TableCell><p className="font-medium">{persit.nama}</p></TableCell>
-                    <TableCell>{persit.username}</TableCell>
-                    <TableCell>{persit.requestedNrp}</TableCell>
-                    <TableCell>{persit.personnelName || "Belum terhubung"}</TableCell>
-                    <TableCell><Badge variant={persit.status === "AKTIF" ? "success" : "neutral"}>{persit.status}</Badge></TableCell>
-                    <TableCell><Badge variant={persit.linkStatus === "DISETUJUI" ? "success" : persit.linkStatus === "MENUNGGU" ? "warning" : "danger"}>{persit.linkStatus}</Badge></TableCell>
-                    <TableCell><Badge variant={persit.presence === "DI LUAR" ? "warning" : "success"}>{persit.presence}</Badge></TableCell>
+
+          <div className="hidden md:block">
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Nama Persit</TableHead>
+                    <TableHead>Username</TableHead>
+                    <TableHead>NRP Personel</TableHead>
+                    <TableHead>Personel Terhubung</TableHead>
+                    <TableHead>Status Akun</TableHead>
+                    <TableHead>Status Pengaitan</TableHead>
+                    <TableHead>Kehadiran</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {data.length === 0 ? (
+                    <TableRow><TableCell colSpan={7} className="py-10 text-center text-text-secondary">Tidak ada data keluarga Persit yang cocok.</TableCell></TableRow>
+                  ) : data.map(persit => (
+                    <TableRow key={persit.id}>
+                      <TableCell><span className="font-medium">{persit.nama}</span></TableCell>
+                      <TableCell>{persit.username}</TableCell>
+                      <TableCell className="whitespace-nowrap">{persit.requestedNrp || "—"}</TableCell>
+                      <TableCell>{persit.personnelName || "Belum terhubung"}</TableCell>
+                      <TableCell><Badge variant={persit.status === "AKTIF" ? "success" : "neutral"}>{persit.status}</Badge></TableCell>
+                      <TableCell><Badge variant={persit.linkStatus === "DISETUJUI" ? "success" : persit.linkStatus === "MENUNGGU" ? "warning" : "danger"}>{persit.linkStatus}</Badge></TableCell>
+                      <TableCell><Badge variant={persit.presence === "DI LUAR" ? "warning" : "success"}>{persit.presence}</Badge></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {data.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-text-secondary">Tidak ada data keluarga Persit yang cocok.</div>
+            ) : data.map(persit => (
+              <div key={persit.id} className="min-w-0 rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-text-primary">{persit.nama}</p>
+                    <p className="mt-1 break-all text-xs text-text-secondary">{persit.username}</p>
+                  </div>
+                  <Badge variant={persit.presence === "DI LUAR" ? "warning" : "success"}>{persit.presence}</Badge>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
+                  <div><p className="text-xs text-text-secondary">NRP Personel</p><p className="mt-0.5 break-words">{persit.requestedNrp || "—"}</p></div>
+                  <div><p className="text-xs text-text-secondary">Personel terhubung</p><p className="mt-0.5 break-words">{persit.personnelName || "Belum terhubung"}</p></div>
+                  <div>
+                    <p className="mb-1 text-xs text-text-secondary">Status akun</p>
+                    <Badge variant={persit.status === "AKTIF" ? "success" : "neutral"}>{persit.status}</Badge>
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs text-text-secondary">Status pengaitan</p>
+                    <Badge variant={persit.linkStatus === "DISETUJUI" ? "success" : persit.linkStatus === "MENUNGGU" ? "warning" : "danger"}>{persit.linkStatus}</Badge>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
           {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} baseUrl="/pengelolaan/keluarga" searchParams={{ search, status }} />}
         </CardContent>
       </Card>
