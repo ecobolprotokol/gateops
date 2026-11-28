@@ -83,16 +83,9 @@ export default function LoginPage() {
           <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
             Kendali pergerakan,<br className="hidden lg:block" /> dalam satu sistem.
           </h1>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-slate-300 sm:text-base lg:mx-0">
-            Pantau aktivitas personel dan keluarga, kelola akses gerbang, serta lihat informasi lokasi dalam satu platform terpadu.
+          <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-slate-300 lg:mx-0">
+            Sistem monitoring dan pengelolaan akses.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-2 lg:justify-start">
-            {["Data Personel", "Data Keluarga", "GPS Tracking"].map(item => (
-              <span key={item} className="rounded-lg border border-white/15 bg-white/[0.07] px-3 py-2 text-xs font-medium text-slate-200 backdrop-blur">
-                {item}
-              </span>
-            ))}
-          </div>
         </section>
 
         <Card className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border-0 bg-white shadow-[0_24px_80px_rgba(2,8,23,0.35)] lg:max-w-none">
