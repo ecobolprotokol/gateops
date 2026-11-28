@@ -36,8 +36,12 @@ function SidebarMenuItemComponent({
   const hasChildren = item.children && item.children.length > 0;
   const isActive = item.href ? pathname === item.href || pathname.startsWith(item.href + "/") : false;
   const isChildActive = hasChildren
-    ? item.children!.some(c => pathname === c.href || pathname.startsWith((c.href || "") + "/"))
+    ? item.children!.some(c => c.href ? pathname === c.href || pathname.startsWith(c.href + "/") : false)
     : false;
+
+  React.useEffect(() => {
+    if (isChildActive) setIsOpen(true);
+  }, [isChildActive]);
 
   const rail = variant === "rail";
   const itemBase = cn(
