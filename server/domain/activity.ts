@@ -2,7 +2,7 @@
 
 import { eq, and, desc, asc, count, sql, inArray, gt, lt, gte, lte, isNull, ne, isNotNull, ilike } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
-import { activities, accounts, gates, gpsLocations, type Activity, type Account, type Gate } from "../db/schema";
+import { activities, accounts, gates, gpsLocations, persitLinks, type Activity, type Account, type Gate } from "../db/schema";
 import { createAuditLogInTransaction } from "../audit";
 import { type Account as AuthAccount } from "../auth/authorization";
 
@@ -29,6 +29,13 @@ export async function processScan(
   return withTransaction(async (tx) => {
     const personnel = await tx.select({ id: accounts.id, role: accounts.role }).from(accounts).where(and(eq(accounts.id, personnelId), inArray(accounts.role, ["PERSONEL", "PERSIT"]))).limit(1);
     if (personnel.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    if (personnel[0].role === "PERSIT") {
+      const link = await tx.select({ status: persitLinks.status }).from(persitLinks)
+        .where(eq(persitLinks.persitAccountId, personnelId)).limit(1);
+      if (link.length === 0 || link[0].status !== "DISETUJUI") {
+        throw new Error("PERSIT_LINK_REQUIRED:Pengaitan akun Persit harus disetujui sebelum melakukan scan keluar-masuk.");
+      }
+    }
 
     const lockResult = await tx.execute(sql`SELECT 1 FROM ${accounts} WHERE ${accounts.id} = ${personnelId} FOR UPDATE NOWAIT`);
     if (lockResult.rowCount === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
@@ -75,16 +82,18 @@ export async function processScan(
 
       const activity = result[0];
 
-      await tx.insert(gpsLocations).values({
-        personnelAccountId: personnelId,
-        latitude: null,
-        longitude: null,
-        permissionState: "GRANTED",
-        gpsUpdatedAt: now,
-      }).onConflictDoUpdate({
-        target: gpsLocations.personnelAccountId,
-        set: { latitude: null, longitude: null, permissionState: "GRANTED", gpsUpdatedAt: now },
-      });
+      if (personnel[0].role === "PERSONEL") {
+        await tx.insert(gpsLocations).values({
+          personnelAccountId: personnelId,
+          latitude: null,
+          longitude: null,
+          permissionState: "GRANTED",
+          gpsUpdatedAt: now,
+        }).onConflictDoUpdate({
+          target: gpsLocations.personnelAccountId,
+          set: { latitude: null, longitude: null, permissionState: "GRANTED", gpsUpdatedAt: now },
+        });
+      }
 
       await createAuditLogInTransaction(tx, actor, "ATTENDANCE_EXIT", "activity", activity.id, {
         gateId,
