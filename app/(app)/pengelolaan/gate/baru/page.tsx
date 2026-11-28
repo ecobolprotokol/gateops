@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { createGateActionDirect } from "@/app/actions/gate";
-import { QRCodeSVG } from "qrcode.react";
+import { GateQrCode } from "@/components/gate/qr-code-download";
 
 export default function CreateGatePage() {
   const router = useRouter();
@@ -106,7 +106,7 @@ export default function CreateGatePage() {
                   </Button>
                 </div>
                 <div className="flex justify-center rounded-lg bg-white p-4">
-                  <QRCodeSVG value={qrToken} size={256} level="M" />
+                  <GateQrCode value={qrToken} fileName={formData.name || "gate"} />
                 </div>
                 <p className="text-sm text-text-secondary font-mono break-all text-center">{qrToken}</p>
                 <p className="text-sm text-warning">QR/token ini hanya ditampilkan sekali. Unduh atau cetak/simpan sebelum meninggalkan halaman.</p>

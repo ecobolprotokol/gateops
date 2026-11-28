@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { QRCodeSVG } from "qrcode.react";
+import { GateQrCode } from "@/components/gate/qr-code-download";
 import { getGateByIdAction, updateGateAction, regenerateQrAction } from "@/app/actions/gate";
 
 interface GateDetailPageProps {
@@ -239,7 +239,7 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
                 </Button>
               </div>
               <div className="flex justify-center">
-                <QRCodeSVG value={qrToken} size={256} level="M" />
+                <GateQrCode value={qrToken} fileName={gate.name || "gate"} />
               </div>
               <p className="text-sm text-text-secondary font-mono break-all text-center">{qrToken}</p>
               <p className="text-sm text-warning text-center">Token ini hanya ditampilkan sekali. Simpan dengan aman.</p>
@@ -248,7 +248,7 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
 
           {!qrToken && (
             <p className="text-sm text-text-secondary text-center">
-              Token QR hanya ditampilkan saat gate dibuat atau QR diregenerasi. Untuk menampilkan QR yang valid, pilih <strong>Regenerasi QR</strong>.
+              Token QR lama tidak dapat ditampilkan kembali. Pilih <strong>Regenerasi QR</strong> untuk membuat QR baru, lalu unduh file PNG atau SVG. QR lama akan langsung tidak berlaku.
             </p>
           )}
           <p className="text-label-sm text-text-secondary text-center">Regenerasi terakhir: {new Date(gate.qrRegeneratedAt).toLocaleString("id-ID")}</p>
