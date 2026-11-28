@@ -155,11 +155,16 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
         return;
       }
 
-      if (data.data.type === "KELUAR") {
+      const scanResult = data?.data;
+      if (!scanResult || !["KELUAR", "KEMBALI"].includes(scanResult.type)) {
+        throw new Error("Respons scan tidak sesuai format.");
+      }
+
+      if (scanResult.type === "KELUAR") {
         setPresence("DI LUAR");
-        setActivity(data.data);
+        setActivity(scanResult);
         setFormData({ tujuan: "", keperluan: "" });
-        startGpsTracking();
+        // GPS akan dimulai dari Beranda setelah status aktivitas terkonfirmasi.
       } else {
         setPresence("DI DALAM");
         setActivity(null);
@@ -167,7 +172,9 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       }
 
       setScanStep("form");
-      router.refresh();
+      setShowCamera(false);
+      // Kembali ke Beranda agar satu tempat saja yang mengelola GPS tracking.
+      router.replace("/beranda");
     } catch {
       setScanError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
       setScanStep("form");
