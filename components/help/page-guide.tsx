@@ -1,0 +1,251 @@
+"use client";
+
+import * as React from "react";
+import { usePathname } from "next/navigation";
+import { BookOpen, CheckCircle2, Info, Lightbulb, ShieldAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+
+type GuideSection = { title: string; items: string[] };
+type Guide = { title: string; intro: string; sections: GuideSection[]; note?: string; warning?: string };
+
+const guides: Record<string, Guide> = {
+  "/komando": {
+    title: "Dashboard Komando",
+    intro: "Halaman ringkasan untuk melihat kondisi operasional GateOps dalam satu tampilan. Gunakan halaman ini untuk memantau gambaran umum, bukan sebagai pengganti pemeriksaan detail pada masing-masing menu.",
+    sections: [
+      { title: "Memahami ringkasan", items: ["Kartu statistik menampilkan jumlah atau kondisi data sesuai periode dan kategori yang ditentukan aplikasi.", "Perhatikan label pada setiap kartu sebelum menyimpulkan angka; angka Personel dan Keluarga merupakan kelompok yang berbeda.", "Jika tersedia grafik atau daftar aktivitas, gunakan sebagai petunjuk awal untuk menentukan data yang perlu diperiksa lebih lanjut."] },
+      { title: "Alur penggunaan", items: ["Masuk ke Dashboard Komando setelah login.", "Periksa ringkasan kehadiran dan aktivitas terbaru.", "Jika menemukan kondisi yang perlu ditindaklanjuti, buka menu Data Personel, Data Keluarga, GPS Tracking, atau Riwayat dan Laporan.", "Gunakan tombol muat ulang browser jika data tampak belum berubah; pastikan koneksi internet tersedia."] },
+      { title: "Hal yang perlu diperhatikan", items: ["Dashboard menampilkan ringkasan dari data yang tercatat di sistem.", "Status GPS tidak selalu berarti posisi perangkat bergerak secara real-time; pembaruan bergantung pada izin lokasi, koneksi, dan kondisi perangkat."] },
+    ],
+    note: "Untuk pemeriksaan atau tindak lanjut, buka halaman sumber datanya agar informasi lengkap dapat diperiksa."
+  },
+  "/beranda": {
+    title: "Beranda Personel/Keluarga",
+    intro: "Beranda memperlihatkan status kehadiran akun yang sedang digunakan, pintasan pencatatan keluar-masuk, dan aktivitas terbaru.",
+    sections: [
+      { title: "Membaca status kehadiran", items: ["DI DALAM berarti belum ada aktivitas keluar yang masih terbuka.", "DI LUAR berarti akun sedang memiliki aktivitas keluar yang belum ditutup dengan pencatatan kembali.", "Saat DI LUAR, periksa tujuan, keperluan, gate, waktu keluar, dan durasi yang ditampilkan."] },
+      { title: "Mencatat keluar dan kembali", items: ["Tekan Scan QR untuk Keluar ketika akan meninggalkan area.", "Izinkan akses kamera jika browser meminta izin, lalu arahkan kamera ke QR Gate yang berlaku.", "Isi informasi perjalanan yang diminta, seperti tujuan dan keperluan, kemudian periksa kembali sebelum mengirim.", "Saat kembali, lakukan pemindaian QR sesuai alur kembali yang ditampilkan aplikasi.", "Pastikan status di Beranda berubah setelah transaksi berhasil."] },
+      { title: "Aktivitas terbaru", items: ["Daftar ini membantu melihat beberapa transaksi terakhir.", "Buka Riwayat Saya untuk melihat catatan yang lebih lengkap.", "Jika transaksi tidak muncul, periksa koneksi dan muat ulang halaman sebelum mencoba lagi agar tidak membuat pencatatan ganda."] },
+      { title: "GPS saat berada di luar", items: ["Untuk Personel, browser dapat meminta izin lokasi ketika status DI LUAR.", "Aktifkan layanan lokasi perangkat dan izinkan lokasi untuk situs GateOps.", "Jaga browser tetap berjalan dan perangkat terhubung internet agar pembaruan dapat dikirim.", "GPS browser dapat berhenti memperbarui ketika browser ditutup, perangkat terkunci, atau sistem operasi membatasi aktivitas latar belakang."] },
+    ],
+    note: "Beranda menampilkan status akun yang sedang login. Jangan menggunakan akun orang lain untuk mencatat aktivitas."
+  },
+  "/personel": {
+    title: "Data Personel",
+    intro: "Halaman administrasi untuk mencari, melihat, dan mengelola data Personel yang tercatat di GateOps.",
+    sections: [
+      { title: "Mencari dan menyaring data", items: ["Gunakan kolom pencarian untuk menemukan Personel berdasarkan nama atau NRP.", "Gunakan filter status yang tersedia untuk mempersempit daftar.", "Periksa jumlah data yang ditampilkan agar mengetahui apakah filter sedang aktif.", "Pada layar ponsel, data disajikan sebagai kartu; pada layar besar, data dapat disajikan sebagai tabel."] },
+      { title: "Melihat dan mengubah data", items: ["Pilih Detail untuk memeriksa identitas dan informasi Personel.", "Pilih Ubah untuk memperbarui data yang memang menjadi kewenangan Anda.", "Periksa NRP dan ejaan nama sebelum menyimpan perubahan.", "Jika tersedia tombol tambah atau impor, ikuti format dan kolom wajib yang ditampilkan pada formulir."] },
+      { title: "Ketelitian administrasi", items: ["Hindari membuat data ganda untuk Personel yang sama.", "Pastikan NRP sesuai data administrasi resmi.", "Perubahan data identitas dapat memengaruhi pencarian, keterkaitan akun, dan laporan."] },
+    ],
+    note: "Hak untuk menambah, mengubah, atau menghapus data mengikuti role akun yang sedang digunakan."
+  },
+  "/gps": {
+    title: "GPS Tracking",
+    intro: "Halaman ini membantu petugas memantau titik lokasi terakhir yang dikirim akun Personel atau Keluarga ketika tercatat sedang berada di luar.",
+    sections: [
+      { title: "Memilih kelompok yang dipantau", items: ["Pilih Personel atau Keluarga melalui tombol kategori.", "Angka ringkasan dan daftar akan mengikuti kategori yang sedang dipilih.", "Daftar hanya memuat akun yang memenuhi kondisi pemantauan GPS sesuai data sistem."] },
+      { title: "Memahami ringkasan dan status", items: ["Dipantau menunjukkan jumlah akun dalam kelompok terpilih yang sedang berada di luar.", "GPS aktif berarti sistem menerima pembaruan lokasi dalam rentang waktu aktif yang ditetapkan aplikasi.", "OFFLINE berarti lokasi tidak diperbarui dalam rentang waktu yang ditetapkan atau izin lokasi tidak tersedia.", "TIDAK AKTIF berarti belum ada lokasi yang berhasil dikirim untuk aktivitas tersebut.", "Koordinat kosong berarti belum ada titik lokasi yang dapat ditampilkan."] },
+      { title: "Menggunakan peta dan daftar", items: ["Peta menampilkan titik koordinat yang berhasil diterima.", "Pilih penanda pada peta jika ingin melihat informasi yang tersedia untuk titik tersebut.", "Daftar di samping peta membantu mencari nama, NRP, status, gate, tujuan, dan keperluan.", "Bagian Detail GPS menampilkan koordinat dan waktu pembaruan terakhir untuk pemeriksaan lebih teliti."] },
+      { title: "Jika lokasi tidak muncul atau tidak berubah", items: ["Pastikan akun yang dipantau benar-benar sedang DI LUAR.", "Pastikan perangkat mengaktifkan layanan lokasi dan izin lokasi browser.", "Pastikan perangkat memiliki koneksi internet dan halaman GateOps masih berjalan.", "Minta pengguna membuka kembali Beranda agar browser mencoba mengirim lokasi terbaru.", "Perlu diingat: GPS berbasis browser bukan pelacakan latar belakang yang dijamin ketika browser ditutup atau perangkat terkunci."] },
+    ],
+    warning: "Jangan menyimpulkan seseorang berada di tempat tertentu hanya dari status OFFLINE atau koordinat lama. Periksa waktu pembaruan terakhir dan konfirmasi melalui prosedur satuan."
+  },
+  "/riwayat": {
+    title: "Riwayat dan Laporan Keluar-Masuk",
+    intro: "Halaman ini digunakan untuk menelusuri catatan aktivitas keluar dan kembali yang telah tersimpan.",
+    sections: [
+      { title: "Menelusuri riwayat", items: ["Gunakan pencarian untuk menemukan nama atau identitas yang relevan jika tersedia.", "Atur filter tanggal, jenis aktivitas, atau status sesuai kebutuhan.", "Periksa rentang tanggal sebelum membaca hasil agar tidak salah mengambil periode.", "Pilih salah satu baris atau kartu untuk membuka detail aktivitas apabila tersedia."] },
+      { title: "Membaca detail aktivitas", items: ["Periksa nama dan identitas akun yang melakukan transaksi.", "Periksa jenis transaksi: keluar atau kembali.", "Periksa waktu, gate, tujuan, dan keperluan yang tercatat.", "Jika tersedia durasi, nilai tersebut dihitung dari waktu keluar hingga pencatatan kembali."] },
+      { title: "Pemeriksaan data", items: ["Gunakan filter yang sama ketika membandingkan laporan.", "Jika data tidak ditemukan, hapus filter yang terlalu spesifik dan coba kembali.", "Riwayat merupakan catatan sistem; koreksi data harus mengikuti kewenangan dan prosedur administrasi."] },
+    ],
+    note: "Periksa detail transaksi sebelum menggunakan informasi sebagai bahan laporan."
+  },
+  "/keluar-masuk/scan": {
+    title: "Scan QR Keluar-Masuk",
+    intro: "Halaman pemindaian QR digunakan untuk mencatat transaksi pada Gate yang telah disiapkan oleh administrator.",
+    sections: [
+      { title: "Persiapan pemindaian", items: ["Pastikan Anda login menggunakan akun sendiri.", "Pastikan QR yang dipindai merupakan QR Gate resmi dan masih berlaku.", "Izinkan akses kamera pada browser ketika diminta.", "Arahkan kamera hingga kode QR terbaca jelas; atur jarak dan pencahayaan bila diperlukan."] },
+      { title: "Mencatat keluar", items: ["Pindai QR Gate ketika akan keluar.", "Pastikan formulir menunjukkan transaksi keluar.", "Isi tujuan dan keperluan dengan informasi yang benar dan ringkas.", "Periksa data lalu kirim transaksi satu kali.", "Kembali ke Beranda dan pastikan status berubah menjadi DI LUAR."] },
+      { title: "Mencatat kembali", items: ["Ketika kembali, pindai QR Gate sesuai petunjuk aplikasi.", "Pastikan aplikasi mengenali transaksi yang masih terbuka.", "Kirim pencatatan kembali dan periksa status Beranda berubah menjadi DI DALAM.", "Jika status belum berubah, jangan mengirim berulang kali; periksa Riwayat atau hubungi admin."] },
+      { title: "Mengatasi kendala kamera/QR", items: ["Pastikan izin kamera untuk situs tidak diblokir.", "Gunakan browser yang mendukung akses kamera dan koneksi HTTPS.", "Bersihkan lensa kamera dan pastikan QR tidak terpotong atau silau.", "Jika kamera tidak dapat digunakan, minta bantuan petugas sesuai prosedur yang berlaku."] },
+    ],
+    warning: "Jangan membagikan QR Gate yang bersifat terbatas kepada pihak yang tidak berwenang."
+  },
+  "/keluar-masuk/riwayat": {
+    title: "Riwayat Aktivitas Saya",
+    intro: "Halaman ini menampilkan catatan keluar-masuk milik akun yang sedang login.",
+    sections: [
+      { title: "Melihat catatan", items: ["Periksa tanggal dan waktu setiap transaksi.", "Bedakan transaksi Keluar dan Kembali melalui label jenis aktivitas.", "Periksa gate, tujuan, dan keperluan pada transaksi keluar.", "Jika tersedia, durasi menunjukkan waktu sejak keluar hingga kembali."] },
+      { title: "Mencari transaksi", items: ["Gunakan filter tanggal atau pencarian yang tersedia.", "Pastikan filter tidak membatasi hasil secara tidak sengaja.", "Buka detail transaksi bila perlu memeriksa informasi lebih lengkap."] },
+      { title: "Jika catatan tidak sesuai", items: ["Muat ulang halaman dan periksa koneksi.", "Pastikan Anda sedang menggunakan akun yang benar.", "Laporkan transaksi yang tidak sesuai kepada admin dengan menyebutkan tanggal dan perkiraan waktu."] },
+    ],
+    note: "Pengguna hanya dapat melihat riwayat sesuai cakupan akses akunnya."
+  },
+  "/keluarga": {
+    title: "Beranda Keluarga",
+    intro: "Halaman Keluarga digunakan oleh pemilik akun Keluarga untuk melihat status dan menjalankan pencatatan aktivitas sesuai fitur yang tersedia.",
+    sections: [
+      { title: "Memeriksa akun dan status", items: ["Pastikan akun yang digunakan merupakan akun pribadi yang telah terhubung dan disetujui sesuai prosedur.", "Periksa status kehadiran sebelum melakukan transaksi baru.", "Gunakan menu Riwayat untuk memeriksa catatan aktivitas sebelumnya."] },
+      { title: "Pencatatan keluar dan kembali", items: ["Ikuti tombol atau instruksi transaksi yang ditampilkan pada halaman.", "Pindai QR Gate resmi ketika aplikasi meminta pemindaian.", "Isi informasi yang diminta secara benar.", "Periksa perubahan status setelah transaksi berhasil."] },
+      { title: "Kendala umum", items: ["Jika akun belum disetujui atau belum terhubung, hubungi admin untuk pemeriksaan.", "Jika QR tidak terbaca, periksa izin kamera, pencahayaan, dan koneksi.", "Jika status tidak berubah, periksa riwayat sebelum mencoba transaksi lagi."] },
+    ],
+    note: "Fitur GPS pemantauan pada aplikasi ini ditujukan untuk Personel; jangan menganggap akun Keluarga memiliki fungsi GPS yang sama."
+  },
+  "/keluarga/verifikasi": {
+    title: "Verifikasi Keluarga",
+    intro: "Menu ini digunakan petugas berwenang untuk memeriksa permohonan keterkaitan akun Keluarga dengan Personel sebelum memberikan persetujuan.",
+    sections: [
+      { title: "Memeriksa permohonan", items: ["Buka daftar permohonan yang menunggu verifikasi.", "Periksa identitas pemohon dan data Personel yang diminta untuk ditautkan.", "Cocokkan NRP, nama, dan informasi pendukung dengan data administrasi yang sah.", "Pastikan permohonan tidak merupakan duplikasi atau salah sasaran."] },
+      { title: "Mengambil keputusan", items: ["Setujui hanya jika identitas dan hubungan data telah diverifikasi sesuai prosedur.", "Tolak permohonan yang tidak sesuai atau tidak dapat dibuktikan, dengan alasan yang jelas jika kolom alasan tersedia.", "Jangan menyetujui permohonan hanya berdasarkan kemiripan nama.", "Setelah tindakan, periksa status permohonan pada daftar."] },
+      { title: "Dampak persetujuan", items: ["Persetujuan menghubungkan akun Keluarga dengan data Personel yang dipilih.", "Keterkaitan ini dapat memengaruhi tampilan dan pengelolaan data pada menu lain.", "Jika terjadi kesalahan tautan, segera laporkan dan lakukan koreksi melalui prosedur yang berwenang."] },
+    ],
+    warning: "Verifikasi merupakan tindakan administratif penting. Pastikan identitas dan NRP cocok sebelum menyetujui."
+  },
+  "/pengelolaan/keluarga": {
+    title: "Data Keluarga",
+    intro: "Halaman ini membantu admin memeriksa akun Keluarga, keterkaitan dengan Personel, status akun, dan informasi kehadiran yang tersedia.",
+    sections: [
+      { title: "Membaca daftar", items: ["Periksa nama dan identitas akun Keluarga.", "Kolom Personel terkait menunjukkan data Personel yang terhubung jika sudah ada.", "Status akun atau tautan membantu mengetahui apakah proses pendaftaran dan persetujuan telah selesai.", "Informasi kehadiran menunjukkan status aktivitas yang tercatat."] },
+      { title: "Mencari dan memeriksa", items: ["Gunakan pencarian atau filter yang tersedia untuk menemukan akun.", "Buka detail jika tersedia untuk memeriksa data lebih lengkap.", "Jika akun belum terhubung, periksa menu Verifikasi Keluarga dan data permohonan."] },
+      { title: "Tindak lanjut administrasi", items: ["Pastikan tautan akun mengarah ke Personel yang benar.", "Jangan mengubah atau menyetujui data tanpa pemeriksaan identitas.", "Periksa dampak perubahan pada riwayat dan akses akun."] },
+    ],
+    note: "Data Keluarga dan data Personel saling berkaitan. Ketelitian saat memeriksa tautan sangat penting."
+  },
+  "/pengelolaan/gate": {
+    title: "Pengelolaan Gate dan QR",
+    intro: "Halaman ini digunakan untuk mengatur titik Gate yang menjadi lokasi pemindaian QR keluar-masuk.",
+    sections: [
+      { title: "Mengelola Gate", items: ["Periksa nama dan status setiap Gate sebelum digunakan.", "Saat menambahkan Gate, gunakan nama yang jelas dan mudah dikenali petugas.", "Pastikan Gate yang tidak lagi digunakan dinonaktifkan sesuai prosedur jika fitur tersebut tersedia.", "Periksa kembali daftar setelah menyimpan perubahan."] },
+      { title: "QR Gate", items: ["Buka detail Gate untuk melihat QR yang terkait.", "Gunakan fungsi tampilkan atau unduh untuk menyiapkan QR pada lokasi yang ditentukan.", "Sediakan QR dalam ukuran dan kualitas cetak yang memudahkan kamera membacanya.", "Lakukan uji pemindaian sebelum Gate digunakan operasional."] },
+      { title: "Token dan keamanan", items: ["Token QR mentah hanya ditampilkan saat dibuat atau diterbitkan ulang sesuai mekanisme aplikasi.", "Simpan dan distribusikan QR hanya kepada petugas yang berwenang.", "Jika QR/token diterbitkan ulang, QR lama dapat menjadi tidak berlaku; ganti materi QR yang terpasang."] },
+    ],
+    warning: "Penerbitan ulang QR dapat membatalkan QR sebelumnya. Pastikan penggantian fisik dilakukan agar pengguna tidak memindai kode yang sudah tidak berlaku."
+  },
+  "/pengelolaan/pendaftaran": {
+    title: "Pengaturan Pendaftaran",
+    intro: "Halaman ini mengelola sarana atau tautan pendaftaran akun yang disediakan oleh GateOps.",
+    sections: [
+      { title: "Mengelola tautan", items: ["Periksa status tautan sebelum membagikannya.", "Gunakan fungsi buat atau aktifkan sesuai kebutuhan pendaftaran.", "Salin tautan yang dihasilkan dari aplikasi, bukan mengetik ulang secara manual.", "Nonaktifkan tautan yang sudah tidak diperlukan jika tersedia."] },
+      { title: "Distribusi dan pemeriksaan", items: ["Bagikan tautan hanya kepada calon pengguna yang berhak.", "Berikan petunjuk agar pendaftar mengisi data sesuai dokumen resmi.", "Pantau hasil pendaftaran melalui menu akun atau verifikasi terkait."] },
+    ],
+    note: "Tautan pendaftaran bukan pengganti proses verifikasi dan persetujuan akun."
+  },
+  "/pengelolaan/akun": {
+    title: "Pengelolaan Akun",
+    intro: "Menu ini digunakan admin berwenang untuk memeriksa dan mengelola akun pengguna serta status aksesnya.",
+    sections: [
+      { title: "Memeriksa akun", items: ["Cari akun berdasarkan nama atau username jika tersedia.", "Periksa role, status akun, dan status persetujuan sebelum mengambil tindakan.", "Pastikan akun yang dipilih benar; periksa identitas pembeda sebelum mengubahnya."] },
+      { title: "Mengelola akses", items: ["Berikan role sesuai tugas dan tanggung jawab pengguna.", "Aktifkan atau nonaktifkan akun hanya berdasarkan keputusan yang berwenang.", "Jika fitur reset password tersedia, lakukan sesuai prosedur verifikasi identitas.", "Setelah perubahan, minta pengguna mencoba login dan memastikan menu yang muncul sesuai role."] },
+      { title: "Prinsip keamanan", items: ["Jangan membagikan password atau kode pemulihan.", "Hindari menggunakan satu akun secara bersama-sama.", "Jangan memberikan hak Super Admin untuk kebutuhan operasional biasa."] },
+    ],
+    warning: "Perubahan role dan status akun dapat mengubah kemampuan pengguna mengakses data dan tindakan di dalam sistem."
+  },
+  "/pengelolaan/audit": {
+    title: "Audit Log",
+    intro: "Audit Log merupakan catatan aktivitas administratif dan peristiwa penting yang direkam sistem untuk membantu penelusuran.",
+    sections: [
+      { title: "Membaca catatan", items: ["Periksa waktu kejadian, pelaku, jenis aktivitas, dan keterangan yang tersedia.", "Gunakan pencarian atau filter untuk mempersempit periode dan jenis peristiwa.", "Buka detail jika tersedia untuk memahami konteks tindakan."] },
+      { title: "Menggunakan untuk pemeriksaan", items: ["Gunakan Audit Log untuk membantu menelusuri perubahan atau tindakan penting.", "Bandingkan waktu kejadian dengan riwayat transaksi bila diperlukan.", "Catat informasi relevan saat melakukan pemeriksaan internal."] },
+      { title: "Batasan", items: ["Audit Log bukan pengganti dokumen administrasi resmi.", "Tidak semua aktivitas pengguna harus selalu tercatat sebagai peristiwa audit.", "Jangan menghapus atau mengubah catatan audit di luar prosedur resmi."] },
+    ],
+    note: "Akses Audit Log dibatasi untuk role yang memiliki kewenangan."
+  },
+  "/pengelolaan/reset-data": {
+    title: "Reset Data Pabrik",
+    intro: "Fitur ini mengembalikan data operasional GateOps ke kondisi awal dengan menghapus data tertentu dan mempertahankan akun Admin Utama sesuai mekanisme yang dijelaskan pada halaman.",
+    sections: [
+      { title: "Kapan digunakan", items: ["Gunakan hanya ketika satuan memang memutuskan memulai ulang data operasional.", "Jangan gunakan fitur ini untuk sekadar membersihkan satu atau beberapa transaksi.", "Jika hanya perlu memperbaiki data tertentu, gunakan menu administrasi yang sesuai."] },
+      { title: "Persiapan sebelum reset", items: ["Pastikan keputusan reset telah mendapat persetujuan pejabat yang berwenang.", "Pastikan tidak ada kebutuhan mempertahankan riwayat, laporan, data GPS, tautan Keluarga, Gate, atau data pendaftaran.", "Simpan atau arsipkan data yang wajib dipertahankan melalui prosedur resmi sebelum reset.", "Pastikan akun Admin Utama yang sedang login adalah akun yang benar dan dapat digunakan kembali."] },
+      { title: "Pelaksanaan", items: ["Baca seluruh daftar data yang akan dihapus pada halaman reset.", "Ketik frasa konfirmasi persis seperti yang diminta.", "Baca dan setujui konfirmasi terakhir hanya jika benar-benar yakin.", "Tunggu proses selesai dan ikuti arahan aplikasi setelah reset.", "Login kembali jika sesi berakhir, kemudian periksa akun Admin Utama dan kondisi awal aplikasi."] },
+      { title: "Setelah reset", items: ["Siapkan kembali Gate dan QR yang diperlukan.", "Siapkan kembali tautan pendaftaran jika dibutuhkan.", "Buat atau daftarkan kembali akun pengguna sesuai prosedur.", "Lakukan uji coba transaksi sebelum sistem digunakan kembali."] },
+    ],
+    warning: "Reset menghapus data secara permanen dan tidak dapat dibatalkan dari halaman ini. Jangan menjalankannya sebagai uji coba atau tanpa persetujuan resmi."
+  },
+  "/pengaturan": {
+    title: "Pengaturan Akun",
+    intro: "Halaman pengaturan berisi informasi akun dan tindakan keamanan yang tersedia untuk pengguna yang sedang login.",
+    sections: [
+      { title: "Memeriksa profil", items: ["Periksa nama, username, dan role yang sedang digunakan.", "Pastikan Anda tidak sedang menggunakan akun milik orang lain.", "Jika data profil tidak sesuai, hubungi admin sesuai prosedur."] },
+      { title: "Keamanan akun", items: ["Gunakan password yang kuat dan tidak digunakan bersama.", "Jangan membagikan password atau kode verifikasi kepada siapa pun.", "Keluar dari akun setelah selesai menggunakan perangkat bersama.", "Jika tersedia fungsi ubah password, ikuti instruksi dan simpan password baru secara aman."] },
+      { title: "Keluar dari aplikasi", items: ["Gunakan tombol Keluar untuk mengakhiri sesi pada perangkat.", "Pastikan kembali ke halaman login setelah keluar.", "Keluar dari aplikasi tidak menghapus akun atau riwayat aktivitas."] },
+    ],
+    note: "Jika lupa password atau akun terkunci, hubungi admin melalui jalur resmi; jangan membuat akun pengganti tanpa arahan."
+  },
+  "/laporan": {
+    title: "Laporan",
+    intro: "Halaman laporan digunakan untuk menyusun atau melihat rekap aktivitas berdasarkan filter yang tersedia.",
+    sections: [
+      { title: "Menentukan cakupan laporan", items: ["Tentukan periode tanggal yang ingin diperiksa.", "Pilih kategori atau jenis data jika filter tersedia.", "Pastikan filter sudah sesuai sebelum membaca atau mengekspor hasil."] },
+      { title: "Membaca dan menggunakan hasil", items: ["Periksa jumlah data dan rincian yang ditampilkan.", "Bandingkan total dengan halaman riwayat jika diperlukan.", "Gunakan fungsi unduh atau ekspor hanya setelah memastikan periode dan filter benar.", "Simpan hasil laporan sesuai tata kelola dokumen satuan."] },
+    ],
+    note: "Hasil laporan mengikuti data yang tercatat dan filter yang sedang aktif."
+  },
+};
+
+function resolveGuide(pathname: string): Guide {
+  if (guides[pathname]) return guides[pathname];
+  if (pathname.startsWith("/personel/")) return {
+    title: pathname.includes("/baru") ? "Tambah Personel" : pathname.includes("/impor") ? "Impor Data Personel" : "Detail dan Ubah Personel",
+    intro: "Halaman ini merupakan bagian dari pengelolaan data Personel. Pastikan identitas dan NRP diperiksa sebelum menyimpan perubahan.",
+    sections: [
+      { title: "Langkah pemeriksaan", items: ["Periksa judul halaman untuk memastikan tindakan yang sedang dilakukan.", "Isi seluruh kolom wajib sesuai dokumen administrasi resmi.", "Pastikan NRP tidak salah ketik dan tidak terdaftar ganda.", "Periksa kembali seluruh isian sebelum menyimpan atau mengimpor data.", "Setelah selesai, kembali ke daftar Personel dan pastikan data tampil dengan benar."] },
+      { title: "Jika terjadi kesalahan", items: ["Jangan mengulangi impor berkali-kali sebelum memeriksa hasil pertama.", "Catat pesan kesalahan yang ditampilkan.", "Hubungi admin yang berwenang jika data sudah terlanjur tersimpan tidak sesuai."] },
+    ],
+  };
+  if (pathname.startsWith("/riwayat/")) return {
+    title: "Detail Riwayat Aktivitas",
+    intro: "Halaman ini menampilkan rincian satu catatan aktivitas keluar-masuk.",
+    sections: [
+      { title: "Memeriksa detail", items: ["Pastikan identitas pemilik aktivitas sesuai.", "Periksa jenis transaksi, waktu, gate, tujuan, dan keperluan.", "Bandingkan dengan catatan lain jika sedang melakukan pemeriksaan.", "Gunakan informasi ini sebagai bahan verifikasi, bukan asumsi di luar data yang tercatat."] },
+    ],
+  };
+  return {
+    title: "Panduan Halaman",
+    intro: "Panduan ini menjelaskan penggunaan dasar halaman yang sedang dibuka. Isi menu dan tindakan dapat berbeda sesuai role akun.",
+    sections: [
+      { title: "Cara menggunakan", items: ["Baca judul dan keterangan halaman untuk mengetahui tujuan menu.", "Periksa filter, kolom, tombol, dan status yang tersedia.", "Lakukan satu tindakan pada satu waktu dan periksa hasilnya sebelum melanjutkan.", "Jika menemukan kendala, catat pesan yang tampil dan hubungi admin."] },
+      { title: "Keamanan", items: ["Gunakan akun pribadi.", "Jangan membagikan password atau QR terbatas.", "Lakukan tindakan administratif hanya sesuai kewenangan."] },
+    ],
+  };
+}
+
+export function PageGuide() {
+  const pathname = usePathname();
+  const [open, setOpen] = React.useState(false);
+  const guide = resolveGuide(pathname);
+  return (
+    <>
+      <div className="mb-2 flex justify-end">
+        <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} aria-label={`Buka panduan ${guide.title}`}>
+          <BookOpen className="mr-2 h-4 w-4" /> Panduan Halaman
+        </Button>
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[88vh] max-w-2xl overflow-y-auto">
+          <DialogHeader className="pr-7 text-left">
+            <div className="mb-1 flex items-center gap-2 text-accent"><BookOpen className="h-5 w-5" /><span className="text-xs font-semibold uppercase tracking-wider">Pusat Bantuan GateOps</span></div>
+            <DialogTitle>{guide.title}</DialogTitle>
+            <DialogDescription>{guide.intro}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-5">
+            {guide.sections.map((section, index) => (
+              <section key={section.title} className="space-y-2">
+                <h3 className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 className="h-4 w-4 text-accent" />{index + 1}. {section.title}</h3>
+                <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-text-secondary">
+                  {section.items.map((item) => <li key={item} className="pl-1">{item}</li>)}
+                </ol>
+              </section>
+            ))}
+            {guide.note && <div className="flex gap-2 rounded-lg border border-border bg-background p-3 text-sm text-text-secondary"><Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" /><p>{guide.note}</p></div>}
+            {guide.warning && <div className="flex gap-2 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-text-primary"><ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-danger" /><p>{guide.warning}</p></div>}
+            <div className="flex items-start gap-2 border-t border-border pt-3 text-xs text-text-secondary"><Lightbulb className="mt-0.5 h-4 w-4 shrink-0" /><p>Gunakan panduan ini sebagai petunjuk operasional. Hak akses dan tombol yang tersedia mengikuti role akun Anda.</p></div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
