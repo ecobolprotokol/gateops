@@ -221,7 +221,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <h1 className="text-page-title font-semibold tracking-tight">Beranda</h1>
         <p className="text-text-secondary mt-1">Status kehadiran dan akses cepat</p>
@@ -229,10 +229,10 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
 
       <Card>
         <CardContent className="pt-0">
-          <div className="text-center py-8">
+          <div className="text-center py-4 sm:py-5">
             <div className="inline-flex items-center gap-3 mb-4">
               <span className={cn(
-                "text-4xl font-bold",
+                "text-2xl sm:text-3xl font-bold",
                 presence === "DI LUAR" ? "text-warning" : "text-success"
               )}>
                 {presence}
@@ -284,10 +284,10 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <Button
           size="lg"
-          className="h-20"
+          className="h-14 px-2 text-xs sm:text-sm"
           onClick={() => router.push("/keluar-masuk/scan")}
         >
           {presence === "DI DALAM" ? (
@@ -302,14 +302,15 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
             </>
           )}
         </Button>
-        <Button size="lg" variant="outline" className="h-20" onClick={() => router.push("/keluar-masuk/riwayat")}>
+        <Button size="lg" variant="outline" className="h-14 px-2 text-xs sm:text-sm" onClick={() => router.push("/keluar-masuk/riwayat")}>
           <History className="h-6 w-6 mr-2" />
           Riwayat Saya
         </Button>
       </div>
 
-      <Card>
+      <Card className="p-3 sm:p-4">
         <CardContent className="pt-0">
+          <h2 className="mb-3 text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
           {recentActivities.length === 0 ? (
             <p className="text-text-secondary text-center py-8">Belum ada aktivitas.</p>
           ) : (
