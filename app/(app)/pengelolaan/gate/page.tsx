@@ -1,9 +1,8 @@
 import { getGateListAction } from "@/app/actions/gate";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import Link from "next/link";
@@ -42,32 +41,9 @@ export default async function GatePage({ searchParams }: GatePageProps) {
         <CardContent className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
-              <Input
-                placeholder="Cari nama, lokasi..."
-                value={search}
-                onChange={e => {
-                  const url = new URL(window.location.href);
-                  url.searchParams.set("search", e.target.value);
-                  url.searchParams.set("page", "1");
-                  window.location.href = url.toString();
-                }}
-              />
+              <QueryParamInput name="search" placeholder="Cari nama, lokasi..." value={search} />
             </div>
-            <Select value={status} onValueChange={value => {
-              const url = new URL(window.location.href);
-              url.searchParams.set("status", value);
-              url.searchParams.set("page", "1");
-              window.location.href = url.toString();
-            }}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua</SelectItem>
-                <SelectItem value="AKTIF">AKTIF</SelectItem>
-                <SelectItem value="NONAKTIF">NONAKTIF</SelectItem>
-              </SelectContent>
-            </Select>
+            <QueryParamSelect name="status" value={status} className="w-[180px]" options={[{ value: "ALL", label: "Semua" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }]} />
           </div>
 
           <div className="overflow-x-auto">
