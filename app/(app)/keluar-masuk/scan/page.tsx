@@ -155,11 +155,16 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
         return;
       }
 
-      if (data.data.type === "KELUAR") {
+      const scanResult = data?.data;
+      if (!scanResult || !["KELUAR", "KEMBALI"].includes(scanResult.type)) {
+        throw new Error("Respons scan tidak sesuai format.");
+      }
+
+      if (scanResult.type === "KELUAR") {
         setPresence("DI LUAR");
-        setActivity(data.data);
+        setActivity(scanResult);
         setFormData({ tujuan: "", keperluan: "" });
-        startGpsTracking();
+        // GPS akan dimulai dari Beranda setelah status aktivitas terkonfirmasi.
       } else {
         setPresence("DI DALAM");
         setActivity(null);
@@ -167,7 +172,9 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       }
 
       setScanStep("form");
-      router.refresh();
+      setShowCamera(false);
+      // Kembali ke Beranda agar satu tempat saja yang mengelola GPS tracking.
+      router.replace("/beranda");
     } catch {
       setScanError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
       setScanStep("form");
@@ -176,42 +183,6 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     } finally {
       setLoading(false);
     }
-  };
-
-  const startGpsTracking = () => {
-    if (typeof window === "undefined") return;
-    if ((window as any).__gpsTrackingInterval) return;
-
-    const reportGps = async () => {
-      try {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            await fetch("/api/gps/report", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                permissionState: "GRANTED",
-                latitude: position.coords.latitude,
-                longitude: position.coords.longitude,
-              }),
-            });
-          },
-          async () => {
-            await fetch("/api/gps/report", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ permissionState: "DENIED" }),
-            });
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-        );
-      } catch {}
-    };
-
-    reportGps();
-    const interval = setInterval(reportGps, 2 * 60 * 1000);
-    (window as any).__gpsTrackingInterval = interval;
   };
 
   const stopGpsTracking = () => {
@@ -225,8 +196,9 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
 
   React.useEffect(() => {
     return () => {
+      // Kamera hanya aktif selama halaman scan terbuka.
+      // GPS tracking sengaja dibiarkan berjalan lintas halaman.
       stopCamera();
-      stopGpsTracking();
     };
   }, []);
 

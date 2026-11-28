@@ -52,6 +52,54 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
     } catch {}
   }, []);
 
+  const startGpsTracking = React.useCallback(() => {
+    if (typeof window === "undefined" || (window as any).__gpsTrackingInterval) return;
+
+    const reportDenied = async () => {
+      try {
+        await fetch("/api/gps/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ permissionState: "DENIED" }),
+        });
+      } catch {}
+    };
+
+    const reportGps = () => {
+      if (!navigator.geolocation) {
+        void reportDenied();
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          try {
+            await fetch("/api/gps/report", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                permissionState: "GRANTED",
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+              }),
+            });
+          } catch {}
+        },
+        () => { void reportDenied(); },
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+      );
+    };
+
+    reportGps();
+    (window as any).__gpsTrackingInterval = window.setInterval(reportGps, 2 * 60 * 1000);
+  }, []);
+
+  const stopGpsTracking = React.useCallback(() => {
+    if (typeof window === "undefined") return;
+    const interval = (window as any).__gpsTrackingInterval;
+    if (interval) window.clearInterval(interval);
+    (window as any).__gpsTrackingInterval = null;
+  }, []);
+
   const fetchGpsStatus = React.useCallback(async () => {
     if (presence !== "DI LUAR" || !activity) return;
     try {
@@ -79,6 +127,11 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       return () => clearInterval(interval);
     }
   }, [presence, activity, fetchGpsStatus]);
+
+  React.useEffect(() => {
+    if (presence === "DI LUAR" && activity) startGpsTracking();
+    else stopGpsTracking();
+  }, [presence, activity, startGpsTracking, stopGpsTracking]);
 
   React.useEffect(() => {
     if (presence === "DI LUAR" && activity) {
