@@ -21,7 +21,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
   ]);
 
   // Both server actions return their domain values directly (not a { data } envelope).
-  const link = linkResult ?? { isEnabled: false };
+  const link = linkResult && "isEnabled" in linkResult ? linkResult : { isEnabled: false };
   const pending = Array.isArray(pendingResult) ? pendingResult : [];
 
   return (
