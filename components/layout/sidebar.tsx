@@ -119,7 +119,7 @@ export function Sidebar({ role, user }: SidebarProps) {
     <aside className="fixed left-0 top-0 z-40 hidden h-full flex-col border-r border-border bg-surface/80 backdrop-blur-[20px] transition-all duration-200 md:flex md:w-[72px] lg:w-[260px]">
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
         <Link href="/" className="text-page-title font-semibold tracking-tight md:hidden lg:block">
-          GATEOPS
+          Yonzipur 9/LLB
         </Link>
         <Button
           variant="ghost"

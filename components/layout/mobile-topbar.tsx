@@ -28,7 +28,7 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/80 px-4 backdrop-blur-[20px] md:hidden">
         <Link href="/" className="text-base font-semibold tracking-tight">
-          GATEOPS
+          Yonzipur 9/LLB
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Buka menu">
           <Menu className="h-5 w-5" aria-hidden="true" />
