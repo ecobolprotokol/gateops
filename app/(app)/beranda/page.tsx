@@ -258,21 +258,25 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                   <Clock className="h-5 w-5" />
                   <span>Durasi: {formatDurationDisplay(duration)}</span>
                 </div>
-                {accountRole === "PERSONEL" && <div className="flex items-center gap-2">
-                  <Badge variant={
-                    gpsStatus === "AKTIF" ? "accent" :
-                    gpsStatus === "OFFLINE" ? "warning" : "neutral"
-                  }>
-                    GPS: {gpsStatus}
-                  </Badge>
-                  <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
-                  {gpsError && <p role="status" className="text-sm text-destructive mt-1">{gpsError}</p>}
-                </div>
-                {accountRole === "PERSONEL" && gpsLocation && (
-                  <div className="flex items-center gap-2 text-text-secondary">
-                    <MapPin className="h-5 w-5" />
-                    <span className="font-mono text-sm">{gpsLocation.lat.toFixed(6)}, {gpsLocation.lng.toFixed(6)}</span>
-                  </div>}
+                {accountRole === "PERSONEL" && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={
+                        gpsStatus === "AKTIF" ? "accent" :
+                        gpsStatus === "OFFLINE" ? "warning" : "neutral"
+                      }>
+                        GPS: {gpsStatus}
+                      </Badge>
+                      <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
+                      {gpsError && <p role="status" className="text-sm text-destructive mt-1">{gpsError}</p>}
+                    </div>
+                    {gpsLocation && (
+                      <div className="flex items-center gap-2 text-text-secondary">
+                        <MapPin className="h-5 w-5" />
+                        <span className="font-mono text-sm">{gpsLocation.lat.toFixed(6)}, {gpsLocation.lng.toFixed(6)}</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
