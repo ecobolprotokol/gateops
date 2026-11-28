@@ -58,6 +58,7 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
         { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
         { label: "Akun", href: "/pengelolaan/akun", icon: "UserCog" },
         { label: "Audit Log", href: "/pengelolaan/audit", icon: "FileText" },
+        { label: "Reset Data Pabrik", href: "/pengelolaan/reset-data", icon: "SlidersHorizontal" },
       ],
     },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
