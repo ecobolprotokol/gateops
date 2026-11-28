@@ -31,9 +31,9 @@ export function RegistrationLinkControls({ isEnabled }: { isEnabled: boolean }) 
             : await regenerateRegistrationLinkAction();
 
       if ("error" in result) {
-        setMessage(result.error);
+        setMessage(String(result.error));
       } else if ("token" in result) {
-        setRegistrationUrl(`${window.location.origin}/daftar/${result.token}`);
+        setRegistrationUrl(`${window.location.origin}/daftar/${String(result.token)}`);
         setMessage("Link pendaftaran berhasil dibuat. Salin dan bagikan link ini.");
       } else {
         setRegistrationUrl("");
