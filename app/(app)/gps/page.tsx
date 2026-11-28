@@ -96,36 +96,23 @@ export default function GPSPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
-          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Sedang dipantau</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : visibleData.length}</p></div>
-          <span className="hidden text-[11px] text-text-secondary sm:block">{categoryLabel} di luar</span>
-        </CardContent></Card>
-        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
-          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">GPS aktif</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : activeCount}</p></div>
-          <span className="hidden text-[11px] text-text-secondary sm:block">Mengirim lokasi</span>
-        </CardContent></Card>
-        <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
-          <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Lokasi tersedia</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : withLocation.length}</p></div>
-          <span className="text-[10px] text-text-secondary sm:text-[11px]">{offlineCount} offline</span>
-        </CardContent></Card>
-      </div>
-
-      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(250px,0.62fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(270px,0.55fr)]">
-        <Card className="min-w-0 overflow-hidden">
-          <CardHeader className="space-y-1 pb-3">
-            <CardTitle>Peta Lokasi {categoryLabel}</CardTitle>
-            <p className="text-xs font-normal text-text-secondary">{withLocation.length} titik lokasi · diperbarui otomatis setiap 15 detik</p>
-          </CardHeader>
-          <CardContent className="p-0">
-            <div className="h-[360px] sm:h-[460px] xl:h-[500px]">
-              {loading ? <div className="h-full p-4"><Skeleton className="h-full w-full rounded-lg" /></div> :
-                markers.length === 0 ? <div className="flex h-full items-center justify-center px-6 text-center text-sm text-text-secondary">Belum ada {categoryLabel.toLowerCase()} di luar dengan koordinat GPS yang tersedia.</div> :
-                <GPSMap markers={markers} />}
-            </div>
-          </CardContent>
-        </Card>
-
+      <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.85fr)]">
+        <div className="min-w-0 rounded-xl bg-muted/30 p-2 sm:p-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+            <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Sedang dipantau</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : visibleData.length}</p></div>
+            <span className="hidden text-[11px] text-text-secondary sm:block">{categoryLabel} di luar</span>
+          </CardContent></Card>
+          <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+            <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">GPS aktif</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : activeCount}</p></div>
+            <span className="hidden text-[11px] text-text-secondary sm:block">Mengirim lokasi</span>
+          </CardContent></Card>
+          <Card><CardContent className="flex min-h-[76px] items-center justify-between gap-2 p-3">
+            <div className="min-w-0"><p className="text-[11px] leading-tight text-text-secondary sm:text-xs">Lokasi tersedia</p><p className="mt-1 text-xl font-semibold tabular-nums sm:text-2xl">{loading ? "—" : withLocation.length}</p></div>
+            <span className="text-[10px] text-text-secondary sm:text-[11px]">{offlineCount} offline</span>
+          </CardContent></Card>
+        </div>
+        </div>
         <Card className="min-w-0">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-2">
@@ -152,6 +139,23 @@ export default function GPSPage() {
               </ul>}
           </CardContent>
         </Card>
+      </div>
+
+      <div className="grid min-w-0 gap-3">
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="space-y-1 pb-3">
+            <CardTitle>Peta Lokasi {categoryLabel}</CardTitle>
+            <p className="text-xs font-normal text-text-secondary">{withLocation.length} titik lokasi · diperbarui otomatis setiap 15 detik</p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="h-[360px] sm:h-[460px] xl:h-[500px]">
+              {loading ? <div className="h-full p-4"><Skeleton className="h-full w-full rounded-lg" /></div> :
+                markers.length === 0 ? <div className="flex h-full items-center justify-center px-6 text-center text-sm text-text-secondary">Belum ada {categoryLabel.toLowerCase()} di luar dengan koordinat GPS yang tersedia.</div> :
+                <GPSMap markers={markers} />}
+            </div>
+          </CardContent>
+        </Card>
+
       </div>
 
       <Card>
