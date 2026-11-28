@@ -67,8 +67,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     e.preventDefault();
     if (validateForm()) {
       setScanStep("camera");
-      setShowCamera(true);
-      startCamera();
+      window.setTimeout(() => { void startCamera(); }, 150);
     }
   };
 
@@ -96,7 +95,8 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       setCameraStream(null);
     }
     if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
+      clearTimeout(scanIntervalRef.current);
+      scanIntervalRef.current = null;
     }
     setShowCamera(false);
   };
@@ -151,7 +151,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
         setScanError(data.error?.message || "Scan gagal");
         setScanStep("form");
         setShowCamera(true);
-        startCamera();
+        window.setTimeout(() => { void startCamera(); }, 150);
         return;
       }
 
@@ -172,7 +172,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       setScanError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
       setScanStep("form");
       setShowCamera(true);
-      startCamera();
+      window.setTimeout(() => { void startCamera(); }, 150);
     } finally {
       setLoading(false);
     }
@@ -287,14 +287,15 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
           size="lg"
           className="h-20"
           onClick={() => {
+            setScanError("");
+            setShowCamera(true);
             if (presence === "DI DALAM") {
               setScanStep("form");
-              setShowCamera(false);
               setFormData({ tujuan: "", keperluan: "" });
               setFormErrors({});
             } else {
-              setShowCamera(true);
-              startCamera();
+              setScanStep("camera");
+              window.setTimeout(() => { void startCamera(); }, 150);
             }
           }}
           disabled={loading}
@@ -323,6 +324,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
               <SheetTitle>{presence === "DI DALAM" ? "Scan QR Keluar" : "Scan QR Kembali"}</SheetTitle>
               <SheetDescription>Arahkan kamera ke QR Code di gate</SheetDescription>
             </SheetHeader>
+            {scanStep === "camera" && (
             <div className="relative w-full h-[60vh] bg-black rounded-[10px] overflow-hidden">
               <video
                 ref={videoRef}
@@ -344,6 +346,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
                 </div>
               </div>
             </div>
+            )}
             {presence === "DI DALAM" && scanStep === "form" && (
               <form onSubmit={handleFormSubmit} className="space-y-4 mt-4">
                 <div className="space-y-1.5">
