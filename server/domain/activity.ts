@@ -263,23 +263,28 @@ export async function getActiveActivities(): Promise<(Activity & { personnel: Pi
   return results.map(r => ({ ...r.activity, personnel: r.personnel, exitGate: r.exitGate }));
 }
 
-export async function getDashboardStats(): Promise<{ total: number; diDalam: number; diLuar: number; pendingApproval: number }> {
+export async function getDashboardStats(): Promise<{
+  total: number; diDalam: number; diLuar: number; pendingApproval: number;
+  persitTotal: number; persitDiDalam: number; persitDiLuar: number; persitPending: number;
+}> {
   const db = getDb();
-
-  const [totalResult, diLuarResult, pendingResult] = await Promise.all([
+  const [personelTotalResult, personelOutsideResult, personelPendingResult, persitTotalResult, persitOutsideResult, persitPendingResult] = await Promise.all([
     db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))),
-    db.select({ count: count() }).from(activities).where(eq(activities.status, "AKTIF")),
+    db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(activities.status, "AKTIF"))),
     db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "MENUNGGU"))),
+    db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSIT"), eq(accounts.status, "AKTIF"))),
+    db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(and(eq(accounts.role, "PERSIT"), eq(accounts.status, "AKTIF"), eq(activities.status, "AKTIF"))),
+    db.select({ count: count() }).from(persitLinks).where(eq(persitLinks.status, "MENUNGGU")),
   ]);
-
-  const total = totalResult[0]?.count ?? 0;
-  const diLuar = diLuarResult[0]?.count ?? 0;
-
+  const total = Number(personelTotalResult[0]?.count ?? 0);
+  const diLuar = Number(personelOutsideResult[0]?.count ?? 0);
+  const persitTotal = Number(persitTotalResult[0]?.count ?? 0);
+  const persitDiLuar = Number(persitOutsideResult[0]?.count ?? 0);
   return {
-    total,
-    diDalam: total - diLuar,
-    diLuar,
-    pendingApproval: pendingResult[0]?.count ?? 0,
+    total, diDalam: Math.max(0, total - diLuar), diLuar,
+    pendingApproval: Number(personelPendingResult[0]?.count ?? 0),
+    persitTotal, persitDiDalam: Math.max(0, persitTotal - persitDiLuar), persitDiLuar,
+    persitPending: Number(persitPendingResult[0]?.count ?? 0),
   };
 }
 
@@ -306,7 +311,7 @@ export async function getRecentActivitiesForPersonnel(personnelId: string, limit
   const results = await db
     .select({
       activity: activities,
-      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp },
+      personnel: { id: accounts.id, nama: accounts.nama, nrp: accounts.nrp, role: accounts.role },
       exitGate: gates,
     })
     .from(activities)
