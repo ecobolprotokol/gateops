@@ -1,5 +1,6 @@
 export function formatDateTime(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return "Waktu tidak tersedia";
   const day = String(d.getDate()).padStart(2, "0");
   const month = d.toLocaleString("id-ID", { month: "long" });
   const year = d.getFullYear();
