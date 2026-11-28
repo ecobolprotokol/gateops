@@ -21,6 +21,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   const [activity, setActivity] = React.useState<any>(null);
   const [gpsStatus, setGpsStatus] = React.useState<"AKTIF" | "OFFLINE" | "TIDAK AKTIF">("TIDAK AKTIF");
   const [gpsLocation, setGpsLocation] = React.useState<{ lat: number; lng: number } | null>(null);
+  const [gpsError, setGpsError] = React.useState<string | null>(null);
   const [duration, setDuration] = React.useState(0);
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
 
@@ -79,7 +80,11 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ permissionState: "GRANTED", latitude, longitude }),
         });
-        if (response.ok) lastReportAt = Date.now();
+        if (response.ok) { lastReportAt = Date.now(); setGpsError(null); }
+        else {
+          const payload = await response.json().catch(() => null);
+          setGpsError(`Pengiriman GPS gagal (HTTP ${response.status})${payload?.error?.message ? `: ${payload.error.message}` : ""}`);
+        }
       } catch {
         // A later watch/heartbeat callback retries the report.
       } finally {
@@ -87,14 +92,19 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       }
     };
 
-    const reportDenied = async () => {
+    const reportDenied = async (reason?: string) => {
+      if (reason) setGpsError(reason);
       try {
-        await fetch("/api/gps/report", {
+        const response = await fetch("/api/gps/report", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ permissionState: "DENIED" }),
         });
-      } catch {}
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          setGpsError(`Server menolak laporan GPS (HTTP ${response.status})${payload?.error?.message ? `: ${payload.error.message}` : ""}`);
+        }
+      } catch { setGpsError("Tidak dapat terhubung ke server GPS."); }
     };
 
     const requestCurrentPosition = () => {
@@ -104,7 +114,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       }
       navigator.geolocation.getCurrentPosition(
         position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
-        () => { void reportDenied(); },
+        error => { void reportDenied(`GPS perangkat gagal (kode ${error.code}): ${error.message}`); },
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }
       );
     };
@@ -121,7 +131,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
     // Watch for movement; the heartbeat also refreshes a stationary device's location.
     watchId = navigator.geolocation.watchPosition(
       position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
-      () => { void reportDenied(); },
+      error => { void reportDenied(`GPS perangkat gagal (kode ${error.code}): ${error.message}`); },
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
     );
     requestCurrentPosition();
@@ -153,6 +163,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
     try {
       const res = await fetch(`/api/gps/${activity.personnelAccountId}`);
       const data = await res.json();
+      if (!res.ok) { setGpsError(`Gagal membaca status GPS (HTTP ${res.status})`); return; }
       if (data.gps) {
         setGpsStatus(data.gps.status);
         if (data.gps.latitude !== null && data.gps.longitude !== null) {
@@ -252,6 +263,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                     GPS: {gpsStatus}
                   </Badge>
                   <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
+                  {gpsError && <p role="status" className="text-sm text-destructive mt-1">{gpsError}</p>}
                 </div>
                 {gpsLocation && (
                   <div className="flex items-center gap-2 text-text-secondary">
