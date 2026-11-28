@@ -2,7 +2,7 @@
 
 import { eq, and } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
-import { registrationLink, type RegistrationLink } from "../db/schema";
+import { registrationLink } from "../db/schema";
 import { generateRegistrationToken, hashToken } from "../auth/crypto";
 import { createAuditLogInTransaction } from "../audit";
 import { type Account } from "../auth/authorization";
@@ -28,7 +28,12 @@ export async function enableRegistrationLink(actor: Account): Promise<{ token: s
     const tokenHash = hashToken(token);
     const now = new Date();
 
-    await tx.update(registrationLink).set({ tokenHash, isEnabled: true, updatedAt: now }).where(eq(registrationLink.id, 1));
+    // Upsert so the action works even on a fresh database with no config row yet.
+    await tx.insert(registrationLink).values({ id: 1, tokenHash, isEnabled: true, updatedAt: now })
+      .onConflictDoUpdate({
+        target: registrationLink.id,
+        set: { tokenHash, isEnabled: true, updatedAt: now },
+      });
     await createAuditLogInTransaction(tx, actor, "REGISTRATION_LINK_UPDATED", "registration_link", "1", { action: "ENABLED" });
 
     return { token };
@@ -38,7 +43,11 @@ export async function enableRegistrationLink(actor: Account): Promise<{ token: s
 export async function disableRegistrationLink(actor: Account): Promise<void> {
   return withTransaction(async (tx) => {
     const now = new Date();
-    await tx.update(registrationLink).set({ isEnabled: false, updatedAt: now }).where(eq(registrationLink.id, 1));
+    await tx.insert(registrationLink).values({ id: 1, tokenHash: null, isEnabled: false, updatedAt: now })
+      .onConflictDoUpdate({
+        target: registrationLink.id,
+        set: { isEnabled: false, updatedAt: now },
+      });
     await createAuditLogInTransaction(tx, actor, "REGISTRATION_LINK_UPDATED", "registration_link", "1", { action: "DISABLED" });
   });
 }
@@ -49,7 +58,11 @@ export async function regenerateRegistrationLink(actor: Account): Promise<{ toke
     const tokenHash = hashToken(token);
     const now = new Date();
 
-    await tx.update(registrationLink).set({ tokenHash, isEnabled: true, updatedAt: now }).where(eq(registrationLink.id, 1));
+    await tx.insert(registrationLink).values({ id: 1, tokenHash, isEnabled: true, updatedAt: now })
+      .onConflictDoUpdate({
+        target: registrationLink.id,
+        set: { tokenHash, isEnabled: true, updatedAt: now },
+      });
     await createAuditLogInTransaction(tx, actor, "REGISTRATION_LINK_UPDATED", "registration_link", "1", { action: "REGENERATED" });
 
     return { token };

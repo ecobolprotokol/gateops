@@ -1,13 +1,11 @@
 import { getRegistrationLinkAction } from "@/app/actions/registration";
 import { getPendingRegistrationsAction } from "@/app/actions/personnel";
-import { approveRegistrationAction, rejectRegistrationAction } from "@/app/actions/personnel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { RegistrationLinkControls, RegistrationApprovalActions } from "@/components/registration/registration-controls";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 interface RegistrationPageProps {
   searchParams: Promise<{ tab?: string; page?: string }>;
@@ -22,8 +20,10 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
     getPendingRegistrationsAction(),
   ]);
 
-  const link = (linkResult && "data" in linkResult ? linkResult.data : { isEnabled: false }) as { isEnabled: boolean };
-  const pending = ("data" in pendingResult ? pendingResult.data : []) as any[];
+  // Both server actions return their domain values directly (not a { data } envelope).
+  const linkError = linkResult && "error" in linkResult ? linkResult.error : null;
+  const link = linkResult && "isEnabled" in linkResult ? linkResult : { isEnabled: false };
+  const pending = Array.isArray(pendingResult) ? pendingResult : [];
 
   return (
     <div className="space-y-6">
@@ -35,10 +35,10 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
       </div>
 
       <div className="flex gap-2 border-b border-border">
-        <Button variant={tab === "link" ? "default" : "ghost" } asChild>
+        <Button variant={tab === "link" ? "default" : "ghost"} asChild>
           <a href="/pengelolaan/pendaftaran?tab=link">Link Pendaftaran</a>
         </Button>
-        <Button variant={tab === "approval" ? "default" : "ghost" } asChild>
+        <Button variant={tab === "approval" ? "default" : "ghost"} asChild>
           <a href="/pengelolaan/pendaftaran?tab=approval">Menunggu Persetujuan ({pending.length})</a>
         </Button>
       </div>
@@ -49,18 +49,19 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
             <CardTitle>Link Pendaftaran Personel</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+            {linkError ? (
+              <p className="text-sm text-danger" role="alert">Status link tidak dapat dibaca: {linkError}</p>
+            ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="font-medium">Status: <Badge variant={link.isEnabled ? "success" : "neutral"}>{link.isEnabled ? "AKTIF" : "NONAKTIF"}</Badge></p>
                 <p className="text-sm text-text-secondary">Satu link dapat dipakai banyak personel, tanpa batas waktu.</p>
               </div>
-              {link.isEnabled ? (
-                <Button variant="outline" onClick={async () => { /* disable */ }}>Nonaktifkan</Button>
-              ) : (
-                <Button onClick={async () => { /* enable */ }}>Nyalakan</Button>
-              )}
+              <RegistrationLinkControls isEnabled={link.isEnabled} />
             </div>
-          </CardContent></Card>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {tab === "approval" && (
@@ -86,7 +87,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pending.map(p => (
+                    {pending.map((p) => (
                       <TableRow key={p.id}>
                         <TableCell>{p.nrp}</TableCell>
                         <TableCell className="font-medium">{p.nama}</TableCell>
@@ -95,8 +96,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                         <TableCell>{p.username}</TableCell>
                         <TableCell className="text-label-sm text-text-secondary">{formatDateTime(p.createdAt)}</TableCell>
                         <TableCell className="text-right">
-                          <Button size="sm" onClick={async () => { /* approve */ }}>Setujui</Button>
-                          <Button size="sm" variant="outline" onClick={async () => { /* reject */ }}>Tolak</Button>
+                          <RegistrationApprovalActions personnelId={p.id} />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -104,7 +104,8 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
                 </Table>
               </div>
             )}
-          </CardContent></Card>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

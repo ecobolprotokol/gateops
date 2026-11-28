@@ -1,10 +1,9 @@
 import { getAccountListAction } from "@/app/actions/account";
 import { createAccountAction, updateAccountAction, changeAccountStatusAction, resetAccountPasswordAction } from "@/app/actions/account";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -45,47 +44,10 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         <CardContent className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
-              <Input
-                placeholder="Cari nama, username, NRP..."
-                value={search}
-                onChange={e => {
-                  const url = new URL(window.location.href);
-                  url.searchParams.set("search", e.target.value);
-                  url.searchParams.set("page", "1");
-                  window.location.href = url.toString();
-                }}
-              />
+              <QueryParamInput name="search" placeholder="Cari nama, username, NRP..." value={search} />
             </div>
-            <Select value={role} onValueChange={value => {
-              const url = new URL(window.location.href);
-              url.searchParams.set("role", value);
-              url.searchParams.set("page", "1");
-              window.location.href = url.toString();
-            }}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Role</SelectItem>
-                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                <SelectItem value="KOMANDAN">Komandan</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={status} onValueChange={value => {
-              const url = new URL(window.location.href);
-              url.searchParams.set("status", value);
-              url.searchParams.set("page", "1");
-              window.location.href = url.toString();
-            }}>
-              <SelectTrigger className="w-[150px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Status</SelectItem>
-                <SelectItem value="AKTIF">AKTIF</SelectItem>
-                <SelectItem value="NONAKTIF">NONAKTIF</SelectItem>
-              </SelectContent>
-            </Select>
+            <QueryParamSelect name="role" value={role} className="w-[180px]" options={[{ value: "ALL", label: "Semua Role" }, { value: "SUPER_ADMIN", label: "Super Admin" }, { value: "KOMANDAN", label: "Komandan" }]} />
+            <QueryParamSelect name="status" value={status} className="w-[150px]" options={[{ value: "ALL", label: "Semua Status" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }]} />
           </div>
 
           <div className="overflow-x-auto">

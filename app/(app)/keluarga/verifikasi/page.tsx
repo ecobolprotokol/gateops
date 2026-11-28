@@ -1,9 +1,9 @@
 import { getPersitLinkListAction } from "@/app/actions/persit";
 import { approvePersitLinkAction, rejectPersitLinkAction, deletePersitAccountAction } from "@/app/actions/persit";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -39,22 +39,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-4">
-            <Select value={status} onValueChange={value => {
-              const url = new URL(window.location.href);
-              url.searchParams.set("status", value);
-              url.searchParams.set("page", "1");
-              window.location.href = url.toString();
-            }}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="MENUNGGU">Menunggu</SelectItem>
-                <SelectItem value="DISETUJUI">Disetujui</SelectItem>
-                <SelectItem value="DITOLAK">Ditolak</SelectItem>
-                <SelectItem value="ALL">Semua</SelectItem>
-              </SelectContent>
-            </Select>
+            <QueryParamSelect name="status" value={status} className="w-[200px]" options={[{ value: "MENUNGGU", label: "Menunggu" }, { value: "DISETUJUI", label: "Disetujui" }, { value: "DITOLAK", label: "Ditolak" }, { value: "ALL", label: "Semua" }]} />
           </div>
 
           <div className="overflow-x-auto">
@@ -93,7 +78,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                       </TableCell>
                       <TableCell className="text-right">
                         {link.status === "MENUNGGU" && link.personnelAccountId && (
-                          <Button size="sm" onClick={async () => { /* approve */ }}>Setujui</Button>
+                          <form action={async () => { "use server"; await approvePersitLinkAction(link.persitAccountId); }}><Button size="sm" type="submit">Setujui</Button></form>
                         )}
                         {link.status === "MENUNGGU" && !link.personnelAccountId && (
                           <Button size="sm" variant="outline" disabled>
@@ -101,12 +86,10 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                           </Button>
                         )}
                         {link.status === "MENUNGGU" && (
-                          <Button size="sm" variant="outline" onClick={async () => { /* reject */ }}>Tolak</Button>
+                          <form action={async () => { "use server"; await rejectPersitLinkAction(link.persitAccountId); }}><Button size="sm" variant="outline" type="submit">Tolak</Button></form>
                         )}
                         {(link.status === "DISETUJUI" || link.status === "DITOLAK") && (
-                          <Button size="sm" variant="destructive" onClick={async () => { /* delete */ }}>
-                            {link.status === "DISETUJUI" ? "Cabut & Hapus" : "Hapus"}
-                          </Button>
+                          <form action={async () => { "use server"; await deletePersitAccountAction(link.persitAccountId); }}><Button size="sm" variant="destructive" type="submit">{link.status === "DISETUJUI" ? "Cabut & Hapus" : "Hapus"}</Button></form>
                         )}
                       </TableCell>
                     </TableRow>
