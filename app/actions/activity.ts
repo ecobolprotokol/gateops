@@ -21,7 +21,7 @@ export async function getActivityListAction(filters: {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
-  if (session.account.role === "PERSONEL") {
+  if (["PERSONEL", "PERSIT"].includes(session.account.role)) {
     requirePermission(session.account, "activity:read:own");
     filters.personnelId = session.account.id;
   } else {
@@ -75,7 +75,7 @@ export async function getRecentActivitiesAction(): Promise<(Activity & { personn
     requirePermission(session.account, "dashboard:read");
   }
 
-  return session.account.role === "PERSONEL"
+  return ["PERSONEL", "PERSIT"].includes(session.account.role)
     ? getRecentActivitiesForPersonnel(session.account.id)
     : getRecentActivities();
 }
@@ -83,7 +83,7 @@ export async function getRecentActivitiesAction(): Promise<(Activity & { personn
 export async function getCurrentActivityAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string } }) | null | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
-  if (session.account.role === "PERSONEL") {
+  if (["PERSONEL", "PERSIT"].includes(session.account.role)) {
     requirePermission(session.account, "activity:read:own");
   } else {
     requirePermission(session.account, "dashboard:read");
