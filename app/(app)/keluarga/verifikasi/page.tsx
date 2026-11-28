@@ -78,7 +78,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                       </TableCell>
                       <TableCell className="text-right">
                         {link.status === "MENUNGGU" && link.personnelAccountId && (
-                          <form action={approvePersitLinkAction.bind(null, link.persitAccountId)}><Button size="sm" type="submit">Setujui</Button></form>
+                          <form action={async () => { "use server"; await approvePersitLinkAction(link.persitAccountId); }}><Button size="sm" type="submit">Setujui</Button></form>
                         )}
                         {link.status === "MENUNGGU" && !link.personnelAccountId && (
                           <Button size="sm" variant="outline" disabled>
@@ -86,10 +86,10 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                           </Button>
                         )}
                         {link.status === "MENUNGGU" && (
-                          <form action={rejectPersitLinkAction.bind(null, link.persitAccountId)}><Button size="sm" variant="outline" type="submit">Tolak</Button></form>
+                          <form action={async () => { "use server"; await rejectPersitLinkAction(link.persitAccountId); }}><Button size="sm" variant="outline" type="submit">Tolak</Button></form>
                         )}
                         {(link.status === "DISETUJUI" || link.status === "DITOLAK") && (
-                          <form action={deletePersitAccountAction.bind(null, link.persitAccountId)}><Button size="sm" variant="destructive" type="submit">{link.status === "DISETUJUI" ? "Cabut & Hapus" : "Hapus"}</Button></form>
+                          <form action={async () => { "use server"; await deletePersitAccountAction(link.persitAccountId); }}><Button size="sm" variant="destructive" type="submit">{link.status === "DISETUJUI" ? "Cabut & Hapus" : "Hapus"}</Button></form>
                         )}
                       </TableCell>
                     </TableRow>
