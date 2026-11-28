@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { registerPersonnelAction } from "@/app/actions/registration";
 import { validateRegistrationTokenAction } from "@/app/actions/registration";
@@ -98,12 +99,14 @@ export default function DaftarPage({ params }: DaftarPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <div className="w-full max-w-md">
           <Card>
-            <CardContent className="pt-6 pb-8 px-6 text-center">
-              <Loader2 className="h-8 w-8 animate-spin mx-auto text-accent mb-4" />
-              <p className="text-text-secondary">Memvalidasi tautan pendaftaran...</p>
+            <CardContent className="space-y-4 pt-6 pb-8 px-6">
+              <Skeleton className="mx-auto h-6 w-40" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-32 mx-auto" />
             </CardContent>
           </Card>
         </div>

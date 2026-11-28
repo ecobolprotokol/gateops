@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 import nextDynamic from "next/dynamic";
@@ -65,11 +66,9 @@ export default function GPSPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-page-title font-semibold tracking-tight">GPS Tracking</h1>
-          <p className="text-text-secondary mt-1">Pantau lokasi personel yang sedang DI LUAR</p>
-        </div>
+      <div>
+        <h1 className="text-page-title font-semibold tracking-tight">GPS Tracking</h1>
+        <p className="mt-1 text-text-secondary">Pantau lokasi personel yang sedang DI LUAR</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -79,10 +78,12 @@ export default function GPSPage() {
           </CardHeader>
           <CardContent className="p-0" style={{ height: "calc(100% - 60px)" }}>
             {loading ? (
-              <div className="flex items-center justify-center h-full text-text-secondary">Memuat...</div>
+              <div className="p-5">
+                <Skeleton className="h-full w-full" />
+              </div>
             ) : markers.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-text-secondary">
-                Tidak ada personel DI LUAR dengan lokasi GPS.
+              <div className="flex h-full items-center justify-center text-text-secondary">
+                Belum ada personel DI LUAR dengan lokasi GPS.
               </div>
             ) : (
               <MapContainer
@@ -100,14 +101,11 @@ export default function GPSPage() {
                     <Popup>
                       <div className="min-w-[200px] space-y-1">
                         <p className="font-medium">{marker.name}</p>
-                        <p className="text-label-sm text-text-secondary">{marker.nrp} &bull; {marker.pangkat} {marker.jabatan}</p>
+                        <p className="text-label-sm text-text-secondary">{marker.nrp} &middot; {marker.pangkat} {marker.jabatan}</p>
                         <p className="text-label-sm text-text-secondary">{marker.exitGate}</p>
-                        <p className="text-label-sm text-text-secondary">{marker.tujuan} &bull; {marker.keperluan}</p>
+                        <p className="text-label-sm text-text-secondary">{marker.tujuan} &middot; {marker.keperluan}</p>
                         <p className="text-label-sm text-text-secondary">Keluar: {formatDateTime(marker.exitAt)}</p>
-                        <Badge variant={
-                          marker.status === "AKTIF" ? "accent" :
-                          marker.status === "OFFLINE" ? "warning" : "neutral"
-                        } className="mt-1">
+                        <Badge variant={marker.status === "AKTIF" ? "accent" : marker.status === "OFFLINE" ? "warning" : "neutral"} className="mt-1">
                           GPS: {marker.status}
                         </Badge>
                         <p className="text-label-sm text-text-secondary">Update: {formatDateTime(marker.gpsUpdatedAt)}</p>
@@ -117,7 +115,8 @@ export default function GPSPage() {
                 ))}
               </MapContainer>
             )}
-          </CardContent></Card>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>
@@ -125,35 +124,38 @@ export default function GPSPage() {
           </CardHeader>
           <CardContent>
             {loading ? (
-              <div className="flex items-center justify-center h-64 text-text-secondary">Memuat...</div>
-            ) : gpsData.length === 0 ? (
-              <p className="text-text-secondary text-center py-8">Belum ada personel DI LUAR.</p>
-            ) : (
               <div className="space-y-3">
-                {gpsData.map(gps => (
-                  <div key={gps.personnelId} className="p-3 rounded-[10px] bg-background/50">
-                    <p className="font-medium">{gps.nama}</p>
-                    <p className="text-label-sm text-text-secondary">{gps.nrp} &bull; {gps.pangkat} {gps.jabatan}</p>
-                    <p className="text-label-sm text-text-secondary">{gps.exitGate} &bull; {gps.tujuan} &bull; {gps.keperluan}</p>
-                    <div className="flex items-center justify-between mt-2">
-                      <Badge variant={
-                        gps.status === "AKTIF" ? "accent" :
-                        gps.status === "OFFLINE" ? "warning" : "neutral"
-                      }>
-                        {gps.status}
-                      </Badge>
-                      <span className="text-label-sm text-text-secondary">
-                        {gps.latitude && gps.longitude
-                          ? `${gps.latitude.toFixed(6)}, ${gps.longitude.toFixed(6)}`
-                          : "Belum ada lokasi"}
-                      </span>
-                    </div>
-                    <p className="text-label-sm text-text-secondary mt-1">Update: {formatDateTime(gps.gpsUpdatedAt)}</p>
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-full" />
                   </div>
                 ))}
               </div>
+            ) : gpsData.length === 0 ? (
+              <p className="py-8 text-center text-text-secondary">Belum ada personel DI LUAR.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {gpsData.map(gps => (
+                  <li key={gps.personnelId} className="py-3 first:pt-0 last:pb-0">
+                    <p className="font-medium">{gps.nama}</p>
+                    <p className="text-label-sm text-text-secondary">{gps.nrp} &middot; {gps.pangkat} {gps.jabatan}</p>
+                    <p className="text-label-sm text-text-secondary">{gps.exitGate} &middot; {gps.tujuan} &middot; {gps.keperluan}</p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <Badge variant={gps.status === "AKTIF" ? "accent" : gps.status === "OFFLINE" ? "warning" : "neutral"}>
+                        {gps.status}
+                      </Badge>
+                      <span className="text-label-sm text-text-secondary">
+                        {gps.latitude && gps.longitude ? `${gps.latitude.toFixed(6)}, ${gps.longitude.toFixed(6)}` : "Belum ada lokasi"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-label-sm text-text-secondary">Update: {formatDateTime(gps.gpsUpdatedAt)}</p>
+                  </li>
+                ))}
+              </ul>
             )}
-          </CardContent></Card>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
@@ -162,9 +164,13 @@ export default function GPSPage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex items-center justify-center h-64 text-text-secondary">Memuat...</div>
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map(i => (
+                <Skeleton key={i} className="h-9 w-full" />
+              ))}
+            </div>
           ) : gpsData.length === 0 ? (
-            <p className="text-text-secondary text-center py-8">Tidak ada data GPS.</p>
+            <p className="py-8 text-center text-text-secondary">Belum ada data GPS.</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -181,13 +187,10 @@ export default function GPSPage() {
                     <TableRow key={gps.personnelId}>
                       <TableCell>
                         <p className="font-medium">{gps.nama}</p>
-                        <p className="text-label-sm text-text-secondary">{gps.nrp} &bull; {gps.pangkat} {gps.jabatan}</p>
+                        <p className="text-label-sm text-text-secondary">{gps.nrp} &middot; {gps.pangkat} {gps.jabatan}</p>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={
-                          gps.status === "AKTIF" ? "accent" :
-                          gps.status === "OFFLINE" ? "warning" : "neutral"
-                        }>
+                        <Badge variant={gps.status === "AKTIF" ? "accent" : gps.status === "OFFLINE" ? "warning" : "neutral"}>
                           {gps.status}
                         </Badge>
                       </TableCell>
@@ -210,7 +213,8 @@ export default function GPSPage() {
               </Table>
             </div>
           )}
-        </CardContent></Card>
+        </CardContent>
+      </Card>
     </div>
   );
 }

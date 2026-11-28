@@ -160,7 +160,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
                 {logs.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8 text-text-secondary">
-                      Tidak ada data audit.
+                      Belum ada data audit.
                     </TableCell>
                   </TableRow>
                 ) : (

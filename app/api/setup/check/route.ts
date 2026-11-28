@@ -1,6 +1,6 @@
 import { getDb } from "@/server/db/client";
 import { accounts } from "@/server/db/schema";
-import { eq, count } from "drizzle-orm";
+import { eq, count, and } from "drizzle-orm";
 import { hashPassword } from "@/server/auth/crypto";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { createSession } from "@/server/auth/session";
@@ -64,5 +64,3 @@ export async function POST(request: Request) {
     return Response.json({ error: { code: ERROR_CODES.INTERNAL_ERROR, message: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) } }, { status: 500 });
   }
 }
-
-import { and } from "drizzle-orm";

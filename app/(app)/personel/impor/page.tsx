@@ -198,7 +198,7 @@ export default function ImportPersonnelPage() {
               Pratinjau
             </Button>
             <Button onClick={handleImport} disabled={!preview || preview.valid === 0 || importing}>
-              {importing ? "Mengimpor..." : "Impor"}
+              {importing ? "Mengimpor..." : "Impor personel"}
             </Button>
           </div>
 

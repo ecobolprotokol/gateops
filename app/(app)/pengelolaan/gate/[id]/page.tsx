@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -134,7 +136,21 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
   };
 
   if (!gate) {
-    return <div className="flex items-center justify-center h-64">Memuat...</div>;
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div>
+          <h1 className="text-page-title font-semibold tracking-tight">Detail Gate</h1>
+          <p className="mt-1 text-text-secondary">Kelola data gate dan QR Code</p>
+        </div>
+        <Card>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-40" />
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -237,21 +253,20 @@ export default function GateDetailPage({ params }: GateDetailPageProps) {
           <p className="text-label-sm text-text-secondary text-center">Regenerasi terakhir: {new Date(gate.qrRegeneratedAt).toLocaleString("id-ID")}</p>
         </CardContent></Card>
 
-      {showRegenerateConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle>Konfirmasi Regenerasi QR</CardTitle>
-              <CardDescription>QR lama akan langsung tidak berlaku. Cetak ulang QR baru sebelum melanjutkan.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setShowRegenerateConfirm(false)}>Batal</Button>
-              <Button variant="destructive" onClick={handleRegenerateQr} disabled={loading}>
-                {loading ? "Memproses..." : "Regenerasi"}
-              </Button>
-            </CardContent></Card>
-        </div>
-      )}
+      <Dialog open={showRegenerateConfirm} onOpenChange={setShowRegenerateConfirm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Konfirmasi Regenerasi QR</DialogTitle>
+            <DialogDescription>QR lama akan langsung tidak berlaku. Cetak ulang QR baru sebelum melanjutkan.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRegenerateConfirm(false)}>Batal</Button>
+            <Button variant="destructive" onClick={handleRegenerateQr} disabled={loading}>
+              {loading ? "Memproses..." : "Regenerasi"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

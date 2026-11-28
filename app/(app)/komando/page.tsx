@@ -4,8 +4,7 @@ import { getPendingRegistrationsAction } from "@/app/actions/personnel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
-import { formatDateTime, formatDuration } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format";
 
 export default async function KomandoDashboard() {
   const [statsResult, recentActivitiesResult, activeActivitiesResult, gpsResult, pendingResult] = await Promise.all([
@@ -22,52 +21,27 @@ export default async function KomandoDashboard() {
   const gpsData = ("data" in gpsResult ? gpsResult.data : []) as any[];
   const pendingCount = Array.isArray(pendingResult) ? pendingResult.length : 0;
 
+  const stats_cards = [
+    { label: "Total Personel", value: stats.total },
+    { label: "DI DALAM", value: stats.diDalam },
+    { label: "DI LUAR", value: stats.diLuar },
+    { label: "Menunggu Persetujuan", value: pendingCount },
+  ];
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-page-title font-semibold tracking-tight">Dashboard Komando</h1>
-          <p className="text-text-secondary mt-1">Ringkasan kehadiran dan aktivitas personel</p>
-        </div>
+      <div>
+        <h1 className="text-page-title font-semibold tracking-tight">Dashboard Komando</h1>
+        <p className="mt-1 text-text-secondary">Ringkasan kehadiran dan aktivitas personel</p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-text-secondary">Total Personel</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-text-primary">{stats.total}</div>
-            <p className="text-xs text-text-secondary">AKTIF & DISETUJUI</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-text-secondary">DI DALAM</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-success">{stats.diDalam}</div>
-            <p className="text-xs text-text-secondary">Sedang di dalam area</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-text-secondary">DI LUAR</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-warning">{stats.diLuar}</div>
-            <p className="text-xs text-text-secondary">Sedang di luar area</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-text-secondary">Menunggu Persetujuan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-warning">{pendingCount}</div>
-            <p className="text-xs text-text-secondary">Pendaftaran personel</p>
-          </CardContent>
-        </Card>
+        {stats_cards.map(card => (
+          <Card key={card.label}>
+            <CardTitle className="text-label-sm font-medium text-text-secondary">{card.label}</CardTitle>
+            <p className="mt-2 text-3xl font-semibold tracking-tight text-text-primary">{card.value}</p>
+          </Card>
+        ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -77,23 +51,27 @@ export default async function KomandoDashboard() {
           </CardHeader>
           <CardContent>
             {activeActivities.length === 0 ? (
-              <p className="text-text-secondary text-center py-8">Belum ada personel DI LUAR.</p>
+              <p className="py-8 text-center text-text-secondary">Belum ada personel DI LUAR.</p>
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y divide-border">
                 {activeActivities.slice(0, 10).map(activity => (
-                  <div key={activity.id} className="flex items-center justify-between p-3 rounded-[10px] bg-background/50">
-                    <div>
+                  <li key={activity.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
                       <p className="font-medium text-text-primary">{activity.personnel.nama}</p>
-                      <p className="text-label-sm text-text-secondary">{activity.personnel.nrp} • {activity.personnel.pangkat} {activity.personnel.jabatan}</p>
-                      <p className="text-label-sm text-text-secondary">{activity.exitGate.name} • {activity.tujuan} • {activity.keperluan}</p>
+                      <p className="text-label-sm text-text-secondary">
+                        {activity.personnel.nrp} &middot; {activity.personnel.pangkat} {activity.personnel.jabatan}
+                      </p>
+                      <p className="text-label-sm text-text-secondary">
+                        {activity.exitGate.name} &middot; {activity.tujuan} &middot; {activity.keperluan}
+                      </p>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <p className="text-label-sm text-text-secondary">{formatDateTime(activity.exitAt)}</p>
-                      <Badge variant="warning">AKTIF</Badge>
+                      <Badge variant="warning" className="mt-1">AKTIF</Badge>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </CardContent>
         </Card>
@@ -104,33 +82,38 @@ export default async function KomandoDashboard() {
           </CardHeader>
           <CardContent>
             {recentActivities.length === 0 ? (
-              <p className="text-text-secondary text-center py-8">Belum ada aktivitas.</p>
+              <p className="py-8 text-center text-text-secondary">Belum ada aktivitas.</p>
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y divide-border">
                 {recentActivities.slice(0, 10).map(activity => (
-                  <div key={activity.id} className="flex items-center justify-between p-3 rounded-[10px] bg-background/50">
-                    <div>
+                  <li key={activity.id} className="flex items-start justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
                       <p className="font-medium text-text-primary">{activity.personnel.nama}</p>
-                      <p className="text-label-sm text-text-secondary">{activity.personnel.nrp} • {activity.type === "KELUAR" ? "Keluar" : "Kembali"} via {activity.exitGate.name}</p>
+                      <p className="text-label-sm text-text-secondary">
+                        {activity.personnel.nrp} &middot; {activity.type === "KELUAR" ? "Keluar" : "Kembali"} via {activity.exitGate.name}
+                      </p>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <p className="text-label-sm text-text-secondary">{formatDateTime(activity.createdAt)}</p>
-                      <Badge variant={activity.type === "KELUAR" ? "warning" : "neutral"}>{activity.type === "KELUAR" ? "KELUAR" : "KEMBALI"}</Badge>
+                      <Badge variant={activity.type === "KELUAR" ? "warning" : "neutral"} className="mt-1">
+                        {activity.type === "KELUAR" ? "KELUAR" : "KEMBALI"}
+                      </Badge>
                     </div>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </CardContent></Card>
+          </CardContent>
+        </Card>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>GPS Tracking - Personel DI LUAR</CardTitle>
+          <CardTitle>GPS Tracking - Personel Di Luar</CardTitle>
         </CardHeader>
         <CardContent>
           {gpsData.length === 0 ? (
-            <p className="text-text-secondary text-center py-8">Tidak ada data GPS.</p>
+            <p className="py-8 text-center text-text-secondary">Belum ada data GPS.</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -147,13 +130,10 @@ export default async function KomandoDashboard() {
                     <TableRow key={gps.personnelId}>
                       <TableCell>
                         <p className="font-medium">{gps.nama}</p>
-                        <p className="text-label-sm text-text-secondary">{gps.nrp} • {gps.pangkat} {gps.jabatan}</p>
+                        <p className="text-label-sm text-text-secondary">{gps.nrp} &middot; {gps.pangkat} {gps.jabatan}</p>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={
-                          gps.status === "AKTIF" ? "accent" :
-                          gps.status === "OFFLINE" ? "warning" : "neutral"
-                        }>
+                        <Badge variant={gps.status === "AKTIF" ? "accent" : gps.status === "OFFLINE" ? "warning" : "neutral"}>
                           {gps.status}
                         </Badge>
                       </TableCell>
@@ -176,7 +156,8 @@ export default async function KomandoDashboard() {
               </Table>
             </div>
           )}
-        </CardContent></Card>
+        </CardContent>
+      </Card>
     </div>
   );
 }

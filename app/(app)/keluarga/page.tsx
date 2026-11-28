@@ -1,4 +1,5 @@
 import { getPersitDashboardAction } from "@/app/actions/persit";
+import { getSession } from "@/server/auth/session";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +11,7 @@ export default async function KeluargaPage() {
   if (!session) return null;
 
   const result = await getPersitDashboardAction();
-  const dashboard = (result && "data" in result && result.data ? result.data : null) as { link: any; personnel?: any; presence: string } | null;
+  const dashboard = (result && "data" in result ? result.data : result) as { link: any; personnel?: any; presence: string } | null;
 
   if (!dashboard) {
     return (
@@ -94,5 +95,3 @@ export default async function KeluargaPage() {
     </div>
   );
 }
-
-import { getSession } from "@/server/auth/session";

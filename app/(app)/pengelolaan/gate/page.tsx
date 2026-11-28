@@ -85,7 +85,7 @@ export default async function GatePage({ searchParams }: GatePageProps) {
                 {data.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8 text-text-secondary">
-                      Tidak ada gate.
+                      Belum ada gate.
                     </TableCell>
                   </TableRow>
                 ) : (

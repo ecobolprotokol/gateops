@@ -196,7 +196,7 @@ export default function CreatePersonnelPage() {
 
             <div className="flex gap-2 pt-4">
               <Button type="submit" disabled={loading}>
-                {loading ? "Menyimpan..." : "Simpan"}
+                {loading ? "Menyimpan..." : "Buat personel"}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.back()}>
                 Batal

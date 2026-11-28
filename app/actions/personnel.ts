@@ -90,7 +90,11 @@ export async function getPersonnelListAction(filters: {
 export async function getPendingRegistrationsAction() {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
-  requirePermission(session.account, "personnel:approve");
+  if (session.account.role === "KOMANDAN") {
+    requirePermission(session.account, "personnel:read");
+  } else {
+    requirePermission(session.account, "personnel:approve");
+  }
 
   return getPendingRegistrations();
 }

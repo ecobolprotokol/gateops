@@ -2,6 +2,7 @@ import { getSession } from "@/server/auth/session";
 import { redirect } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { MobileTopbar } from "@/components/layout/mobile-topbar";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -15,14 +16,24 @@ export default async function AppLayout({ children }: AppLayoutProps) {
   }
 
   const { account } = session;
+  const isAdmin = ["SUPER_ADMIN", "KOMANDAN"].includes(account.role);
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {["SUPER_ADMIN", "KOMANDAN"].includes(account.role) && (
-        <Sidebar role={account.role} user={{ nama: account.nama, role: account.role }} onLogout={() => {}} />
+    <div className="min-h-screen bg-background">
+      {isAdmin && (
+        <>
+          <Sidebar role={account.role} user={{ nama: account.nama, role: account.role }} />
+          <MobileTopbar role={account.role as "SUPER_ADMIN" | "KOMANDAN"} user={{ nama: account.nama, role: account.role }} />
+        </>
       )}
-      <main className={["SUPER_ADMIN", "KOMANDAN"].includes(account.role) ? "lg:ml-64" : ""} style={{ flex: 1 }}>
-        <div className="p-4 lg:p-6 max-w-[1200px] mx-auto w-full">
+      <main
+        className={
+          isAdmin
+            ? "md:ml-[72px] lg:ml-[260px]"
+            : undefined
+        }
+      >
+        <div className="mx-auto w-full max-w-[1200px] p-4 pb-24 lg:p-6 lg:pb-6">
           {children}
         </div>
         {["PERSONEL", "PERSIT"].includes(account.role) && (

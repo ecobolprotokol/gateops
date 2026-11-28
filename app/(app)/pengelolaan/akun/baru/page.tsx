@@ -223,7 +223,7 @@ export default function CreateAccountPage() {
 
             <div className="flex gap-2 pt-4">
               <Button type="submit" disabled={loading}>
-                {loading ? "Menyimpan..." : "Simpan"}
+                {loading ? "Menyimpan..." : "Buat akun"}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.back()}>
                 Batal

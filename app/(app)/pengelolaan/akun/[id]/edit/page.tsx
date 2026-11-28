@@ -199,7 +199,7 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
 
             <div className="flex gap-2 pt-4">
               <Button type="submit" disabled={loading}>
-                {loading ? "Menyimpan..." : "Simpan"}
+                {loading ? "Menyimpan..." : "Simpan perubahan"}
               </Button>
               <Button type="button" variant="outline" onClick={() => router.back()}>
                 Batal

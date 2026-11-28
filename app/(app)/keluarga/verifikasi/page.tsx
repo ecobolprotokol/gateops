@@ -73,7 +73,7 @@ export default async function PersitVerificationPage({ searchParams }: PersitVer
                 {data.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-8 text-text-secondary">
-                      Tidak ada pengajuan.
+                      Belum ada pengajuan.
                     </TableCell>
                   </TableRow>
                 ) : (

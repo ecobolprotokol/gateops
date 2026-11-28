@@ -70,7 +70,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
           </CardHeader>
           <CardContent>
             {pending.length === 0 ? (
-              <p className="text-text-secondary text-center py-8">Tidak ada pendaftaran menunggu persetujuan.</p>
+              <p className="text-text-secondary text-center py-8">Belum ada pendaftaran menunggu persetujuan.</p>
             ) : (
               <div className="overflow-x-auto">
                 <Table>

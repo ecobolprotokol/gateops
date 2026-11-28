@@ -90,7 +90,7 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
                 {data.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-text-secondary">
-                      Tidak ada personel.
+                      Belum ada personel.
                     </TableCell>
                   </TableRow>
                 ) : (

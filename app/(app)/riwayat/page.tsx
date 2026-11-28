@@ -188,7 +188,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
                 {activities.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-text-secondary">
-                      Tidak ada aktivitas.
+                      Belum ada aktivitas.
                     </TableCell>
                   </TableRow>
                 ) : (

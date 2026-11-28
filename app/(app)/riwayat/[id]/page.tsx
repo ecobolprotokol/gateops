@@ -93,6 +93,7 @@ export default function ActivityDetailPage({ params }: ActivityDetailPageProps) 
         <Card>
           <CardContent className="pt-0 p-6 text-center">
             <AlertCircle className="h-12 w-12 mx-auto text-danger mb-4" />
+            <h2 className="text-lg font-semibold text-text-primary mb-2">Terjadi kesalahan</h2>
             <p className="text-text-secondary">{error}</p>
             <Button variant="outline" className="mt-4" onClick={fetchActivity}>
               Coba Lagi

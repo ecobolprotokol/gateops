@@ -106,7 +106,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                 {data.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={8} className="text-center py-8 text-text-secondary">
-                      Tidak ada akun.
+                      Belum ada akun.
                     </TableCell>
                   </TableRow>
                 ) : (
