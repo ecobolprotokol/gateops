@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, Clock, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
+import { getActivityListAction } from "@/app/actions/activity";
 
 interface RiwayatPageProps {
   searchParams: Promise<{ page?: string }>;
@@ -25,16 +26,21 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
   const fetchActivities = React.useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ page: page.toString(), pageSize: pageSize.toString() });
-      const res = await fetch(`/api/activities?${params.toString()}`);
-      const data = await res.json();
-      if (data.data) {
-        setActivities(data.data);
-        setTotal(data.total);
-        setTotalPages(Math.ceil(data.total / pageSize));
-      }
-    } catch {}
-    setLoading(false);
+      const result = await getActivityListAction({ page, pageSize });
+      if (result && "error" in result) throw new Error(result.error);
+      setActivities(result.data.map(act => ({
+        ...act,
+        type: act.status === "AKTIF" ? "KELUAR" : "KEMBALI",
+        gateName: act.exitGate?.name ?? "Gate",
+        occurredAt: act.exitAt,
+      })));
+      setTotal(result.total);
+      setTotalPages(Math.max(1, Math.ceil(result.total / pageSize)));
+    } catch {
+      setActivities([]);
+    } finally {
+      setLoading(false);
+    }
   }, [page]);
 
   React.useEffect(() => {
