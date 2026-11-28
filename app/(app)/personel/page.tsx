@@ -5,7 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
-import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 
 interface PersonnelPageProps {
@@ -16,7 +15,7 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
   const params = await searchParams;
   const search = params.search || "";
   const status = (params.status as "AKTIF" | "NONAKTIF" | "MENUNGGU" | "ALL") || "ALL";
-  const page = parseInt(params.page || "1", 10);
+  const page = Math.max(1, parseInt(params.page || "1", 10) || 1);
 
   const result = await getPersonnelListAction({ search, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];
@@ -24,97 +23,114 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
   const totalPages = Math.ceil(total / 25);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
+    <div className="mx-auto w-full max-w-[1600px] space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-page-title font-semibold tracking-tight">Data Personel</h1>
-          <p className="text-text-secondary mt-1">Kelola data personel</p>
+          <p className="mt-1 text-sm text-text-secondary">Kelola data, status akun, dan kehadiran personel.</p>
         </div>
-        <Button asChild>
+        <Button asChild className="w-full shrink-0 sm:w-auto">
           <Link href="/personel/baru">Tambah Personel</Link>
         </Button>
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle>Daftar Personel</CardTitle>
+        <CardHeader className="gap-1 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Daftar Personel</CardTitle>
+            <span className="text-xs text-text-secondary">{total.toLocaleString("id-ID")} data</span>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
-            <div className="min-w-0">
-              <QueryParamInput name="search" placeholder="Cari nama, NRP, username..." value={search} />
-            </div>
-            <QueryParamSelect name="status" value={status} className="max-w-full sm:w-full sm:shrink-0" options={[{ value: "ALL", label: "Semua" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }, { value: "MENUNGGU", label: "Menunggu Persetujuan" }]} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+            <QueryParamInput name="search" placeholder="Cari nama, NRP, atau username..." value={search} />
+            <QueryParamSelect name="status" value={status} options={[
+              { value: "ALL", label: "Semua status" },
+              { value: "AKTIF", label: "Aktif" },
+              { value: "NONAKTIF", label: "Nonaktif" },
+              { value: "MENUNGGU", label: "Menunggu persetujuan" },
+            ]} />
           </div>
 
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nama</TableHead>
-                  <TableHead>NRP</TableHead>
-                  <TableHead>Pangkat</TableHead>
-                  <TableHead>Jabatan</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Kehadiran</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.length === 0 ? (
+          <div className="hidden md:block">
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-text-secondary">
-                      Belum ada personel.
-                    </TableCell>
+                    <TableHead>Nama</TableHead>
+                    <TableHead>NRP</TableHead>
+                    <TableHead>Pangkat</TableHead>
+                    <TableHead>Jabatan</TableHead>
+                    <TableHead>Username</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Kehadiran</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
-                ) : (
-                  data.map(personnel => (
+                </TableHeader>
+                <TableBody>
+                  {data.length === 0 ? (
+                    <TableRow><TableCell colSpan={8} className="py-10 text-center text-text-secondary">Tidak ada data personel yang cocok.</TableCell></TableRow>
+                  ) : data.map(personnel => (
                     <TableRow key={personnel.id}>
-                      <TableCell>
-                        <p className="font-medium">{personnel.nama}</p>
-                      </TableCell>
-                      <TableCell>{personnel.nrp}</TableCell>
-                      <TableCell>{personnel.pangkat}</TableCell>
-                      <TableCell>{personnel.jabatan}</TableCell>
+                      <TableCell><span className="font-medium">{personnel.nama}</span></TableCell>
+                      <TableCell className="whitespace-nowrap">{personnel.nrp || "—"}</TableCell>
+                      <TableCell>{personnel.pangkat || "—"}</TableCell>
+                      <TableCell>{personnel.jabatan || "—"}</TableCell>
                       <TableCell>{personnel.username}</TableCell>
                       <TableCell>
-                        <Badge variant={personnel.status === "AKTIF" ? "success" : "neutral"}>
-                          {personnel.status}
-                        </Badge>
-                        {personnel.approvalStatus === "MENUNGGU" && (
-                          <Badge variant="warning" className="ml-2">MENUNGGU</Badge>
-                        )}
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={personnel.status === "AKTIF" ? "success" : "neutral"}>{personnel.status}</Badge>
+                          {personnel.approvalStatus === "MENUNGGU" && <Badge variant="warning">MENUNGGU</Badge>}
+                        </div>
                       </TableCell>
+                      <TableCell><Badge variant={personnel.presence === "DI LUAR" ? "warning" : "success"}>{personnel.presence}</Badge></TableCell>
                       <TableCell>
-                        <Badge variant={personnel.presence === "DI LUAR" ? "warning" : "success"}>
-                          {personnel.presence}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/personel/${personnel.id}/edit`}>Ubah</Link>
-                        </Button>
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/personel/${personnel.id}`}>Detail</Link>
-                        </Button>
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="sm" asChild><Link href={`/personel/${personnel.id}/edit`}>Ubah</Link></Button>
+                          <Button variant="ghost" size="sm" asChild><Link href={`/personel/${personnel.id}`}>Detail</Link></Button>
+                        </div>
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
 
-          {totalPages > 1 && (
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              baseUrl="/personel"
-              searchParams={{ search, status }}
-            />
-          )}
-        </CardContent></Card>
+          <div className="grid grid-cols-1 gap-3 md:hidden">
+            {data.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-sm text-text-secondary">Tidak ada data personel yang cocok.</div>
+            ) : data.map(personnel => (
+              <div key={personnel.id} className="min-w-0 rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-words font-semibold text-text-primary">{personnel.nama}</p>
+                    <p className="mt-1 text-xs text-text-secondary">{personnel.nrp || "NRP belum tersedia"} · {personnel.username}</p>
+                  </div>
+                  <Badge variant={personnel.presence === "DI LUAR" ? "warning" : "success"}>{personnel.presence}</Badge>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                  <div><p className="text-xs text-text-secondary">Pangkat</p><p className="mt-0.5 break-words">{personnel.pangkat || "—"}</p></div>
+                  <div><p className="text-xs text-text-secondary">Jabatan</p><p className="mt-0.5 break-words">{personnel.jabatan || "—"}</p></div>
+                  <div className="col-span-2">
+                    <p className="mb-1 text-xs text-text-secondary">Status akun</p>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant={personnel.status === "AKTIF" ? "success" : "neutral"}>{personnel.status}</Badge>
+                      {personnel.approvalStatus === "MENUNGGU" && <Badge variant="warning">MENUNGGU</Badge>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 flex gap-2 border-t border-border pt-3">
+                  <Button variant="outline" size="sm" className="flex-1" asChild><Link href={`/personel/${personnel.id}`}>Detail</Link></Button>
+                  <Button size="sm" className="flex-1" asChild><Link href={`/personel/${personnel.id}/edit`}>Ubah</Link></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} baseUrl="/personel" searchParams={{ search, status }} />}
+        </CardContent>
+      </Card>
     </div>
   );
 }
