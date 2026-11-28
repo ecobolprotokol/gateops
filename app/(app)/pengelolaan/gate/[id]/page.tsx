@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +14,8 @@ interface GateDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function GateDetailPage({ params }: GateDetailPageProps) {
-  const { id } = await params;
+export default function GateDetailPage({ params }: GateDetailPageProps) {
+  const { id } = useParams();
   const router = useRouter();
   const [gate, setGate] = React.useState<any>(null);
   const [formData, setFormData] = React.useState({

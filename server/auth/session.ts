@@ -1,10 +1,45 @@
 import "server-only";
 
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
-import { sessions, accounts, type Session, type Account } from "../db/schema";
+import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
 import { hashToken, generateSessionToken, verifyPassword, hashPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS, generateTempPassword } from "./crypto";
+
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
+  const db = getDb();
+  const now = new Date();
+  const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
+
+  const result = await db.select().from(rateLimits).where(eq(rateLimits.key, ip)).limit(1);
+  const entry = result[0];
+
+  if (!entry) {
+    await db.insert(rateLimits).values({
+      key: ip,
+      count: 1,
+      windowStart: now,
+      expiresAt: new Date(now.getTime() + RATE_LIMIT_WINDOW_MS),
+    });
+    return { allowed: true };
+  }
+
+  if (entry.expiresAt < now) {
+    await db.update(rateLimits).set({ count: 1, windowStart: now, expiresAt: new Date(now.getTime() + RATE_LIMIT_WINDOW_MS) }).where(eq(rateLimits.key, ip));
+    return { allowed: true };
+  }
+
+  if (entry.count >= RATE_LIMIT_MAX_ATTEMPTS) {
+    const retryAfter = Math.ceil((entry.expiresAt.getTime() - now.getTime()) / 1000);
+    return { allowed: false, retryAfter };
+  }
+
+  await db.update(rateLimits).set({ count: entry.count + 1 }).where(eq(rateLimits.key, ip));
+  return { allowed: true };
+}
 
 export async function createSession(accountId: string): Promise<string> {
   const token = generateSessionToken();
@@ -90,12 +125,19 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete("gateops_session");
 }
 
-export async function verifyLogin(username: string, password: string): Promise<{ account: Account; error?: string } | null> {
+export async function verifyLogin(username: string, password: string, ip?: string): Promise<{ account: Account; error?: string } | null> {
   const normalizedUsername = username.toLowerCase().trim();
   const db = getDb();
 
   const result = await db.select().from(accounts).where(eq(accounts.username, normalizedUsername)).limit(1);
   const account = result[0];
+
+  if (account && account.role === "SUPER_ADMIN" && ip) {
+    const rateLimit = await checkRateLimit(ip);
+    if (!rateLimit.allowed) {
+      return { account, error: `Terlalu banyak percobaan dari IP ini. Coba lagi dalam ${rateLimit.retryAfter} detik.` };
+    }
+  }
 
   const dummyHash = "$argon2id$v=19$m=65536,t=3,p=4$dummy$somesalt";
   let passwordValid = false;

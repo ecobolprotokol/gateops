@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +14,8 @@ interface DaftarPageProps {
   params: Promise<{ token: string }>;
 }
 
-export default async function DaftarPage({ params }: DaftarPageProps) {
-  const { token } = await params;
+export default function DaftarPage({ params }: DaftarPageProps) {
+  const { token } = useParams<{ token: string }>();
   const [isValid, setIsValid] = React.useState<boolean | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [formLoading, setFormLoading] = React.useState(false);

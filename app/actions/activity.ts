@@ -2,8 +2,9 @@
 
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { getActivityList, getActivityById, getActiveActivities, getDashboardStats, getRecentActivitiesForPersonnel } from "@/server/domain/activity";
+import { getActivityList, getActivityById, getActiveActivities, getDashboardStats, getRecentActivitiesForPersonnel, getActiveActivityByPersonnel } from "@/server/domain/activity";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
+import type { Activity } from "@/server/db/schema";
 
 export async function getActivityListAction(filters: {
   dateFrom?: string;
@@ -16,7 +17,7 @@ export async function getActivityListAction(filters: {
   personnelId?: string;
   page?: number;
   pageSize?: number;
-} = {}) {
+} = {}): Promise<{ data: (Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string }; returnGate?: { id: string; name: string } })[]; total: number } | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
@@ -36,7 +37,7 @@ export async function getActivityListAction(filters: {
   return getActivityList(parsedFilters);
 }
 
-export async function getActivityByIdAction(id: string) {
+export async function getActivityByIdAction(id: string): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string }; returnGate?: { id: string; name: string } }) | null | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
@@ -49,7 +50,7 @@ export async function getActivityByIdAction(id: string) {
   }
 }
 
-export async function getActiveActivitiesAction() {
+export async function getActiveActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string } })[] | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "activity:read");
@@ -57,7 +58,7 @@ export async function getActiveActivitiesAction() {
   return getActiveActivities();
 }
 
-export async function getDashboardStatsAction() {
+export async function getDashboardStatsAction(): Promise<{ total: number; diDalam: number; diLuar: number; pendingApproval: number } | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "dashboard:read");
@@ -65,10 +66,18 @@ export async function getDashboardStatsAction() {
   return getDashboardStats();
 }
 
-export async function getRecentActivitiesAction() {
+export async function getRecentActivitiesAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null }; exitGate: { id: string; name: string }; type: "KELUAR" | "KEMBALI" })[] | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "dashboard:read");
 
   return getRecentActivitiesForPersonnel(session.account.id);
+}
+
+export async function getCurrentActivityAction(): Promise<(Activity & { personnel: { id: string; nama: string; nrp: string | null; pangkat: string | null; jabatan: string | null }; exitGate: { id: string; name: string } }) | null | { error: string }> {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "dashboard:read");
+
+  return getActiveActivityByPersonnel(session.account.id);
 }

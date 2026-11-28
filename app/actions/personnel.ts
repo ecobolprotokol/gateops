@@ -29,6 +29,19 @@ export async function createPersonnelAction(formData: FormData) {
   return { success: true };
 }
 
+export async function createPersonnelActionDirect(data: PersonnelInput): Promise<{ error: string } | { success: true }> {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "personnel:create");
+
+  const result = await createPersonnel(session.account, data);
+  if (result && typeof result === 'object' && 'error' in result) return { error: result.error as string };
+
+  revalidatePath("/personel");
+  revalidatePath("/komando");
+  return { success: true };
+}
+
 export async function updatePersonnelAction(personnelId: string, formData: FormData) {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };

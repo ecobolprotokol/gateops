@@ -1,11 +1,10 @@
 "use client";
+
 import * as React from "react";
-import { getGpsListAction } from "@/app/actions/gps";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import nextDynamic from "next/dynamic";
 
 const MapContainer = nextDynamic(() => import("react-leaflet").then(mod => mod.MapContainer), { ssr: false });
@@ -13,15 +12,42 @@ const TileLayer = nextDynamic(() => import("react-leaflet").then(mod => mod.Tile
 const Marker = nextDynamic(() => import("react-leaflet").then(mod => mod.Marker), { ssr: false });
 const Popup = nextDynamic(() => import("react-leaflet").then(mod => mod.Popup), { ssr: false });
 
-export const dynamic = "force-dynamic";
-
-interface GPSPageProps {
-  searchParams: Promise<{}>;
+interface GPSData {
+  personnelId: string;
+  nama: string;
+  nrp: string;
+  pangkat: string;
+  jabatan: string;
+  status: "AKTIF" | "OFFLINE" | "TIDAK AKTIF";
+  latitude: number | null;
+  longitude: number | null;
+  permissionState: "GRANTED" | "DENIED";
+  gpsUpdatedAt: string;
+  exitGate: string;
+  tujuan: string;
+  keperluan: string;
+  exitAt: string;
 }
 
-export default async function GPSPage({ searchParams }: GPSPageProps) {
-  const gpsResult = await getGpsListAction();
-  const gpsData = ("data" in gpsResult && Array.isArray(gpsResult.data)) ? gpsResult.data : [];
+export default function GPSPage() {
+  const [gpsData, setGpsData] = React.useState<GPSData[]>([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const res = await fetch("/api/gps");
+        const data = await res.json();
+        if (data.data) {
+          setGpsData(data.data);
+        }
+      } catch {}
+      setLoading(false);
+    };
+    fetchData();
+    const interval = setInterval(fetchData, 15000);
+    return () => clearInterval(interval);
+  }, []);
 
   const markers = gpsData.filter(g => g.latitude && g.longitude).map(g => ({
     position: [g.latitude!, g.longitude!] as [number, number],
@@ -52,7 +78,9 @@ export default async function GPSPage({ searchParams }: GPSPageProps) {
             <CardTitle>Peta Lokasi Personel DI LUAR</CardTitle>
           </CardHeader>
           <CardContent className="p-0" style={{ height: "calc(100% - 60px)" }}>
-            {markers.length === 0 ? (
+            {loading ? (
+              <div className="flex items-center justify-center h-full text-text-secondary">Memuat...</div>
+            ) : markers.length === 0 ? (
               <div className="flex items-center justify-center h-full text-text-secondary">
                 Tidak ada personel DI LUAR dengan lokasi GPS.
               </div>
@@ -96,7 +124,9 @@ export default async function GPSPage({ searchParams }: GPSPageProps) {
             <CardTitle>Daftar Personel DI LUAR</CardTitle>
           </CardHeader>
           <CardContent>
-            {gpsData.length === 0 ? (
+            {loading ? (
+              <div className="flex items-center justify-center h-64 text-text-secondary">Memuat...</div>
+            ) : gpsData.length === 0 ? (
               <p className="text-text-secondary text-center py-8">Belum ada personel DI LUAR.</p>
             ) : (
               <div className="space-y-3">
@@ -131,7 +161,9 @@ export default async function GPSPage({ searchParams }: GPSPageProps) {
           <CardTitle>Detail GPS</CardTitle>
         </CardHeader>
         <CardContent>
-          {gpsData.length === 0 ? (
+          {loading ? (
+            <div className="flex items-center justify-center h-64 text-text-secondary">Memuat...</div>
+          ) : gpsData.length === 0 ? (
             <p className="text-text-secondary text-center py-8">Tidak ada data GPS.</p>
           ) : (
             <div className="overflow-x-auto">

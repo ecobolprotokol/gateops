@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { QrCode, MapPin, Clock, History } from "lucide-react";
+import { getCurrentActivityAction } from "@/app/actions/activity";
+import { getRecentActivitiesAction } from "@/app/actions/activity";
 
 interface BerandaPageProps {
   searchParams: Promise<{}>;
 }
 
-export default function BerandaPage({ searchParams }: BerandaPageProps) {
+export default function BerandaPage({ searchParams: _searchParams }: BerandaPageProps) {
   const router = useRouter();
   const [presence, setPresence] = React.useState<"DI DALAM" | "DI LUAR">("DI DALAM");
   const [activity, setActivity] = React.useState<any>(null);
@@ -22,21 +24,19 @@ export default function BerandaPage({ searchParams }: BerandaPageProps) {
   const [duration, setDuration] = React.useState(0);
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
 
-  React.useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 15000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = React.useCallback(async () => {
     try {
       const [activityRes, recentRes] = await Promise.all([
-        fetch("/api/activity/current").then(r => r.json()),
-        fetch("/api/activity/recent").then(r => r.json()),
+        getCurrentActivityAction(),
+        getRecentActivitiesAction(),
       ]);
 
-      if (activityRes.activity) {
-        const act = activityRes.activity;
+      // Check for error object
+      const hasActivityError = activityRes && typeof activityRes === 'object' && 'error' in activityRes;
+      const hasRecentError = recentRes && typeof recentRes === 'object' && 'error' in recentRes;
+
+      if (!hasActivityError && activityRes && activityRes !== null) {
+        const act = activityRes;
         setPresence("DI LUAR");
         setActivity(act);
         setDuration(Math.floor((Date.now() - new Date(act.exitAt).getTime()) / 1000));
@@ -46,13 +46,13 @@ export default function BerandaPage({ searchParams }: BerandaPageProps) {
         setDuration(0);
       }
 
-      if (recentRes.activities) {
-        setRecentActivities(recentRes.activities);
+      if (!hasRecentError && recentRes && Array.isArray(recentRes)) {
+        setRecentActivities(recentRes);
       }
     } catch {}
-  };
+  }, []);
 
-  const fetchGpsStatus = async () => {
+  const fetchGpsStatus = React.useCallback(async () => {
     if (presence !== "DI LUAR" || !activity) return;
     try {
       const res = await fetch(`/api/gps/${activity.personnelAccountId}`);
@@ -64,7 +64,13 @@ export default function BerandaPage({ searchParams }: BerandaPageProps) {
         }
       }
     } catch {}
-  };
+  }, [presence, activity]);
+
+  React.useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 15000);
+    return () => clearInterval(interval);
+  }, [fetchData]);
 
   React.useEffect(() => {
     if (presence === "DI LUAR") {
@@ -72,7 +78,7 @@ export default function BerandaPage({ searchParams }: BerandaPageProps) {
       const interval = setInterval(fetchGpsStatus, 15000);
       return () => clearInterval(interval);
     }
-  }, [presence, activity]);
+  }, [presence, activity, fetchGpsStatus]);
 
   React.useEffect(() => {
     if (presence === "DI LUAR" && activity) {

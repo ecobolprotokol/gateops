@@ -98,6 +98,21 @@ export const sessions = pgTable(
   })
 );
 
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
+    count: integer("count").notNull().default(1),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => ({
+    keyIdx: uniqueIndex("rate_limits_key_idx").on(table.key),
+    expiresAtIdx: index("rate_limits_expires_at_idx").on(table.expiresAt),
+  })
+);
+
 export const registrationLink = pgTable("registration_link", {
   id: smallint("id").primaryKey().default(1),
   tokenHash: text("token_hash"),
@@ -211,6 +226,8 @@ export type Account = typeof accounts.$inferSelect;
 export type NewAccount = typeof accounts.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
 export type NewSession = typeof sessions.$inferInsert;
+export type RateLimit = typeof rateLimits.$inferSelect;
+export type NewRateLimit = typeof rateLimits.$inferInsert;
 export type RegistrationLink = typeof registrationLink.$inferSelect;
 export type Gate = typeof gates.$inferSelect;
 export type NewGate = typeof gates.$inferInsert;

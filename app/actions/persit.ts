@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { type PersitRegistrationInput } from "@/server/domain/persit";
 
-export async function registerPersitAction(formData: FormData) {
+export async function registerPersitAction(formData: FormData): Promise<{ error: string } | { success: true }> {
   const data = {
     nrp: formData.get("nrp") as string,
     nama: formData.get("nama") as string,
@@ -16,7 +16,7 @@ export async function registerPersitAction(formData: FormData) {
   };
 
   const result = await registerPersit(data as PersitRegistrationInput);
-  if ("error" in result) return { error: result.error };
+  if (result && typeof result === 'object' && 'error' in result) return { error: result.error as string };
 
   return { success: true };
 }

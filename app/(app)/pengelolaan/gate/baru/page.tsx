@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { createGateActionDirect } from "@/app/actions/gate";
 
 export default function CreateGatePage() {
   const router = useRouter();
@@ -60,20 +61,18 @@ export default function CreateGatePage() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/gates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+      const res = await createGateActionDirect({
+        name: formData.name,
+        location: formData.location,
+        status: formData.status,
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal menambah gate");
+      if (res && typeof res === 'object' && 'error' in res) {
+        setError(res.error);
         return;
       }
 
-      setQrToken(data.qrToken);
+      setQrToken(res.qrToken || null);
     } catch {
       setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
     } finally {

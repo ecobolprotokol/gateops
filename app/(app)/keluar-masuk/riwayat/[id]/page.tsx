@@ -1,30 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, Clock, MapPin, CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle } from "lucide-react";
 
 interface ActivityDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function ActivityDetailPage({ params }: ActivityDetailPageProps) {
+export default function ActivityDetailPage({ params: _params }: ActivityDetailPageProps) {
   const router = useRouter();
-  const { id } = await params;
+  const { id } = useParams<{ id: string }>();
   const [activity, setActivity] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
 
-  React.useEffect(() => {
-    fetchActivity();
-  }, [id]);
-
-  const fetchActivity = async () => {
+  const fetchActivity = React.useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`/api/activities/${id}`);
@@ -41,7 +37,11 @@ export default async function ActivityDetailPage({ params }: ActivityDetailPageP
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  React.useEffect(() => {
+    fetchActivity();
+  }, [fetchActivity]);
 
   const handleBack = () => {
     router.push("/keluar-masuk/riwayat");

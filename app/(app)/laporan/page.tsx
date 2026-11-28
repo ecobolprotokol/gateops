@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Download, Loader2 } from "lucide-react";
 import { Document, Page, Text, View, StyleSheet, Font, pdf } from "@react-pdf/renderer";
 import { formatDateTime, formatDuration } from "@/lib/format";
+import { getGateListAction } from "@/app/actions/gate";
 
 Font.register({
   family: "Inter",
@@ -121,9 +122,13 @@ export default function ReportPage() {
   const [gates, setGates] = React.useState<Array<{id: string, name: string}>>([]);
 
   React.useEffect(() => {
-    fetch("/api/gates?status=ALL&pageSize=1000")
-      .then(res => res.json())
-      .then(data => setGates(data.data || []))
+    getGateListAction({ status: "ALL", pageSize: 1000 })
+      .then(data => {
+        const hasError = data && typeof data === 'object' && 'error' in data;
+        if (!hasError && data && data.data) {
+          setGates(data.data);
+        }
+      })
       .catch(() => {});
   }, []);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,8 +12,8 @@ interface EditPersonnelPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function EditPersonnelPage({ params }: EditPersonnelPageProps) {
-  const { id } = await params;
+export default function EditPersonnelPage({ params }: EditPersonnelPageProps) {
+  const { id } = useParams();
   const router = useRouter();
   const [formData, setFormData] = React.useState({
     nama: "",

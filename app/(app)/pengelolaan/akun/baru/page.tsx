@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { createAccountActionDirect } from "@/app/actions/account";
 
 export default function CreateAccountPage() {
   const router = useRouter();
@@ -78,16 +79,18 @@ export default function CreateAccountPage() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/accounts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+      const res = await createAccountActionDirect({
+        nama: formData.nama,
+        username: formData.username,
+        password: formData.password,
+        role: formData.role,
+        nrp: formData.nrp || undefined,
+        pangkat: formData.pangkat || undefined,
+        jabatan: formData.jabatan || undefined,
       });
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal menambah akun");
+      if (res.error) {
+        setError(res.error);
         return;
       }
 

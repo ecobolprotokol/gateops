@@ -126,7 +126,7 @@ Postgres (Neon via Marketplace Vercel)
 | ORM dan migrasi | Drizzle ORM dan Drizzle Kit |
 | Database | Postgres (minimal versi 15) |
 | Validasi | Zod, dipakai bersama di form dan server |
-| Password | Argon2id melalui library standar. Format hash disimpan di kolom password_hash |
+| Password | Argon2id melalui library `argon2` (v0.41.1). Format hash disimpan di kolom password_hash |
 | Sesi | Token acak 32 byte, hash SHA-256 disimpan di database |
 | Peta | Leaflet dan react-leaflet dengan tile OpenStreetMap |
 | Scan QR | getUserMedia untuk kamera, jsQR untuk membaca frame |
@@ -147,7 +147,7 @@ gateops/
 │   ├── (publik)/            # login, daftar, registrasi-persit
 │   ├── (app)/               # halaman setelah login, dibagi per role
 │   ├── setup/               # pembuatan Super Admin pertama
-│   └── api/                 # gps/report, transactions/scan, personnel/import, health
+│   └── api/                 # health, transactions/scan, gps/report, gps, activities/report, personnel/import, cron/sessions, setup
 ├── components/
 ├── server/                  # aturan bisnis, hanya dipakai di server
 │   ├── auth/                # hashing, sesi, lockout, otorisasi
@@ -273,7 +273,21 @@ Status akun yang dapat login: `status = AKTIF` dan `approval_status = DISETUJUI`
 | expires_at | timestamptz | created_at + 12 jam |
 | revoked_at | timestamptz | Nullable |
 
-### 6.3 `registration_link`
+### 6.3 `rate_limits`
+
+Tabel untuk rate limiting berbasis IP (khusus login Super Admin).
+
+| Kolom | Tipe | Aturan |
+|---|---|---|
+| id | uuid | Primary key |
+| key | text | Unik, format `ip:<alamat IP>` |
+| count | integer | Jumlah percobaan dalam window |
+| window_start | timestamptz | Waktu mulai window (15 menit) |
+| expires_at | timestamptz | Waktu kedaluwarsa entry |
+
+Window rate limit: 15 menit, maksimal 5 percobaan per IP untuk Super Admin.
+
+### 6.5 `registration_link`
 
 Tabel berisi tepat satu baris.
 
@@ -284,7 +298,7 @@ Tabel berisi tepat satu baris.
 | is_enabled | boolean | Wajib, default false |
 | updated_at | timestamptz | Wajib |
 
-### 6.4 `gates`
+### 6.6 `gates`
 
 | Kolom | Tipe | Aturan |
 |---|---|---|
@@ -297,7 +311,7 @@ Tabel berisi tepat satu baris.
 | created_at | timestamptz | Wajib |
 | updated_at | timestamptz | Wajib |
 
-### 6.5 `activities`
+### 6.7 `activities`
 
 | Kolom | Tipe | Aturan |
 |---|---|---|
@@ -319,7 +333,7 @@ Constraint:
 - SELESAI: ketiganya terisi, dan `return_at >= exit_at`.
 - Unique partial index pada `personnel_account_id` WHERE `status = 'AKTIF'`.
 
-### 6.6 `gps_locations`
+### 6.8 `gps_locations`
 
 | Kolom | Tipe | Aturan |
 |---|---|---|
@@ -331,7 +345,7 @@ Constraint:
 
 Satu baris per personel. Baris dibuat saat keluar berhasil dan dihapus saat kembali berhasil. Latitude berada di rentang -90 sampai 90, longitude di rentang -180 sampai 180.
 
-### 6.7 `persit_links`
+### 6.9 `persit_links`
 
 | Kolom | Tipe | Aturan |
 |---|---|---|
@@ -345,7 +359,7 @@ Satu baris per personel. Baris dibuat saat keluar berhasil dan dihapus saat kemb
 
 Constraint: status DISETUJUI wajib memiliki `personnel_account_id`. Status lain wajib memiliki `personnel_account_id` null.
 
-### 6.8 `audit_logs`
+### 6.10 `audit_logs`
 
 | Kolom | Tipe | Aturan |
 |---|---|---|
@@ -361,7 +375,7 @@ Constraint: status DISETUJUI wajib memiliki `personnel_account_id`. Status lain 
 
 Trigger BEFORE UPDATE dan BEFORE DELETE pada tabel ini melempar exception. Tabel bersifat append-only.
 
-### 6.9 Invariant
+### 6.11 Invariant
 
 1. Personel DI LUAR jika dan hanya jika ada tepat satu aktivitas AKTIF untuk personel tersebut. Status tidak disimpan sebagai kolom terpisah.
 2. Setiap aktivitas AKTIF berkaitan dengan satu personel dan satu gate keluar.
@@ -1370,6 +1384,9 @@ Mutasi dari UI menggunakan Server Actions. Route Handlers dipakai untuk endpoint
 | POST | `/api/personnel/import` | Super Admin | Impor CSV dan kembalikan ringkasan |
 | GET | `/api/activities/report` | Super Admin, Komandan | Data laporan PDF |
 | GET | `/api/gps` | Super Admin, Komandan | Daftar DI LUAR dengan status GPS |
+| GET | `/api/setup/check` | Publik | Cek apakah Super Admin sudah ada |
+| POST | `/api/setup` | Publik | Buat Super Admin pertama |
+| GET | `/api/cron/sessions` | Cron (secret) | Pembersihan sesi kedaluwarsa |
 
 Server Actions untuk login, logout, ganti password, personel, akun, gate, pendaftaran, dan persit.
 
@@ -1569,7 +1586,7 @@ Pengujian beban WAJIB dijalankan sebelum rilis pertama dengan kapasitas di atas.
 2. Baris GPS dihapus saat kembali berhasil.
 3. Tidak ada penghapusan data lain, kecuali penghapusan personel oleh Super Admin.
 
-Pembersihan sesi dijalankan oleh Vercel Cron Job harian ke route `/api/cron/sessions`, yang hanya menerima request dengan secret `CRON_SECRET`. Variabel ini termasuk environment opsional yang diatur otomatis oleh Vercel.
+Pembersihan sesi dijalankan oleh scheduled job (cron) harian ke route `/api/cron/sessions`, yang hanya menerima request dengan secret `CRON_SECRET`. Di Vercel, ini dijalankan melalui Vercel Cron Job; di platform lain, gunakan scheduler eksternal (misalnya cron job tradisional, GitHub Actions, atau AWS EventBridge) yang memanggil endpoint tersebut dengan header `Authorization: Bearer <CRON_SECRET>`.
 
 ### 25.5 Observabilitas
 

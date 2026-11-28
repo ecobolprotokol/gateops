@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { createPersonnelActionDirect } from "@/app/actions/personnel";
 
 export default function CreatePersonnelPage() {
   const router = useRouter();
@@ -76,16 +77,10 @@ export default function CreatePersonnelPage() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/personnel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      const res = await createPersonnelActionDirect(formData);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal menambah personel");
+      if (res && typeof res === 'object' && 'error' in res) {
+        setError(res.error);
         return;
       }
 

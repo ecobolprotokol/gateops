@@ -28,6 +28,17 @@ export async function createAccountAction(formData: FormData) {
   return { success: true };
 }
 
+export async function createAccountActionDirect(data: AccountInput) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "account:create");
+
+  await createAccount(session.account, data);
+
+  revalidatePath("/pengelolaan/akun");
+  return { success: true };
+}
+
 export async function updateAccountAction(accountId: string, formData: FormData) {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };

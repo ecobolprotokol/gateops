@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { registerPersitAction } from "@/app/actions/persit";
 
 export default function RegisterPersitPage() {
   const router = useRouter();
@@ -67,16 +68,16 @@ export default function RegisterPersitPage() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/persit/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      const fd = new FormData();
+      fd.append("nrp", formData.nrp);
+      fd.append("nama", formData.nama);
+      fd.append("username", formData.username);
+      fd.append("password", formData.password);
+      
+      const res = await registerPersitAction(fd);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Registrasi gagal");
+      if (res && typeof res === 'object' && 'error' in res) {
+        setError(res.error);
         return;
       }
 

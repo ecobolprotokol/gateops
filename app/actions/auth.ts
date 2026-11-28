@@ -8,16 +8,23 @@ import { hashPassword, verifyPassword, generateTempPassword } from "@/server/aut
 import { createAuditLog } from "@/server/audit";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
+import { headers } from "next/headers";
 
 export async function loginAction(formData: FormData) {
   const username = formData.get("username") as string;
   const password = formData.get("password") as string;
+  
+  // Get client IP from headers
+  const headersList = await headers();
+  const forwarded = headersList.get("x-forwarded-for");
+  const realIp = headersList.get("x-real-ip");
+  const ip = forwarded ? forwarded.split(",")[0].trim() : realIp || undefined;
 
   if (!username || !password) {
     return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
   }
 
-  const result = await verifyLogin(username, password);
+  const result = await verifyLogin(username, password, ip);
 
   if (!result || result.error || !result.account) {
     return { error: result?.error || getErrorMessage(ERROR_CODES.INVALID_QR) };

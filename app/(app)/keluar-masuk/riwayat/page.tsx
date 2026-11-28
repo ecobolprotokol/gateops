@@ -3,9 +3,9 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ArrowLeft, Clock, MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -13,7 +13,7 @@ interface RiwayatPageProps {
   searchParams: Promise<{ page?: string }>;
 }
 
-export default function RiwayatPage({ searchParams }: RiwayatPageProps) {
+export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPageProps) {
   const router = useRouter();
   const [activities, setActivities] = React.useState<any[]>([]);
   const [loading, setLoading] = React.useState(false);
@@ -22,11 +22,7 @@ export default function RiwayatPage({ searchParams }: RiwayatPageProps) {
   const [total, setTotal] = React.useState(0);
   const pageSize = 25;
 
-  React.useEffect(() => {
-    fetchActivities();
-  }, [page]);
-
-  const fetchActivities = async () => {
+  const fetchActivities = React.useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: page.toString(), pageSize: pageSize.toString() });
@@ -39,7 +35,11 @@ export default function RiwayatPage({ searchParams }: RiwayatPageProps) {
       }
     } catch {}
     setLoading(false);
-  };
+  }, [page]);
+
+  React.useEffect(() => {
+    fetchActivities();
+  }, [fetchActivities]);
 
   const handleBack = () => {
     router.push("/beranda");

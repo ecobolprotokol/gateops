@@ -25,6 +25,18 @@ export async function createGateAction(formData: FormData) {
   return { success: true, qrToken: result.qrToken };
 }
 
+export async function createGateActionDirect(data: GateInput): Promise<{ error: string } | { success: true; qrToken: string }> {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "gate:create");
+
+  const result = await createGate(session.account, data);
+  if (result && typeof result === 'object' && 'error' in result) return { error: result.error as string };
+
+  revalidatePath("/pengelolaan/gate");
+  return { success: true, qrToken: result.qrToken };
+}
+
 export async function updateGateAction(gateId: string, formData: FormData) {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
@@ -59,7 +71,7 @@ export async function getGateListAction(filters: {
   status?: "AKTIF" | "NONAKTIF" | "ALL";
   page?: number;
   pageSize?: number;
-} = {}) {
+} = {}): Promise<{ data: { id: string; name: string; location: string; status: "AKTIF" | "NONAKTIF"; qrRegeneratedAt: Date; createdAt: Date; updatedAt: Date }[]; total: number } | { error: string }> {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "gate:read");

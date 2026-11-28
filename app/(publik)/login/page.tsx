@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useActionState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -9,16 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-
-const initialState = { error: "", loading: false };
-
-function loginAction(prevState: typeof initialState, formData: FormData) {
-  return prevState;
-}
+import { loginAction } from "@/app/actions/auth";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [state, formAction] = useActionState(loginAction, initialState);
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState("");
@@ -29,17 +22,15 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
+    const formData = new FormData();
+    formData.append("username", username);
+    formData.append("password", password);
+
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
+      const data = await loginAction(formData);
 
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Terjadi kesalahan");
+      if (data.error) {
+        setError(data.error);
         return;
       }
 

@@ -11,12 +11,13 @@ import { Label } from "@/components/ui/label";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { QrCode, MapPin, Clock, AlertCircle, CheckCircle, XCircle, Loader2, ArrowLeft, Camera } from "lucide-react";
+import { getCurrentActivityAction } from "@/app/actions/activity";
 
 interface ScanPageProps {
   searchParams: Promise<{}>;
 }
 
-export default function ScanPage({ searchParams }: ScanPageProps) {
+export default function ScanPage({ searchParams: _searchParams }: ScanPageProps) {
   const router = useRouter();
   const [presence, setPresence] = React.useState<"DI DALAM" | "DI LUAR">("DI DALAM");
   const [activity, setActivity] = React.useState<any>(null);
@@ -30,18 +31,13 @@ export default function ScanPage({ searchParams }: ScanPageProps) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const scanIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
 
-  React.useEffect(() => {
-    fetchPresence();
-    const interval = setInterval(fetchPresence, 15000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const fetchPresence = async () => {
+  const fetchPresence = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/activity/current");
-      const data = await res.json();
-      if (data.activity) {
-        const act = data.activity;
+      const res = await getCurrentActivityAction();
+      const hasError = res && typeof res === 'object' && 'error' in res;
+      
+      if (!hasError && res && res !== null) {
+        const act = res;
         setPresence("DI LUAR");
         setActivity(act);
       } else {
@@ -49,7 +45,13 @@ export default function ScanPage({ searchParams }: ScanPageProps) {
         setActivity(null);
       }
     } catch {}
-  };
+  }, []);
+
+  React.useEffect(() => {
+    fetchPresence();
+    const interval = setInterval(fetchPresence, 15000);
+    return () => clearInterval(interval);
+  }, [fetchPresence]);
 
   const validateForm = () => {
     const errors: Record<string, string> = {};

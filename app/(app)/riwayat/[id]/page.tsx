@@ -13,16 +13,12 @@ interface ActivityDetailPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function ActivityDetailPage({ params }: ActivityDetailPageProps) {
+export default function ActivityDetailPage({ params }: ActivityDetailPageProps) {
   const router = useRouter();
-  const { id } = await params;
+  const { id } = useParams();
   const [activity, setActivity] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
-
-  React.useEffect(() => {
-    fetchActivity();
-  }, [id]);
 
   const fetchActivity = async () => {
     setLoading(true);
@@ -42,6 +38,10 @@ export default async function ActivityDetailPage({ params }: ActivityDetailPageP
       setLoading(false);
     }
   };
+
+  React.useEffect(() => {
+    fetchActivity();
+  }, [id]);
 
   const handleBack = () => {
     router.push("/riwayat");
