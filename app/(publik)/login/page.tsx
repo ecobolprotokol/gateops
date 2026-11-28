@@ -141,7 +141,7 @@ export default function LoginPage() {
           </CardContent>
         </Card>
         <p className="mt-8 text-center text-[11px] tracking-wide text-slate-500 lg:col-span-2 lg:mt-10">
-          GATEOPS · SISTEM MONITORING DAN PENGELOLAAN AKSES
+          GATEOPS · Batalyon Zeni Tempur 9/Lang-Lang Bhuana (LLB)
         </p>
       </div>
     </main>
