@@ -1,0 +1,44 @@
+"use client";
+
+import * as React from "react";
+import { PanelLeftOpen } from "lucide-react";
+import { Sidebar } from "@/components/layout/sidebar";
+import { MobileTopbar } from "@/components/layout/mobile-topbar";
+import { PageGuide } from "@/components/help/page-guide";
+import { Button } from "@/components/ui/button";
+
+interface AdminShellProps {
+  children: React.ReactNode;
+  role: "SUPER_ADMIN" | "KOMANDAN";
+  user: { nama: string; role: string };
+}
+
+export function AdminShell({ children, role, user }: AdminShellProps) {
+  const [menuOpen, setMenuOpen] = React.useState(true);
+
+  return (
+    <div className="min-h-screen bg-background">
+      {menuOpen ? (
+        <Sidebar role={role} user={user} onToggle={() => setMenuOpen(false)} />
+      ) : (
+        <Button
+          variant="outline"
+          size="icon"
+          className="fixed left-4 top-4 z-50 hidden shadow-md md:flex"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Buka menu samping"
+          title="Buka menu"
+        >
+          <PanelLeftOpen className="h-5 w-5" />
+        </Button>
+      )}
+      <MobileTopbar role={role} user={user} />
+      <main className={`transition-[margin] duration-200 ${menuOpen ? "md:ml-[260px]" : "md:ml-0"}`}>
+        <PageGuide />
+        <div className="mx-auto w-full max-w-[1200px] p-4 pb-24 lg:p-6 lg:pb-6">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

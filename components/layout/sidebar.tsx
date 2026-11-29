@@ -23,11 +23,13 @@ import {
   Activity,
   ShieldCheck,
   SlidersHorizontal,
+  PanelLeftClose,
 } from "lucide-react";
 
 interface SidebarProps {
   role: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
   user: { nama: string; role: string };
+  onToggle: () => void;
 }
 
 export const menuItems: Record<string, SidebarMenuItem[]> = {
@@ -108,7 +110,7 @@ export const iconMap: Record<string, React.ReactNode> = {
   SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
 };
 
-export function Sidebar({ role, user }: SidebarProps) {
+export function Sidebar({ role, user, onToggle }: SidebarProps) {
   const pathname = usePathname();
   const items = menuItems[role] || [];
 
@@ -117,23 +119,15 @@ export function Sidebar({ role, user }: SidebarProps) {
   };
 
   return (
-    <aside className="fixed left-0 top-0 z-40 hidden h-full flex-col border-r border-border bg-surface/80 backdrop-blur-[20px] transition-all duration-200 md:flex md:w-[72px] lg:w-[260px]">
+    <aside className="fixed left-0 top-0 z-40 hidden h-full w-[260px] flex-col border-r border-border bg-surface/80 backdrop-blur-[20px] transition-transform duration-200 md:flex">
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
-        <Link href="/" className="text-page-title font-semibold tracking-tight md:hidden lg:block">
-          Yonzipur 9/LLB
-        </Link>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="md:flex lg:hidden"
-          onClick={handleLogout}
-          aria-label="Keluar"
-        >
-          <LogOut className="h-5 w-5" aria-hidden="true" />
+        <Link href="/" className="text-page-title font-semibold tracking-tight">Yonzipur 9/LLB</Link>
+        <Button variant="ghost" size="icon" onClick={onToggle} aria-label="Tutup menu samping" title="Tutup menu">
+          <PanelLeftClose className="h-5 w-5" />
         </Button>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-4 md:px-2 lg:px-4" aria-label="Menu navigasi">
-        <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="rail" />
+      <nav className="flex-1 space-y-1 overflow-y-auto p-4" aria-label="Menu navigasi">
+        <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="full" />
       </nav>
       <div className="hidden border-t border-border p-4 lg:block">
         <div className="flex items-center gap-3 px-2 py-2">
