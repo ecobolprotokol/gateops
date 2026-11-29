@@ -185,6 +185,54 @@ const guides: Record<string, Guide> = {
     ],
     warning: "Periksa periode dan filter sebelum membagikan PDF karena laporan dapat memuat data identitas dan aktivitas Personel."
   },
+
+  "/login": {
+    title: "Panduan Login GateOps",
+    intro: "Halaman login digunakan oleh seluruh pengguna untuk masuk dengan username dan password yang telah terdaftar.",
+    sections: [
+      { title: "Masuk ke akun", items: ["Masukkan username akun GateOps; kolom username otomatis menggunakan huruf kecil.", "Masukkan password, lalu tekan Masuk ke GateOps satu kali.", "Super Admin dan Komandan diarahkan ke Dashboard Komando; Personel ke Beranda; Keluarga ke Dashboard Keluarga.", "Jika akun diwajibkan mengganti password, sistem mengarahkan ke halaman Ganti Password sebelum masuk ke halaman utama."] },
+      { title: "Jika gagal login", items: ["Periksa ejaan username dan pastikan password benar; perhatikan Caps Lock pada perangkat.", "Baca pesan kesalahan yang tampil. Akun nonaktif atau terkunci perlu ditangani admin melalui prosedur resmi.", "Jika lupa password, hubungi Super Admin; halaman login tidak menyediakan pemulihan password mandiri.", "Untuk registrasi Keluarga, gunakan tautan Registrasi Keluarga. Pendaftaran Personel dilakukan melalui link khusus dari admin."] },
+    ],
+    warning: "Jangan membagikan password atau menggunakan akun milik orang lain. Pastikan alamat situs GateOps benar sebelum memasukkan kredensial."
+  },
+  "/ganti-password": {
+    title: "Panduan Ganti Password",
+    intro: "Halaman ini digunakan untuk mengganti password akun, termasuk saat sistem mewajibkan penggantian setelah login.",
+    sections: [
+      { title: "Penggantian biasa", items: ["Jika halaman menampilkan kolom Password Lama, isi password yang saat ini digunakan.", "Isi Password Baru dan ulangi pada Konfirmasi Password Baru; keduanya harus sama.", "Password baru harus berbeda dari password lama untuk alur penggantian biasa.", "Tekan Simpan Password dan tunggu pesan hasil. Jika berhasil, Anda diarahkan kembali ke Pengaturan."] },
+      { title: "Penggantian wajib", items: ["Jika halaman dibuka setelah login dengan kewajiban ganti password, kolom Password Lama tidak ditampilkan.", "Isi password baru dan konfirmasinya, lalu simpan. Setelah berhasil, Anda diarahkan ke Beranda.", "Jika gagal, baca pesan kesalahan dan periksa kembali konfirmasi password."] },
+      { title: "Keamanan akun", items: ["Gunakan password yang tidak mudah ditebak dan tidak digunakan bersama akun lain.", "Jangan mengirim password melalui grup atau menyimpannya di tempat yang dapat diakses umum.", "Jika Anda tidak merasa melakukan perubahan password, segera laporkan kepada Super Admin."] },
+    ],
+    warning: "Jangan menutup halaman sebelum proses penyimpanan selesai. Jangan pernah memberikan password lama maupun baru kepada petugas lain."
+  },
+  "/registrasi-keluarga": {
+    title: "Panduan Registrasi Keluarga",
+    intro: "Formulir ini membuat akun Keluarga dan mengajukan pengaitan ke data Personel berdasarkan NRP yang dimasukkan.",
+    sections: [
+      { title: "Mengisi formulir", items: ["NRP Personel wajib 6–12 digit angka. Masukkan NRP Personel yang benar-benar akan dihubungkan.", "Nama wajib 3–100 karakter.", "Username harus diawali huruf kecil dan berisi 3–32 karakter; karakter yang diizinkan adalah huruf kecil, angka, titik, dan garis bawah.", "Password wajib diisi dan maksimal 256 karakter; gunakan password yang kuat dan rahasia.", "Periksa semua data sebelum menekan Daftar. Username atau NRP yang sudah digunakan tidak dapat didaftarkan kembali."] },
+      { title: "Setelah mendaftar", items: ["Sistem mengirim pengajuan pengaitan untuk diperiksa petugas berwenang.", "Setelah pendaftaran berhasil, masuk melalui halaman Login menggunakan username dan password yang dibuat.", "Status pengaitan dapat diperiksa pada Dashboard Keluarga. Akses pemantauan Personel mengikuti hasil verifikasi.", "Jika NRP salah atau Personel yang dituju tidak cocok, hubungi Super Admin; jangan membuat banyak akun untuk mencoba NRP lain."] },
+    ],
+    warning: "Pastikan NRP milik Personel yang benar. Pengaitan hanya boleh disetujui setelah identitas dan hubungan diverifikasi."
+  },
+  "/registrasi-persit": {
+    title: "Panduan Registrasi Keluarga",
+    intro: "Halaman ini merupakan alamat alternatif untuk formulir registrasi Keluarga. Data yang diminta dan alur verifikasinya sama.",
+    sections: [
+      { title: "Mengisi formulir", items: ["Masukkan NRP Personel 6–12 digit angka.", "Masukkan nama lengkap 3–100 karakter.", "Username harus diawali huruf kecil dan terdiri dari 3–32 karakter huruf kecil, angka, titik, atau garis bawah.", "Masukkan password dan periksa kembali sebelum menekan Daftar. Password maksimal 256 karakter.", "Jika NRP atau username sudah digunakan, periksa data dan hubungi admin bila diperlukan."] },
+      { title: "Setelah registrasi", items: ["Pengaitan akun akan menunggu pemeriksaan petugas berwenang.", "Masuk melalui Login setelah pendaftaran berhasil.", "Periksa status pengaitan pada Dashboard Keluarga."] },
+    ],
+    note: "Gunakan alamat Registrasi Keluarga pada halaman Login untuk jalur registrasi yang ditampilkan kepada pengguna."
+  },
+  "/setup": {
+    title: "Panduan Setup Super Admin Pertama",
+    intro: "Halaman setup hanya digunakan untuk membuat akun Super Admin pertama pada instalasi GateOps yang belum memiliki Super Admin.",
+    sections: [
+      { title: "Mengisi data awal", items: ["Masukkan Kode Setup yang disediakan melalui konfigurasi server. Kode ini bukan password akun dan tidak boleh dibagikan.", "Masukkan nama lengkap 3–100 karakter.", "Username harus diawali huruf kecil dan terdiri dari 3–32 karakter huruf kecil, angka, titik, atau garis bawah.", "Buat password rahasia dengan panjang maksimal 256 karakter.", "Tekan Buat Super Admin dan tunggu konfirmasi Setup Selesai."] },
+      { title: "Setelah setup", items: ["Jika setup berhasil, sistem mengarahkan ke halaman Login.", "Gunakan username dan password yang baru dibuat untuk masuk.", "Setelah Super Admin pertama tersedia, halaman setup tidak lagi dapat digunakan untuk membuat akun awal tambahan."] },
+    ],
+    warning: "Lakukan setup hanya pada instalasi baru oleh petugas yang berwenang. Jangan menuliskan atau mengirim Kode Setup di percakapan atau dokumen publik."
+  },
+
 };
 
 function resolveGuide(pathname: string): Guide {
@@ -288,6 +336,15 @@ function resolveGuide(pathname: string): Guide {
     ],
     note: "Halaman ini merupakan detail aktivitas Personel yang dipilih dari daftar administrasi, bukan riwayat pribadi akun Keluarga."
   };
+  if (pathname.startsWith("/daftar/")) return {
+    title: "Pendaftaran Personel",
+    intro: "Formulir ini digunakan calon Personel untuk membuat akun melalui link pendaftaran yang diaktifkan oleh admin.",
+    sections: [
+      { title: "Memastikan link dan mengisi data", items: ["Sistem memeriksa token link secara otomatis. Jika link tidak valid, kedaluwarsa, atau dinonaktifkan, formulir tidak dapat digunakan.", "NRP wajib 6–12 digit angka.", "Nama wajib 3–100 karakter; Pangkat dan Jabatan wajib diisi dengan maksimal 100 karakter.", "Username harus diawali huruf kecil dan terdiri dari 3–32 karakter huruf kecil, angka, titik, atau garis bawah.", "Password minimal 8 karakter dan maksimal 256 karakter. Isi Konfirmasi Password dengan nilai yang sama."] },
+      { title: "Mengirim pendaftaran", items: ["Periksa NRP, nama, pangkat, jabatan, username, dan password sebelum menekan Daftar.", "NRP dan username harus belum digunakan. Jika salah satunya sudah terdaftar, perbaiki data atau hubungi admin.", "Setelah pendaftaran berhasil, data menunggu persetujuan admin; pendaftaran belum berarti akun langsung aktif untuk operasional.", "Jika sudah memiliki akun, gunakan tautan Login di bagian bawah formulir."] },
+    ],
+    warning: "Gunakan hanya link pendaftaran resmi yang dibagikan satuan. Jangan meneruskan link kepada pihak yang tidak berhak mendaftar."
+  };
   return {
     title: "Panduan Halaman",
     intro: "Panduan ini menjelaskan penggunaan dasar halaman yang sedang dibuka. Isi menu dan tindakan dapat berbeda sesuai role akun.",
@@ -298,13 +355,13 @@ function resolveGuide(pathname: string): Guide {
   };
 }
 
-export function PageGuide() {
+export function PageGuide({ floating = false }: { floating?: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(false);
   const guide = resolveGuide(pathname);
   return (
     <>
-      <div className="mb-2 flex justify-end">
+      <div className={floating ? "fixed right-4 top-4 z-[60]" : "mb-2 flex justify-end"}>
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)} aria-label={`Buka panduan ${guide.title}`}>
           <BookOpen className="mr-2 h-4 w-4" /> Panduan Halaman
         </Button>

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { PageGuide } from "@/components/help/page-guide";
 import { AlertCircle, CheckCircle } from "lucide-react";
 
 export default function SetupPage() {
@@ -102,6 +103,8 @@ export default function SetupPage() {
 
   if (setupComplete) {
     return (
+      <>
+      <PageGuide floating />
       <div className="min-h-screen flex items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md text-center">
           <CardContent className="py-12">
@@ -111,10 +114,13 @@ export default function SetupPage() {
           </CardContent>
         </Card>
       </div>
+      </>
     );
   }
 
   return (
+    <>
+    <PageGuide floating />
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
@@ -191,5 +197,6 @@ export default function SetupPage() {
         </CardContent>
       </Card>
     </div>
+    </>
   );
 }
