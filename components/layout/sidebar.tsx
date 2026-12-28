@@ -6,107 +6,15 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SidebarMenu, type SidebarMenuItem } from "./sidebar-menu";
 import { logoutAction } from "@/app/actions/auth";
-import {
-  LayoutDashboard,
-  Users,
-  LogOut,
-  MapPin,
-  History,
-  UserCheck,
-  Settings,
-  DoorOpen,
-  UserPlus,
-  UserCog,
-  FileText,
-  Home,
-  QrCode,
-  Activity,
-  ShieldCheck,
-  SlidersHorizontal,
-  PanelLeftClose,
-} from "lucide-react";
+import { iconMap } from "./navigation-icons";
+import { menuItems, type AppRole } from "./navigation-config";
 
 interface SidebarProps {
-  role: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
+  role: AppRole;
   user: { nama: string; role: string };
   onToggle: () => void;
 }
 
-const monitoringItems: SidebarMenuItem[] = [
-  { label: "Data Personel", href: "/personel", icon: "Users" },
-  { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
-  { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
-  { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
-];
-
-const administrationItems: SidebarMenuItem[] = [
-  { label: "Gate", href: "/pengelolaan/gate", icon: "DoorOpen" },
-  { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
-  { label: "Akun", href: "/pengelolaan/akun", icon: "UserCog" },
-  { label: "Audit Log", href: "/pengelolaan/audit", icon: "FileText" },
-];
-
-export const menuItems: Record<SidebarProps["role"], SidebarMenuItem[]> = {
-  SUPER_ADMIN: [
-    { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
-    {
-      label: "Pemantauan",
-      icon: "Activity",
-      children: monitoringItems,
-    },
-    {
-      label: "Verifikasi",
-      icon: "ShieldCheck",
-      children: [
-        { label: "Verifikasi Keluarga", href: "/keluarga/verifikasi", icon: "UserCheck" },
-      ],
-    },
-    {
-      label: "Administrasi",
-      icon: "SlidersHorizontal",
-      children: administrationItems,
-    },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-  ],
-  KOMANDAN: [
-    { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
-    {
-      label: "Pemantauan",
-      icon: "Activity",
-      children: monitoringItems,
-    },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-  ],
-  PERSONEL: [
-    { label: "Beranda", href: "/beranda", icon: "Home" },
-    { label: "Scan QR", href: "/keluar-masuk/scan", icon: "QrCode" },
-    { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: "History" },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-  ],
-  PERSIT: [
-    { label: "Keluarga", href: "/keluarga", icon: "Users" },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-  ],
-};
-
-export const iconMap: Record<string, React.ReactNode> = {
-  LayoutDashboard: <LayoutDashboard className="h-5 w-5" aria-hidden="true" />,
-  Users: <Users className="h-5 w-5" aria-hidden="true" />,
-  LogOut: <LogOut className="h-5 w-5" aria-hidden="true" />,
-  MapPin: <MapPin className="h-5 w-5" aria-hidden="true" />,
-  History: <History className="h-5 w-5" aria-hidden="true" />,
-  UserCheck: <UserCheck className="h-5 w-5" aria-hidden="true" />,
-  Settings: <Settings className="h-5 w-5" aria-hidden="true" />,
-  DoorOpen: <DoorOpen className="h-5 w-5" aria-hidden="true" />,
-  UserPlus: <UserPlus className="h-5 w-5" aria-hidden="true" />,
-  UserCog: <UserCog className="h-5 w-5" aria-hidden="true" />,
-  FileText: <FileText className="h-5 w-5" aria-hidden="true" />,
-  Home: <Home className="h-5 w-5" aria-hidden="true" />,
-  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,
-  Activity: <Activity className="h-5 w-5" aria-hidden="true" />,
-  ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
-  SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
-};
 
 export function Sidebar({ role, user, onToggle }: SidebarProps) {
   const pathname = usePathname();
