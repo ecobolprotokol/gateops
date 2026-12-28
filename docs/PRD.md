@@ -1457,8 +1457,8 @@ Tujuan: menetapkan konfigurasi runtime dan proses aktivasi instalasi produksi.
 | Variabel | Diisi oleh | Keterangan |
 |---|---|---|
 | `DATABASE_URL` | Otomatis dari integrasi database Vercel | Koneksi Postgres. Tidak diisi manual |
-| `SESSION_SECRET` | Developer | String acak minimal 32 karakter. README menyediakan perintah pembuatannya |
-| `INITIAL_ADMIN_CODE` | Developer | Kode sekali pakai untuk membuat Super Admin pertama. Dihapus dari pemakaian setelah setup selesai |
+| `SESSION_SECRET` | Operator layanan | Secret acak minimal 32 karakter yang disimpan pada secret manager |
+| `INITIAL_ADMIN_CODE` | Operator layanan | Kode sekali pakai untuk membuat Super Admin pertama; dihapus dari environment setelah setup selesai |
 
 Batas maksimal: tiga variabel. `.env.example` memuat nama variabel tanpa nilai. `.env.local` masuk `.gitignore`.
 
@@ -1476,7 +1476,7 @@ Validasi variabel dilakukan saat aplikasi start. Jika ada yang kosong, halaman g
 2. Halaman ini aktif hanya jika belum ada Super Admin AKTIF.
 3. Pengguna mengisi `INITIAL_ADMIN_CODE`, nama, username, dan password.
 4. Jika kode cocok, akun Super Admin dibuat dan halaman `/setup` tertutup permanen.
-5. Setelah akun pertama dibuat, `INITIAL_ADMIN_CODE` tidak lagi dipakai. Developer disarankan menghapusnya dari environment Vercel.
+5. Setelah akun pertama dibuat, operator wajib menghapus `INITIAL_ADMIN_CODE` dari environment produksi.
 6. Pembuatan dicatat sebagai `ACCOUNT_CREATED` dengan metadata `source: SETUP`.
 7. Percobaan kode salah dibatasi laju per IP, sama seperti login.
 
@@ -1519,7 +1519,7 @@ Operasi production dijelaskan di `docs/production.md`, terpisah dari PRD ini. Do
 
 1. Backup harian otomatis dan kemampuan pemulihan ke titik waktu minimal 7 hari.
 2. Uji pemulihan dilakukan minimal sekali sebelum rilis pertama.
-3. Pengujian beban sesuai Bagian 25.2 dilakukan sebelum rilis pertama.
+3. Validasi beban sesuai Bagian 25.2 dilakukan pada lingkungan pra-produksi terisolasi sebelum kapasitas desain dinyatakan siap.
 
 Paket database yang dipilih harus memenuhi kebutuhan backup dan pemulihan tersebut. Pemilik instansi memverifikasi ini sebelum go-live.
 
@@ -1647,7 +1647,7 @@ Target ketersediaan bulanan 99,5 persen, bergantung pada SLA Vercel dan penyedia
 | S-22 | Komandan tidak dapat mengakses rute dan aksi pengelolaan. Personel tidak dapat melihat data orang lain. Persit tidak dapat melihat GPS | Integrasi, E2E |
 | S-23 | Reset password menampilkan password sementara, wajib ganti, sesi lain dicabut | Integrasi, E2E |
 | S-24 | Audit tidak dapat diubah atau dihapus melalui trigger | Integrasi |
-| S-25 | Deploy ke Vercel dari repositori hasil fork berhasil tanpa perintah lokal | Deployment |
+| S-25 | Deployment produksi berhasil, migrasi diterapkan, health check dan alur inti terverifikasi | Deployment |
 
 ### 26.3 Gerbang CI
 
@@ -1709,7 +1709,7 @@ Pipeline GitHub Actions yang dikonfigurasi menjalankan instalasi dependency deng
 | FR-39 | Reset password dengan password sementara yang ditampilkan sekali | S-23 |
 | FR-40 | Audit dicatat dalam transaksi yang sama dan append-only | S-24 |
 | FR-41 | Tidak ada notifikasi apa pun | Seluruh |
-| FR-42 | Deploy dari fork melalui Vercel tanpa perintah lokal | S-25 |
+| FR-42 | Deployment produksi melalui pipeline terkelola dan verifikasi operasional | S-25 |
 
 ---
 
@@ -1730,7 +1730,7 @@ Bagian ini mencatat keputusan agar tidak ditafsirkan ulang.
 | Cakupan fitur | Seluruh fitur masuk lingkup, termasuk Persit, GPS, PDF, dan audit |
 | Pemisahan data | Tidak ada. Satu deployment untuk satu instansi |
 | Stack | Satu proyek Next.js TypeScript, Postgres via Marketplace Vercel, Drizzle |
-| Deployment developer | Fork, tombol Deploy, tiga variabel, halaman `/setup` |
+| Aktivasi produksi | Deployment terkelola, secret runtime, database terisolasi, dan halaman `/setup` untuk Super Admin pertama |
 
 ---
 
