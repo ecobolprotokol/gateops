@@ -13,7 +13,7 @@ test.describe("Login flow", () => {
   test("should show validation error for empty fields", async ({ page }) => {
     await page.goto("/login");
     await page.click('button[type="submit"]');
-    await expect(page.locator('[role="alert"]')).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Username dan password wajib diisi." })).toBeVisible();
   });
 });
 
