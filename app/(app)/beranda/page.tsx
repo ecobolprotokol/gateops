@@ -25,8 +25,13 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   const [duration, setDuration] = React.useState(0);
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
   const [accountRole, setAccountRole] = React.useState<string | null>(null);
+  const [dashboardError, setDashboardError] = React.useState<string | null>(null);
 
-  React.useEffect(() => { getCurrentAccountRoleAction().then(setAccountRole); }, []);
+  React.useEffect(() => {
+    getCurrentAccountRoleAction().then(setAccountRole).catch(() => {
+      setDashboardError("Gagal memuat informasi akun. Muat ulang halaman untuk mencoba lagi.");
+    });
+  }, []);
 
   const fetchData = React.useCallback(async () => {
     try {
@@ -39,6 +44,12 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       const hasActivityError = activityRes && typeof activityRes === 'object' && 'error' in activityRes;
       const hasRecentError = recentRes && typeof recentRes === 'object' && 'error' in recentRes;
 
+      if (hasActivityError) {
+        setDashboardError("Gagal memuat status kehadiran. Data terakhir tetap ditampilkan.");
+      } else {
+        setDashboardError(null);
+      }
+
       if (!hasActivityError && activityRes && activityRes !== null) {
         const act = activityRes;
         setPresence("DI LUAR");
@@ -50,20 +61,24 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
           personnelAccountId: act.personnelAccountId,
         });
         setDuration(Math.max(0, Math.floor((Date.now() - new Date(act.exitAt).getTime()) / 1000)));
-      } else {
+      } else if (!hasActivityError) {
         setPresence("DI DALAM");
         setActivity(null);
         setDuration(0);
       }
 
-      if (!hasRecentError && recentRes && Array.isArray(recentRes)) {
+      if (hasRecentError) {
+        setDashboardError("Gagal memperbarui aktivitas terbaru. Data terakhir tetap ditampilkan.");
+      } else if (!hasRecentError && recentRes && Array.isArray(recentRes)) {
         setRecentActivities(recentRes.map((item: any) => ({
           ...item,
           gateName: item.exitGate?.name ?? "Gate",
           occurredAt: item.exitAt ?? item.createdAt,
         })));
       }
-    } catch {}
+    } catch {
+      setDashboardError("Tidak dapat memperbarui beranda. Periksa koneksi, lalu coba lagi.");
+    }
   }, []);
 
   const startGpsTracking = React.useCallback(() => {
@@ -226,6 +241,11 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
         <h1 className="text-xl font-semibold tracking-tight">Beranda</h1>
         <p className="text-sm text-text-secondary mt-0.5">Status kehadiran dan akses cepat</p>
       </div>
+      {dashboardError && (
+        <div role="status" className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-text-primary">
+          {dashboardError}
+        </div>
+      )}
 
       <Card className="p-3">
         <CardContent className="pt-0">
