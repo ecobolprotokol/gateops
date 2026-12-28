@@ -190,7 +190,7 @@ export default function ImportPersonnelPage() {
           <div className="space-y-1.5">
             <Label htmlFor="csv-file">File CSV</Label>
             <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} />
-            <p className="text-label-sm text-warning">Berkas berisi password dalam teks biasa. Simpan dengan aman dan hapus setelah impor.</p>
+            <p className="text-label-sm text-warning">Password hanya dipakai saat impor dan tidak disertakan dalam hasil ekspor.</p>
           </div>
 
           <div className="flex gap-2">
