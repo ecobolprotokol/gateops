@@ -1,66 +1,78 @@
-# Performance and scalability validation
+# Kapasitas dan Performa GATEOPS
 
-This document defines a repeatable, non-production performance validation plan for GateOps. No latency or throughput baseline is claimed until the test environment and dataset are recorded.
+Dokumen ini menetapkan profil kapasitas desain, target layanan, dan prosedur validasi performa. Angka target adalah kriteria penerimaan operasional, bukan jaminan kapasitas tanpa pengukuran pada konfigurasi deployment dan database yang digunakan.
 
-## Safety boundary
-- Run load tests only against an isolated staging environment with synthetic accounts, personnel, gates, and scan events.
-- Never point a load generator at production or a production database.
-- Use a dedicated database that can be reset; do not reuse developer or CI databases for sustained load.
-- Keep test credentials and generated data out of source control.
-- Stop a run if database CPU, connection saturation, error rate, or lock waits rise sharply.
+## 1. Profil kapasitas desain
 
-## Workloads to measure
-| Workload | Main pressure | Measurements |
-| --- | --- | --- |
-| Login and session validation | Argon2 CPU, session lookup, rate limiter | p50/p95/p99 latency, requests/sec, 401/429/5xx |
-| Scan/check-in | Row locks, uniqueness checks, audit writes | p50/p95/p99, conflict rate, deadlocks, lock wait |
-| Activity/report filtering | Date-range scans, joins, sorting | p50/p95/p99, rows scanned/returned, query plan |
-| Account administration | Read/write contention and audit writes | p50/p95/p99, DB connections, error rate |
-| GPS update | Validation and write throughput | p50/p95/p99, invalid-input rate, DB writes/sec |
+| Parameter | Profil desain |
+|---|---:|
+| Akun personel | 2.000 |
+| Gate | 100 |
+| Personel DI LUAR bersamaan | 500 |
+| Pengguna dashboard bersamaan | 150 |
+| Laporan GPS | Sekitar 4 request/detik pada 500 personel DI LUAR dengan interval 2 menit |
 
-## Test stages
-1. Baseline: 1 virtual user for 5 minutes after 2 minutes of warm-up.
-2. Ramp: 1, 5, 10, 25, then 50 concurrent virtual users; hold each level for 3 minutes.
-3. Sustained: hold the expected staging peak for 30 minutes.
-4. Spike: briefly double the expected peak, then verify recovery.
-5. Soak: run at expected peak for 2 hours and watch memory, connection counts, and latency drift.
+## 2. Target waktu respons
 
-Set concurrency from expected real-world usage before execution; the example levels above are a staged test ladder, not a claim about production capacity.
+Target p95 sisi server:
 
-## Acceptance criteria to agree before a run
-Record the expected peak request rate and latency budget with the product owner before running. At minimum, report:
-- p50, p95, and p99 latency by endpoint and workload.
-- Throughput and successful-request rate.
-- HTTP 4xx/5xx rates, separating expected validation/conflict responses.
-- PostgreSQL CPU, memory, active connections, pool wait time, lock waits, deadlocks, and slow queries.
-- Application CPU, memory, event-loop delay, and restart count.
-- Dataset size, application commit SHA, Node/pnpm versions, database tier, region, and test duration.
+| Operasi | Target |
+|---|---:|
+| Login | ≤ 1,5 detik |
+| Memuat dashboard | ≤ 1,5 detik |
+| Transaksi scan | ≤ 1,5 detik |
+| Laporan GPS | ≤ 500 ms |
+| Riwayat dengan filter | ≤ 1,5 detik |
+| Pembuatan PDF 5.000 baris di browser | ≤ 10 detik |
 
-Do not treat a run as passing solely because average latency is low. A run must satisfy the agreed p95/p99 and error-rate budgets without exhausting database connections or causing unbounded queueing.
+Evaluasi p50 dan p99, throughput, tingkat keberhasilan, dan error rate. Pisahkan respons 4xx yang memang diharapkan dari kegagalan layanan.
 
-## Query and index review
-Before adding an index:
-1. Capture the exact SQL emitted by the application.
-2. Run EXPLAIN (ANALYZE, BUFFERS) against representative staging data.
-3. Check existing indexes and selectivity; avoid duplicate or low-value indexes.
-4. Compare read improvement against insert/update cost and index storage.
-5. Add an index migration only when the query plan and measured workload justify it.
-6. Re-run the same workload and retain before/after results.
+## 3. Batas keselamatan
 
-Prioritize report date-range queries, scan lookups, active-session checks, and account/personnel filters. This is a review list, not a statement that those tables are currently missing indexes.
+- Jalankan load test hanya pada lingkungan pra-produksi terisolasi dengan data sintetis.
+- Dilarang mengarahkan load generator ke aplikasi atau database produksi.
+- Gunakan database khusus yang dapat dipulihkan atau di-reset.
+- Jangan menggunakan kredensial atau data personel nyata.
+- Hentikan pengujian bila CPU database, koneksi, lock wait, atau error rate melewati ambang keselamatan operator.
+- Catat versi aplikasi, konfigurasi runtime, tier database, region, dataset, dan profil beban.
 
-## Result record
-For each run, attach a CSV/HTML report and fill in:
-- Date/time and environment:
-- Commit SHA:
-- Database size and row counts:
-- Test tool/version and workload profile:
-- Peak concurrency and achieved requests/sec:
-- p50 / p95 / p99:
-- Error rate and error breakdown:
-- PostgreSQL and application resource peaks:
-- Slowest queries and query plans:
-- Regressions, bottlenecks, and follow-up changes:
+## 4. Profil workload
 
-## Current validation status
-No load or soak test has been executed as part of this change. The repository CI pipeline must first pass dependency installation, migrations, typecheck, lint, unit/integration tests, and browser smoke tests. Performance numbers should be added only after a controlled staging run.
+| Workload | Komponen | Metrik |
+|---|---|---|
+| Login dan sesi | Argon2id, session lookup, rate limiter | p50/p95/p99, request/detik, 401/429/5xx |
+| Scan/check-in | Row lock, constraint, audit write | Latensi, konflik, deadlock, lock wait |
+| Riwayat/laporan | Filter tanggal, join, sorting | Latensi, rows scanned/returned, query plan |
+| Administrasi akun | Read/write dan audit | Latensi, koneksi database, error rate |
+| GPS | Validasi dan database write | Latensi, invalid input, write/detik |
+
+## 5. Tahapan validasi
+
+1. Baseline: satu virtual user selama lima menit setelah warm-up dua menit.
+2. Ramp: 1, 5, 10, 25, lalu 50 virtual users; tahan setiap tingkat tiga menit.
+3. Sustained: tahan beban puncak pra-produksi yang disepakati selama 30 menit.
+4. Spike: naikkan beban sementara hingga dua kali beban puncak yang disepakati, lalu ukur pemulihan.
+5. Soak: jalankan beban puncak selama dua jam untuk memantau memori, koneksi, dan degradasi latensi.
+
+Tingkat concurrency contoh adalah urutan pengujian. Tetapkan beban representatif berdasarkan estimasi penggunaan instansi sebelum pengujian.
+
+## 6. Kriteria penerimaan
+
+Sebelum pengujian, pemilik layanan menyetujui beban puncak dan anggaran latency/error. Hasil diterima jika target p95/p99 terpenuhi, throughput sesuai profil, 5xx terkendali, koneksi database tidak habis, antrean tidak tumbuh tanpa batas, tidak ada deadlock yang mengganggu transaksi, aplikasi pulih setelah spike, dan resource tidak terus meningkat selama soak. Rata-rata latency rendah saja tidak cukup.
+
+## 7. Evaluasi query dan index
+
+1. Ambil SQL aktual yang dijalankan aplikasi.
+2. Jalankan EXPLAIN (ANALYZE, BUFFERS) pada dataset pra-produksi representatif.
+3. Periksa index yang ada, selectivity, dan jumlah baris yang dibaca.
+4. Bandingkan peningkatan read dengan biaya insert/update dan penyimpanan index.
+5. Tambahkan migrasi index hanya jika query plan dan workload terukur mendukungnya.
+6. Ulangi workload yang sama dan simpan perbandingan sebelum/sesudah.
+
+Prioritas pemeriksaan mencakup laporan rentang tanggal, pencarian scan, sesi aktif, dan filter akun/personel. Daftar ini bukan pernyataan bahwa index tertentu hilang.
+
+## 8. Bukti pengukuran
+
+Setiap validasi kapasitas menyimpan laporan CSV/HTML dan mencatat waktu, lingkungan, region, konfigurasi deployment, commit aplikasi, versi Node.js/pnpm, tier database, ukuran dataset, tool dan versi, profil workload, concurrency, throughput, p50/p95/p99, error rate, resource aplikasi/database, lock wait, deadlock, query lambat, query plan, bottleneck, dan tindakan korektif.
+
+Hasil hanya berlaku untuk konfigurasi dan dataset yang diuji. Ulangi validasi setelah perubahan besar pada aplikasi, database, region, atau pola penggunaan.

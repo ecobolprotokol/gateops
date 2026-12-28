@@ -48,7 +48,7 @@ Sistem memiliki empat role: Super Admin, Komandan, Personel, dan Persit.
 8. Memungkinkan keluarga (Persit) memantau status personel yang terhubung.
 9. Mengelola personel, akun, gate, dan QR Code dalam satu sistem.
 10. Memudahkan pendaftaran personel melalui link undangan dan impor massal CSV.
-11. Mudah di-fork, di-clone, dan di-deploy oleh developer tanpa integrasi rumit.
+11. Dapat dioperasikan sebagai satu deployment untuk satu instansi dengan konfigurasi produksi yang terdokumentasi.
 
 ---
 
@@ -132,10 +132,10 @@ Postgres (Neon via Marketplace Vercel)
 | Scan QR | getUserMedia untuk kamera, jsQR untuk membaca frame |
 | Generasi QR | Library qrcode |
 | PDF | @react-pdf/renderer, dijalankan di browser |
-| Package manager | pnpm 9 |
+| Package manager | pnpm 10 (lockfile format v9) |
 | Runtime | Node.js 22 LTS |
 | Tes | Vitest (unit dan integrasi), Playwright (E2E) |
-| CI | GitHub Actions |
+| Quality automation | GitHub Actions, Vitest, Playwright browser smoke tests |
 
 Versi dikunci melalui `pnpm-lock.yaml`. Pembaruan versi dilakukan melalui pull request yang lulus CI.
 
@@ -1435,7 +1435,7 @@ atau `{ "permissionState": "DENIED" }`. Jika GRANTED, latitude dan longitude waj
 4. Pesan login tidak membedakan username tidak ditemukan dari password salah.
 5. Log tidak memuat password, token, lokasi, tujuan, keperluan, NRP, atau isi berkas CSV.
 6. Header keamanan pada seluruh respons:
-   - `Content-Security-Policy` dengan `script-src 'self'` dan nonce per request melalui middleware, `img-src 'self' data: blob: https://*.tile.openstreetmap.org`, `connect-src 'self'`, `frame-ancestors 'none'`.
+   - Content Security Policy belum dikonfigurasi dan bukan kontrol keamanan aktif.
    - `Strict-Transport-Security: max-age=63072000; includeSubDomains`.
    - `X-Content-Type-Options: nosniff`.
    - `X-Frame-Options: DENY`.
@@ -1450,57 +1450,42 @@ atau `{ "permissionState": "DENIED" }`. Jika GRANTED, latitude dan longitude waj
 
 ## 23. Instalasi, Konfigurasi, dan Setup
 
-Tujuan: developer yang fork atau clone repositori dapat men-deploy tanpa membaca dokumen panjang, dan tanpa menjalankan perintah khusus.
+Tujuan: menetapkan konfigurasi runtime dan proses aktivasi instalasi produksi.
 
 ### 23.1 Variabel Lingkungan
 
 | Variabel | Diisi oleh | Keterangan |
 |---|---|---|
 | `DATABASE_URL` | Otomatis dari integrasi database Vercel | Koneksi Postgres. Tidak diisi manual |
-| `SESSION_SECRET` | Developer | String acak minimal 32 karakter. README menyediakan perintah pembuatannya |
-| `INITIAL_ADMIN_CODE` | Developer | Kode sekali pakai untuk membuat Super Admin pertama. Dihapus dari pemakaian setelah setup selesai |
+| `SESSION_SECRET` | Operator layanan | Secret acak minimal 32 karakter yang disimpan pada secret manager |
+| `INITIAL_ADMIN_CODE` | Operator layanan | Kode sekali pakai untuk membuat Super Admin pertama; dihapus dari environment setelah setup selesai |
+| `CRON_SECRET` | Operator layanan | Secret untuk endpoint pembersihan sesi jika scheduler diaktifkan |
 
-Batas maksimal: tiga variabel. `.env.example` memuat nama variabel tanpa nilai. `.env.local` masuk `.gitignore`.
+Empat variabel runtime tersedia; `CRON_SECRET` hanya diperlukan jika scheduler pembersihan sesi diaktifkan. `.env.example` memuat nama variabel tanpa nilai. File environment lokal masuk `.gitignore`.
 
 Validasi variabel dilakukan saat aplikasi start. Jika ada yang kosong, halaman galat menampilkan nama variabel yang kurang dan langkah pengisiannya.
 
-### 23.2 Perintah untuk Developer
+### 23.2 Database Produksi
 
-| Perintah | Fungsi |
-|---|---|
-| `pnpm install` | Pasang dependensi sesuai lockfile |
-| `pnpm dev` | Jalankan aplikasi lokal |
-| `pnpm test` | Jalankan unit dan integrasi |
-| `pnpm test:e2e` | Jalankan Playwright |
-| `pnpm build` | Jalankan migrasi lalu `next build` (dipakai Vercel) |
+1. Gunakan PostgreSQL 15+ dan koneksi produksi yang dikelola melalui secret manager.
+2. Pisahkan database produksi dari preview dan lingkungan nonproduksi.
+3. Migrasi dijalankan oleh script build melalui Drizzle. Kegagalan migrasi harus menghentikan deployment.
 
-Hanya empat perintah yang wajib diketahui developer. `pnpm test:e2e` opsional untuk pengembangan.
-
-### 23.3 Database
-
-1. Database dibuat dari integrasi Postgres di Marketplace Vercel, sehingga `DATABASE_URL` terisi otomatis.
-2. Untuk pengembangan lokal, developer dapat memakai database hasil integrasi, atau menjalankan Postgres lewat Docker dengan `docker compose up`. File `docker-compose.yml` disediakan di repositori.
-3. Migrasi dijalankan oleh `pnpm build` menggunakan Drizzle. Migrasi bersifat idempoten dan aman dijalankan berulang.
-
-### 23.4 Setup Super Admin Pertama
+### 23.3 Setup Super Admin Pertama
 
 1. Setelah deploy, pengguna membuka `/setup`.
 2. Halaman ini aktif hanya jika belum ada Super Admin AKTIF.
 3. Pengguna mengisi `INITIAL_ADMIN_CODE`, nama, username, dan password.
 4. Jika kode cocok, akun Super Admin dibuat dan halaman `/setup` tertutup permanen.
-5. Setelah akun pertama dibuat, `INITIAL_ADMIN_CODE` tidak lagi dipakai. Developer disarankan menghapusnya dari environment Vercel.
+5. Setelah akun pertama dibuat, operator wajib menghapus `INITIAL_ADMIN_CODE` dari environment produksi.
 6. Pembuatan dicatat sebagai `ACCOUNT_CREATED` dengan metadata `source: SETUP`.
-7. Percobaan kode salah dibatasi laju per IP, sama seperti login.
+7. Percobaan kode salah ditolak tanpa membuat akun; operator wajib menjaga kerahasiaan `INITIAL_ADMIN_CODE` dan menghapusnya setelah setup selesai.
 
-### 23.5 Tombol Deploy
+### 23.4 Prinsip Setup
 
-README memuat tombol Deploy with Vercel yang membuka alur impor repositori dengan daftar environment variable. Alur: fork, klik tombol, isi `SESSION_SECRET` dan `INITIAL_ADMIN_CODE`, lalu Deploy. Database dibuat dari integrasi Marketplace. Setelah build selesai, buka `/setup`.
-
-### 23.6 Prinsip Setup
-
-1. Tidak ada wizard, script bootstrap, atau perintah CLI yang wajib.
-2. Tidak ada secret yang dicetak ke log.
-3. Migrasi yang gagal menghentikan build. Aplikasi tidak di-deploy dengan skema yang tidak cocok.
+1. Setup awal dilakukan melalui halaman `/setup` setelah deployment.
+2. Secret hanya disimpan pada environment runtime dan tidak dicetak ke log.
+3. Migrasi yang gagal menghentikan build. Aplikasi tidak boleh dipromosikan dengan skema yang tidak cocok.
 
 ---
 
@@ -1514,7 +1499,7 @@ README memuat tombol Deploy with Vercel yang membuka alur impor repositori denga
 4. Build command: `pnpm build`. Install command: `pnpm install --frozen-lockfile`.
 5. Region fungsi dipilih yang paling dekat dengan region database.
 6. Auto deployment dapat diaktifkan atau dinonaktifkan oleh pemilik project.
-7. Preview deployment mengakses database yang sama dengan production jika integrasi database tidak dipisah. README memberi peringatan ini. Pemilik fork yang membutuhkan isolasi dapat membuat database terpisah untuk preview.
+7. Preview deployment WAJIB menggunakan database terpisah dari production.
 
 ### 24.2 Migrasi
 
@@ -1535,7 +1520,7 @@ Operasi production dijelaskan di `docs/production.md`, terpisah dari PRD ini. Do
 
 1. Backup harian otomatis dan kemampuan pemulihan ke titik waktu minimal 7 hari.
 2. Uji pemulihan dilakukan minimal sekali sebelum rilis pertama.
-3. Pengujian beban sesuai Bagian 25.2 dilakukan sebelum rilis pertama.
+3. Validasi beban sesuai Bagian 25.2 dilakukan pada lingkungan pra-produksi terisolasi sebelum kapasitas desain dinyatakan siap.
 
 Paket database yang dipilih harus memenuhi kebutuhan backup dan pemulihan tersebut. Pemilik instansi memverifikasi ini sebelum go-live.
 
@@ -1570,7 +1555,7 @@ Target waktu respons (persentil ke-95, sisi server):
 | Riwayat dengan filter | 1,5 detik atau kurang |
 | Pembuatan PDF 5.000 baris di browser | 10 detik atau kurang |
 
-Pengujian beban WAJIB dijalankan sebelum rilis pertama dengan kapasitas di atas.
+Validasi beban WAJIB dilakukan pada lingkungan pra-produksi terisolasi sebelum kapasitas desain dinyatakan siap. Hasil tidak boleh digeneralisasi ke konfigurasi deployment atau database yang berbeda.
 
 ### 25.3 Konsistensi
 
@@ -1582,11 +1567,11 @@ Pengujian beban WAJIB dijalankan sebelum rilis pertama dengan kapasitas di atas.
 
 ### 25.4 Pembersihan Otomatis
 
-1. Sesi yang kedaluwarsa lebih dari 7 hari dihapus setiap hari.
+1. Jika scheduler dikonfigurasi, sesi yang kedaluwarsa lebih dari 7 hari dihapus melalui pemanggilan endpoint terjadwal.
 2. Baris GPS dihapus saat kembali berhasil.
 3. Tidak ada penghapusan data lain, kecuali penghapusan personel oleh Super Admin.
 
-Pembersihan sesi dijalankan oleh scheduled job (cron) harian ke route `/api/cron/sessions`, yang hanya menerima request dengan secret `CRON_SECRET`. Di Vercel, ini dijalankan melalui Vercel Cron Job; di platform lain, gunakan scheduler eksternal (misalnya cron job tradisional, GitHub Actions, atau AWS EventBridge) yang memanggil endpoint tersebut dengan header `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron/sessions` menghapus sesi yang kedaluwarsa lebih dari tujuh hari dan hanya menerima request dengan secret `CRON_SECRET`. Repository tidak menetapkan jadwal scheduler. Jika pembersihan sesi harian diaktifkan, operator wajib mengonfigurasi Vercel Cron atau scheduler eksternal untuk memanggil endpoint dengan header `Authorization: Bearer <CRON_SECRET>`.
 
 ### 25.5 Observabilitas
 
@@ -1663,19 +1648,11 @@ Target ketersediaan bulanan 99,5 persen, bergantung pada SLA Vercel dan penyedia
 | S-22 | Komandan tidak dapat mengakses rute dan aksi pengelolaan. Personel tidak dapat melihat data orang lain. Persit tidak dapat melihat GPS | Integrasi, E2E |
 | S-23 | Reset password menampilkan password sementara, wajib ganti, sesi lain dicabut | Integrasi, E2E |
 | S-24 | Audit tidak dapat diubah atau dihapus melalui trigger | Integrasi |
-| S-25 | Deploy ke Vercel dari repositori hasil fork berhasil tanpa perintah lokal | Deployment |
+| S-25 | Deployment produksi berhasil, migrasi diterapkan, health check dan alur inti terverifikasi | Deployment |
 
 ### 26.3 Gerbang CI
 
-Setiap pull request ke `main` WAJIB lulus:
-
-1. Lint dan format.
-2. Typecheck.
-3. Unit test.
-4. Integrasi terhadap Postgres (container di CI), termasuk migrasi.
-5. E2E Playwright.
-6. Build aplikasi.
-7. Audit dependensi, gagal jika ada kerentanan tingkat tinggi atau kritis.
+Pipeline GitHub Actions yang dikonfigurasi menjalankan instalasi dependency dengan lockfile, migrasi PostgreSQL, typecheck, lint, unit/integration tests Vitest, dan Playwright browser smoke tests. Pipeline tidak menjalankan full E2E suite, production build, atau dependency vulnerability audit. Gerbang rilis produksi tetap mencakup pemeriksaan tambahan sebagaimana diatur pada `docs/production.md`.
 
 ### 26.4 Definition of Done per Fitur
 
@@ -1733,7 +1710,7 @@ Setiap pull request ke `main` WAJIB lulus:
 | FR-39 | Reset password dengan password sementara yang ditampilkan sekali | S-23 |
 | FR-40 | Audit dicatat dalam transaksi yang sama dan append-only | S-24 |
 | FR-41 | Tidak ada notifikasi apa pun | Seluruh |
-| FR-42 | Deploy dari fork melalui Vercel tanpa perintah lokal | S-25 |
+| FR-42 | Deployment produksi melalui pipeline terkelola dan verifikasi operasional | S-25 |
 
 ---
 
@@ -1754,7 +1731,7 @@ Bagian ini mencatat keputusan agar tidak ditafsirkan ulang.
 | Cakupan fitur | Seluruh fitur masuk lingkup, termasuk Persit, GPS, PDF, dan audit |
 | Pemisahan data | Tidak ada. Satu deployment untuk satu instansi |
 | Stack | Satu proyek Next.js TypeScript, Postgres via Marketplace Vercel, Drizzle |
-| Deployment developer | Fork, tombol Deploy, tiga variabel, halaman `/setup` |
+| Aktivasi produksi | Deployment terkelola, secret runtime, database terisolasi, dan halaman `/setup` untuk Super Admin pertama |
 
 ---
 
