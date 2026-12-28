@@ -11,14 +11,18 @@ export default async function KeluargaPage() {
   if (!session) return null;
 
   const result = await getPersitDashboardAction();
-  const dashboard = (result && "data" in result ? result.data : result) as { link: any; personnel?: any; presence: string } | null;
+  const dashboard = (result && typeof result === "object" && "error" in result
+    ? null
+    : result && typeof result === "object" && "data" in result
+      ? result.data
+      : result) as { link: any; personnel?: any; presence: string } | null;
 
   if (!dashboard) {
     return (
       <div className="space-y-6">
         <Card>
           <CardContent className="py-12 text-center">
-            <p className="text-text-secondary">Tidak dapat memuat data keluarga.</p>
+            <p role="alert" className="text-text-secondary">Tidak dapat memuat data keluarga. Periksa koneksi, lalu muat ulang halaman.</p>
           </CardContent></Card>
       </div>
     );
