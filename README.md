@@ -1,163 +1,103 @@
-# GATEOPS
+# GATEOPS — Panduan Operasional Produksi
 
 **Personnel Presence & Movement Monitoring System**
 
-Aplikasi web untuk memantau kehadiran personel, mencatat transaksi keluar dan kembali melalui QR Code di setiap gate, melacak lokasi GPS personel yang sedang berada di luar, serta menyediakan riwayat dan laporan PDF.
+GATEOPS adalah aplikasi web untuk memantau kehadiran personel, mencatat transaksi keluar dan kembali melalui QR Code pada gate, menampilkan lokasi GPS terakhir personel yang sedang berada di luar, serta menyediakan riwayat dan laporan PDF.
 
-## Stack Teknologi
+## Layanan dan teknologi
 
-- **Framework**: Next.js 15 (App Router), React 19
-- **Language**: TypeScript (strict mode)
-- **Styling**: Tailwind CSS v4, shadcn/ui, Radix UI
-- **Database**: PostgreSQL 15+ (via Drizzle ORM)
-- **Auth**: Argon2id password hashing, HttpOnly cookie sessions
-- **QR**: jsQR (scan), qrcode (generate)
-- **Maps**: Leaflet + react-leaflet (OpenStreetMap)
-- **PDF**: @react-pdf/renderer
-- **Testing**: Vitest (unit/integration), Playwright (E2E)
-- **Package Manager**: pnpm 9
-- **Runtime**: Node.js 22 LTS
+- Next.js App Router, React 19, TypeScript strict; Node.js 22.
+- PostgreSQL 15+ melalui Drizzle ORM.
+- Password Argon2id; sesi berbasis cookie HttpOnly dan token hash di database.
+- Zod, jsQR, qrcode, Leaflet/OpenStreetMap, dan @react-pdf/renderer.
+- GitHub Actions, Vitest, dan Playwright browser smoke tests.
+- Pipeline memakai pnpm 10 dengan lockfile format v9.
 
-## Prasyarat
+## Fitur operasional
 
-- Node.js 22 LTS
-- pnpm 9
-- PostgreSQL 15+ (atau Docker untuk development lokal)
+| Area | Kapabilitas |
+|---|---|
+| Akses | Super Admin, Komandan, Personel, Persit |
+| Personel | Pendaftaran, persetujuan, pengelolaan, impor CSV maksimal 500 baris |
+| Gate | Pengelolaan gate dan QR Code |
+| Kehadiran | Transaksi keluar/kembali melalui scan QR dan transaksi database atomik |
+| GPS | Pengiriman lokasi saat DI LUAR; satu lokasi terbaru per personel |
+| Riwayat | Riwayat aktivitas, filter, paginasi |
+| Laporan | PDF maksimal 31 hari dan 5.000 baris |
+| Keamanan | Otorisasi server, audit append-only, validasi input, response headers |
 
-## Instalasi Lokal
+Status kehadiran hanya DI DALAM atau DI LUAR. GPS tidak menentukan status kehadiran.
 
-```bash
-# Clone repository
-git clone <repository-url>
-cd gateops
+## Prasyarat produksi
 
-# Install dependencies
-pnpm install
+- Platform deployment yang mendukung Next.js dan Node.js 22.
+- PostgreSQL 15+ dengan koneksi TLS.
+- Repositori Git dan pipeline deployment.
+- Domain HTTPS untuk penggunaan kamera dan GPS.
+- Secret manager untuk seluruh nilai rahasia.
 
-# Setup environment variables
-cp .env.example .env.local
-# Edit .env.local dengan nilai yang sesuai
+## Environment variables
 
-# Start PostgreSQL (opsional, jika tidak pakai Vercel Postgres)
-docker compose up -d
+| Variabel | Ketentuan |
+|---|---|
+| DATABASE_URL | Wajib; koneksi PostgreSQL |
+| SESSION_SECRET | Wajib; secret acak minimal 32 karakter |
+| INITIAL_ADMIN_CODE | Wajib untuk setup pertama; hapus setelah Super Admin pertama dibuat |
+| CRON_SECRET | Wajib bila endpoint pembersihan sesi dijadwalkan |
 
-# Run database migrations
-pnpm drizzle:migrate
+Buat SESSION_SECRET dengan generator kriptografis, misalnya openssl rand -base64 32. Jangan menggunakan nilai contoh/CI di produksi. Jangan menyimpan file environment produksi di Git. SESSION_SECRET harus konsisten pada seluruh instance aplikasi.
 
-# Start development server
-pnpm dev
-```
+## Deployment dan aktivasi
 
-Aplikasi akan berjalan di `http://localhost:3000`.
+1. Buat project aplikasi dan hubungkan repositori.
+2. Provision PostgreSQL dan simpan DATABASE_URL sebagai secret runtime.
+3. Konfigurasi Node.js 22, SESSION_SECRET, dan INITIAL_ADMIN_CODE.
+4. Install dependency dengan pnpm install --frozen-lockfile.
+5. Jalankan build dengan pnpm build. Script ini menjalankan migrasi Drizzle lalu build Next.js.
+6. Hubungkan domain HTTPS dan verifikasi database.
+7. Pada instalasi baru, buka /setup dan buat Super Admin pertama.
+8. Hapus INITIAL_ADMIN_CODE setelah setup berhasil.
+9. Verifikasi login, akses role, gate/QR, transaksi keluar-kembali, GPS, riwayat, dan laporan.
 
-## Variabel Lingkungan
+Preview deployment harus menggunakan database terpisah dari produksi.
 
-| Variabel | Deskripsi |
-|----------|-----------|
-| `DATABASE_URL` | Koneksi PostgreSQL (otomatis dari Vercel Postgres integration) |
-| `SESSION_SECRET` | String acak minimal 32 karakter (generate: `openssl rand -base64 32`) |
-| `INITIAL_ADMIN_CODE` | Kode sekali pakai untuk setup Super Admin pertama |
+## Endpoint operasional
 
-## Perintah Developer
+| Endpoint | Fungsi |
+|---|---|
+| GET /api/health | Memeriksa koneksi database; HTTP 200 jika query database berhasil |
+| GET /api/setup | Memeriksa apakah Super Admin aktif tersedia |
+| POST /api/setup | Membuat Super Admin pertama; tertutup setelah setup selesai |
+| GET /api/cron/sessions | Menghapus sesi kedaluwarsa lebih dari tujuh hari; memerlukan Bearer CRON_SECRET |
 
-```bash
-pnpm install          # Pasang dependencies
-pnpm dev              # Jalankan development server
-pnpm build            # Build production (termasuk migrasi)
-pnpm start            # Jalankan production server
-pnpm lint             # Lint code
-pnpm typecheck        # TypeScript type checking
-pnpm test             # Unit & integration tests
-pnpm test:e2e         # E2E tests dengan Playwright
-pnpm drizzle:generate # Generate migrasi baru
-pnpm drizzle:migrate  # Jalankan migrasi
-pnpm drizzle:studio   # Buka Drizzle Studio
-```
+Health endpoint hanya memeriksa konektivitas database, bukan seluruh alur bisnis.
 
-## Deployment ke Vercel
+## Keamanan dan data
 
-1. Fork repository ini
-2. Klik tombol **Deploy with Vercel** atau import di dashboard Vercel
-3. Isi environment variables:
-   - `SESSION_SECRET` (generate random string)
-   - `INITIAL_ADMIN_CODE` (random string untuk setup)
-4. Deploy - Database PostgreSQL akan dibuat otomatis via Vercel Marketplace
-5. Setelah build selesai, buka `/setup` untuk membuat Super Admin pertama
+- Gunakan HTTPS; batasi akses platform, database, dan secret berdasarkan kebutuhan tugas.
+- Jangan mencatat password, token sesi/QR/pendaftaran, koordinat GPS, NRP, atau data pribadi.
+- Seluruh respons API memakai Cache-Control: no-store.
+- Header aktif: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, X-Permitted-Cross-Domain-Policies; HSTS aktif pada production.
+- Content Security Policy (CSP) belum dikonfigurasi dan bukan kontrol yang aktif.
+- Login menerapkan rate limiting IP; role non-Super Admin dikunci 15 menit setelah lima kegagalan.
+- Audit log dilindungi sebagai append-only.
+- Perubahan skema hanya melalui migrasi Drizzle yang direview.
 
-## Struktur Proyek
+## Backup, pemulihan, dan pemantauan
 
-```
-gateops/
-├── app/                    # Next.js App Router pages & API routes
-│   ├── (publik)/          # Login, register, setup
-│   ├── (app)/             # Authenticated pages per role
-│   ├── setup/             # First Super Admin setup
-│   └── api/               # Route handlers (scan, GPS, import, health)
-├── components/
-│   ├── ui/                # shadcn/ui components
-│   ├── layout/            # Sidebar, navigation
-│   └── providers.tsx      # React Query, Toast providers
-├── server/
-│   ├── auth/              # Session, crypto, authorization
-│   ├── domain/            # Business logic (personnel, gate, activity, GPS, persit)
-│   ├── db/                # Drizzle schema & client
-│   └── audit/             # Audit logging
-├── lib/                   # Shared utilities (format, constants, utils)
-├── tests/
-│   ├── unit/              # Vitest unit tests
-│   ├── integration/       # Vitest integration tests
-│   └── e2e/               # Playwright E2E tests
-├── drizzle/               # SQL migrations
-└── docs/
-    └── production.md      # Production operations
-```
+Aktifkan backup otomatis dan point-in-time recovery sesuai kemampuan penyedia PostgreSQL. Tetapkan retensi sesuai kebijakan organisasi dan lakukan uji restore berkala. Lihat docs/production.md.
 
-## Role & Akses
+Pantau ketersediaan, p95/p99 latency, error rate, koneksi database, pool wait, lock wait, deadlock, query lambat, serta resource aplikasi/database. Jangan menyimpulkan kapasitas produksi hanya dari keberhasilan CI; lihat docs/performance-scalability.md.
 
-| Fitur | Super Admin | Komandan | Personel | Persit |
-|-------|-------------|----------|----------|--------|
-| Dashboard Komando | ✓ | ✓ | | |
-| Data Personel | ✓ | ✓ | | |
-| Scan QR Keluar/Masuk | | | ✓ | |
-| GPS Tracking | ✓ | ✓ | | |
-| Riwayat & Laporan | ✓ | ✓ | ✓ (own) | |
-| Keluarga (Persit) | ✓ | | | ✓ |
-| Pengelolaan (Gate, Akun, Audit) | ✓ | | | |
+## Quality assurance pipeline
 
-## Fitur Utama
+GitHub Actions menjalankan instalasi dependency dengan lockfile, migrasi PostgreSQL, typecheck, lint, unit/integration tests Vitest, dan Playwright browser smoke tests setelah job validasi berhasil. Pipeline saat ini tidak menjalankan full E2E suite, production build, atau dependency vulnerability audit. Lulus pipeline tidak menggantikan gerbang rilis dan verifikasi operasional.
 
-1. **Autentikasi** - Username/password, HttpOnly cookie, lockout 15 menit (non-Super Admin), rate limit IP
-2. **Pendaftaran Personel** - Link publik yang bisa dinyalakan/matikan, persetujuan Super Admin
-3. **Manajemen Personel** - CRUD, impor CSV (500 baris max)
-4. **Gate & QR Code** - Token 256-bit, hanya hash tersimpan, regenerasi QR
-5. **Transaksi Keluar/Masuk** - Scan QR, form tujuan/keperluan, atomic transaction
-6. **GPS Tracking** - Otomatis aktif saat DI LUAR, interval 2 menit, status AKTIF/OFFLINE/TIDAK AKTIF
-7. **Dashboard** - Komando (Super Admin/Komandan), Beranda (Personel), Keluarga (Persit)
-8. **Riwayat & Laporan PDF** - Filter, paginasi, max 31 hari & 5000 baris
-9. **Audit Log** - Append-only, trigger database, tidak bisa dihapus
-10. **Setup** - Halaman `/setup` untuk Super Admin pertama
+## Referensi
 
-## Testing
+- Spesifikasi Produk: docs/PRD.md
+- Panduan Operasi Produksi: docs/production.md
+- Kapasitas dan Performa: docs/performance-scalability.md
+- Standar Operasional: docs/AGENTS.md
 
-```bash
-# Unit & integration tests
-pnpm test
-
-# E2E tests (requires running dev server)
-pnpm test:e2e
-```
-
-## CI/CD
-
-GitHub Actions menjalankan pada setiap PR ke `main`:
-1. Lint & format
-2. TypeScript typecheck
-3. Unit tests
-4. Integration tests (Postgres container)
-5. E2E tests (Playwright)
-6. Build
-7. Dependency audit
-
-## Lisensi
-
-Proprietary - Internal use only.
+Lisensi: Proprietary — penggunaan internal.
