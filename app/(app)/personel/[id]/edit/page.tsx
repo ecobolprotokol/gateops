@@ -96,7 +96,7 @@ export default function EditPersonnelPage({ params }: EditPersonnelPageProps) {
       Object.entries(formData).forEach(([key, value]) => body.set(key, value));
       const data = await updatePersonnelAction(String(id), body);
       if ("error" in data) {
-        setError(data.error);
+        setError(String(data.error ?? "Gagal memperbarui data personel."));
         return;
       }
 
