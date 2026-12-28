@@ -69,7 +69,7 @@ export async function changePasswordAction(formData: FormData) {
     return { error: "Password baru harus berbeda dari password lama." };
   }
 
-  const result = await changePassword(session.account.id, currentPassword, newPassword);
+  const result = await changePassword(session.account.id, currentPassword, newPassword, session.session.id);
   if (!result.success) return { error: result.error };
 
   revalidatePath("/pengaturan");
