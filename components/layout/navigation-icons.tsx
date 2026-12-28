@@ -1,0 +1,36 @@
+import * as React from "react";
+import {
+  LayoutDashboard,
+  Users,
+  MapPin,
+  History,
+  UserCheck,
+  Settings,
+  DoorOpen,
+  UserPlus,
+  UserCog,
+  FileText,
+  Home,
+  QrCode,
+  Activity,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "lucide-react";
+
+export const iconMap: Record<string, React.ReactNode> = {
+  LayoutDashboard: <LayoutDashboard className="h-5 w-5" aria-hidden="true" />,
+  Users: <Users className="h-5 w-5" aria-hidden="true" />,
+  MapPin: <MapPin className="h-5 w-5" aria-hidden="true" />,
+  History: <History className="h-5 w-5" aria-hidden="true" />,
+  UserCheck: <UserCheck className="h-5 w-5" aria-hidden="true" />,
+  Settings: <Settings className="h-5 w-5" aria-hidden="true" />,
+  DoorOpen: <DoorOpen className="h-5 w-5" aria-hidden="true" />,
+  UserPlus: <UserPlus className="h-5 w-5" aria-hidden="true" />,
+  UserCog: <UserCog className="h-5 w-5" aria-hidden="true" />,
+  FileText: <FileText className="h-5 w-5" aria-hidden="true" />,
+  Home: <Home className="h-5 w-5" aria-hidden="true" />,
+  QrCode: <QrCode className="h-5 w-5" aria-hidden="true" />,
+  Activity: <Activity className="h-5 w-5" aria-hidden="true" />,
+  ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
+  SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
+};
