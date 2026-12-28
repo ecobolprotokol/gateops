@@ -1,11 +1,7 @@
 "use server";
 
-import { getSession, createSession, revokeSession, revokeAllSessions, clearSessionCookie, changePassword, forceChangePassword, resetPasswordByAdmin, verifyLogin } from "@/server/auth/session";
-import { getDb } from "@/server/db/client";
-import { accounts, sessions } from "@/server/db/schema";
-import { eq } from "drizzle-orm";
-import { hashPassword, verifyPassword, generateTempPassword } from "@/server/auth/crypto";
-import { createAuditLog } from "@/server/audit";
+import { getSession, createSession, revokeSession, clearSessionCookie, changePassword, forceChangePassword, verifyLogin } from "@/server/auth/session";
+import { resetAccountPassword } from "@/server/domain/account";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { headers } from "next/headers";
@@ -109,13 +105,7 @@ export async function resetPasswordByAdminAction(accountId: string) {
     return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
   }
 
-  const tempPassword = generateTempPassword();
-  const newHash = await hashPassword(tempPassword);
-
-  await getDb().update(accounts).set({ passwordHash: newHash, mustChangePassword: true, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeAllSessions(accountId);
-
-  await createAuditLog(session.account, "PASSWORD_RESET", "account", accountId, {});
+  const { tempPassword } = await resetAccountPassword(session.account, accountId);
 
   revalidatePath("/pengelolaan/akun");
   return { tempPassword };
