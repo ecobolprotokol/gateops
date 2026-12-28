@@ -1,6 +1,6 @@
 // import "server-only"; // Temporarily disabled for test compatibility
 
-import { eq, and, ne, lt } from "drizzle-orm";
+import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
 import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
@@ -14,33 +14,28 @@ const RATE_LIMIT_MAX_ATTEMPTS = 5;
 export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
   const db = getDb();
   const now = new Date();
-  const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
+  const nextWindowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
+  const nextExpiresAt = new Date(now.getTime() + RATE_LIMIT_WINDOW_MS);
 
-  const result = await db.select().from(rateLimits).where(eq(rateLimits.key, ip)).limit(1);
-  const entry = result[0];
+  // A single atomic UPSERT prevents concurrent requests from overwriting counters.
+  const [entry] = await db.insert(rateLimits).values({
+    key: ip,
+    count: 1,
+    windowStart: now,
+    expiresAt: nextExpiresAt,
+  }).onConflictDoUpdate({
+    target: rateLimits.key,
+    set: {
+      count: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN 1 ELSE ${rateLimits.count} + 1 END`,
+      windowStart: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN ${now} ELSE ${rateLimits.windowStart} END`,
+      expiresAt: sql`CASE WHEN ${rateLimits.expiresAt} <= ${now} THEN ${nextExpiresAt} ELSE ${rateLimits.expiresAt} END`,
+    },
+  }).returning({ count: rateLimits.count, expiresAt: rateLimits.expiresAt });
 
-  if (!entry) {
-    await db.insert(rateLimits).values({
-      key: ip,
-      count: 1,
-      windowStart: now,
-      expiresAt: new Date(now.getTime() + RATE_LIMIT_WINDOW_MS),
-    });
-    return { allowed: true };
-  }
+  if (entry.count <= RATE_LIMIT_MAX_ATTEMPTS) return { allowed: true };
 
-  if (entry.expiresAt < now) {
-    await db.update(rateLimits).set({ count: 1, windowStart: now, expiresAt: new Date(now.getTime() + RATE_LIMIT_WINDOW_MS) }).where(eq(rateLimits.key, ip));
-    return { allowed: true };
-  }
-
-  if (entry.count >= RATE_LIMIT_MAX_ATTEMPTS) {
-    const retryAfter = Math.ceil((entry.expiresAt.getTime() - now.getTime()) / 1000);
-    return { allowed: false, retryAfter };
-  }
-
-  await db.update(rateLimits).set({ count: entry.count + 1 }).where(eq(rateLimits.key, ip));
-  return { allowed: true };
+  const retryAfter = Math.max(1, Math.ceil((entry.expiresAt.getTime() - now.getTime()) / 1000));
+  return { allowed: false, retryAfter };
 }
 
 export async function createSession(accountId: string): Promise<string> {
@@ -180,17 +175,19 @@ export async function verifyLogin(username: string, password: string, ip?: strin
 
 async function handleFailedLogin(accountId: string): Promise<void> {
   const db = getDb();
-  const result = await db.select({ failedLoginCount: accounts.failedLoginCount }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
-  const current = await db.select({ failedLoginCount: accounts.failedLoginCount, lockedUntil: accounts.lockedUntil }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   const now = new Date();
-  const previousCount = current[0]?.lockedUntil && current[0].lockedUntil <= now ? 0 : (result[0]?.failedLoginCount ?? 0);
-  const newCount = previousCount + 1;
+  const lockUntil = new Date(now.getTime() + LOCKOUT_DURATION_MS);
 
-  if (newCount >= MAX_FAILED_ATTEMPTS) {
-    await db.update(accounts).set({ failedLoginCount: newCount, lockedUntil: new Date(Date.now() + LOCKOUT_DURATION_MS), updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  } else {
-    await db.update(accounts).set({ failedLoginCount: newCount, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  }
+  // Increment and lock decision are evaluated by PostgreSQL in one UPDATE.
+  await db.update(accounts).set({
+    failedLoginCount: sql`CASE WHEN ${accounts.lockedUntil} IS NOT NULL AND ${accounts.lockedUntil} <= ${now} THEN 1 ELSE ${accounts.failedLoginCount} + 1 END`,
+    lockedUntil: sql`CASE
+      WHEN ${accounts.lockedUntil} IS NOT NULL AND ${accounts.lockedUntil} <= ${now} THEN NULL
+      WHEN ${accounts.failedLoginCount} + 1 >= ${MAX_FAILED_ATTEMPTS} THEN ${lockUntil}
+      ELSE ${accounts.lockedUntil}
+    END`,
+    updatedAt: now,
+  }).where(eq(accounts.id, accountId));
 }
 
 export async function changePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
