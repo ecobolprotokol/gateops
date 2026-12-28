@@ -193,7 +193,7 @@ async function handleFailedLogin(accountId: string): Promise<void> {
   }
 }
 
-export async function changePassword(accountId: string, currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+export async function changePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
   const db = getDb();
   const result = await db.select({ passwordHash: accounts.passwordHash }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   const account = result[0];
@@ -207,7 +207,7 @@ export async function changePassword(accountId: string, currentPassword: string,
 
   const newHash = await hashPassword(newPassword);
   await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: false, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeOtherSessions(accountId, "");
+  await revokeOtherSessions(accountId, currentSessionId);
 
   return { success: true };
 }
