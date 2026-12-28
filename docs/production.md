@@ -1,88 +1,115 @@
-# Production Operations
+# Panduan Operasi Produksi GATEOPS
 
-Panduan operasi production GATEOPS.
+Dokumen ini menetapkan prosedur operasi deployment GATEOPS, perlindungan data, backup, pemulihan, pemantauan, dan penanganan insiden untuk instalasi yang melayani data personel sebenarnya.
 
-## Backup & Pemulihan
+## 1. Tanggung jawab operasional
 
-### Backup Otomatis
-- Frekuensi dan retensi mengikuti paket serta konfigurasi penyedia database (Neon/Vercel Postgres).
+Pemilik layanan menetapkan operator untuk platform aplikasi/domain, database dan backup, pengelolaan secret, pemantauan, serta penanganan insiden. Akses produksi diberikan berdasarkan kebutuhan tugas dan dicabut ketika tidak lagi diperlukan. Gunakan akun individual pada platform penyedia.
+
+## 2. Konfigurasi produksi
+
+| Variabel | Ketentuan |
+|---|---|
+| DATABASE_URL | Koneksi PostgreSQL produksi dengan TLS dan hak akses minimum |
+| SESSION_SECRET | Secret acak minimal 32 karakter; konsisten pada seluruh instance |
+| INITIAL_ADMIN_CODE | Kode kuat untuk Super Admin pertama; hapus setelah setup selesai |
+| CRON_SECRET | Secret khusus scheduler sesi; wajib jika endpoint cron diaktifkan |
+
+Simpan nilai pada secret manager. Jangan menaruh secret di repository, build log, issue, atau dokumentasi. Gunakan database terpisah untuk preview dan pengujian.
+
+## 3. Aktivasi instalasi
+
+1. Provision PostgreSQL dan konfigurasi DATABASE_URL.
+2. Konfigurasi SESSION_SECRET dan INITIAL_ADMIN_CODE.
+3. Deploy menggunakan Node.js 22, pnpm install --frozen-lockfile, dan pnpm build.
+4. Build menjalankan migrasi Drizzle sebelum next build; kegagalan migrasi harus menghentikan deployment.
+5. Verifikasi GET /api/health menghasilkan HTTP 200.
+6. Pada instalasi baru, buka /setup dan buat Super Admin pertama.
+7. Hapus INITIAL_ADMIN_CODE dari environment produksi setelah setup.
+8. Verifikasi login, akses role, gate/QR, transaksi keluar-kembali, GPS, riwayat, dan laporan.
+
+Jangan jalankan setup ulang pada instalasi yang sudah memiliki Super Admin aktif.
+
+## 4. Gerbang rilis
+
+Sebelum deployment dipromosikan, pastikan pipeline yang berlaku selesai tanpa kegagalan, migrasi direview, backup tersedia, environment menggunakan nilai produksi, database target benar, health check berhasil, dan alur bisnis penting diverifikasi. Operator harus memahami rollback aplikasi dan pemulihan database.
+
+CI yang tersedia menjalankan instalasi dependency terkunci, migrasi PostgreSQL, typecheck, lint, unit/integration tests, dan Playwright browser smoke tests. CI tidak menjalankan full E2E suite, production build, atau dependency vulnerability audit. Jangan menganggap pemeriksaan tersebut telah dilakukan oleh pipeline.
+
+## 5. Backup dan pemulihan
+
+### Kebijakan backup
+
+- Aktifkan backup otomatis pada penyedia database.
 - Aktifkan point-in-time recovery bila tersedia.
-- Lakukan uji pemulihan sebelum rilis pertama dan secara berkala.
+- Tetapkan retensi sesuai kebijakan organisasi dan kebutuhan pemulihan.
+- Batasi akses backup karena memuat data personel dan aktivitas.
+- Verifikasi pengaturan aktual pada dashboard penyedia; jangan mengasumsikan fitur aktif secara default.
 
-### Pemulihan
-1. Gunakan fitur restore penyedia database.
-2. Pilih titik waktu recovery yang sesuai.
-3. Verifikasi integritas data dan alur aplikasi setelah restore.
+### Prosedur restore
 
-## Checklist Rilis
+1. Deklarasikan insiden dan tunjuk operator pemulihan.
+2. Batasi mutasi aplikasi jika diperlukan untuk menjaga konsistensi.
+3. Pilih backup/titik waktu pemulihan yang disetujui.
+4. Pulihkan ke database terisolasi terlebih dahulu bila memungkinkan.
+5. Verifikasi skema, relasi, akun, aktivitas, dan audit log.
+6. Arahkan aplikasi ke database hasil pemulihan setelah persetujuan pemilik layanan.
+7. Verifikasi health endpoint dan alur bisnis utama.
+8. Catat titik pemulihan, potensi kehilangan data, durasi, dan tindakan korektif.
 
-### Pre-deployment
-- [ ] CI lulus: lint, typecheck, unit, integration, dan build.
-- [ ] Dependency audit tidak memiliki kerentanan high/critical yang belum dimitigasi.
-- [ ] Migrasi database telah direview.
-- [ ] Environment variables telah dikonfigurasi di platform deployment.
-- [ ] `DATABASE_URL`, `SESSION_SECRET`, dan `INITIAL_ADMIN_CODE` tersedia dan bernilai kuat.
-- [ ] `CRON_SECRET` tersedia bila cron cleanup diaktifkan.
+Lakukan uji restore berkala. Backup yang belum pernah diuji tidak boleh dianggap sebagai bukti pemulihan berhasil.
 
-### Deployment
-- [ ] Deploy melalui pipeline yang disetujui.
-- [ ] Build production berhasil.
-- [ ] Migrasi database dijalankan melalui langkah deployment yang eksplisit dan terkontrol.
-- [ ] `GET /api/health` mengembalikan HTTP 200.
+## 6. Migrasi dan rollback
 
-### Post-deployment
-- [ ] Buat Super Admin pertama hanya pada instalasi baru.
-- [ ] Verifikasi login dan penggantian password awal.
-- [ ] Uji pembuatan gate/QR, registrasi personel, scan keluar/masuk, GPS, dan laporan.
+Migrasi skema dikelola melalui Drizzle dan bersifat forward-only. Jangan mengubah skema manual atau menjalankan down migration yang tidak disediakan. Gunakan pola expand-contract dan pastikan kompatibilitas versi aplikasi. Jika deployment bermasalah, rollback aplikasi hanya ke versi yang kompatibel dengan skema aktif. Kerusakan data memerlukan prosedur restore database; rollback aplikasi tidak memulihkan data.
 
-## Monitoring
+## 7. Pemantauan dan alert
 
-Pantau p95 latency, error rate per endpoint, jumlah sesi aktif, volume laporan GPS, koneksi database, dan kegagalan migrasi. Jangan mencatat password, session/QR/registration token, koordinat GPS, NRP, atau data pribadi dalam log aplikasi.
+| Area | Sinyal |
+|---|---|
+| Ketersediaan | HTTP 5xx, health check, kegagalan koneksi database |
+| Performa | p50/p95/p99 latency, throughput, timeout |
+| Database | CPU, memori, koneksi aktif, pool wait, lock wait, deadlock, query lambat |
+| Aplikasi | CPU, memori, restart, error runtime |
+| Deployment | build gagal, migrasi gagal, perubahan environment |
+| Keamanan | kegagalan login, lonjakan rate limit, akses tidak sah |
 
-## Skalabilitas
+Log tidak boleh memuat password, token, koordinat GPS, NRP, tujuan, keperluan, atau isi CSV. Gunakan request ID untuk korelasi tanpa data pribadi. GET /api/health hanya memeriksa query database sederhana, bukan seluruh fungsi aplikasi.
 
-Angka kapasitas dan target latency harus divalidasi melalui load test pada konfigurasi database dan deployment yang sebenarnya; angka desain bukan jaminan kapasitas.
+## 8. Kontrol keamanan aktif
 
-## Rollback
+Header yang dikonfigurasi aplikasi:
+- X-Content-Type-Options: nosniff
+- X-Frame-Options: DENY
+- Referrer-Policy: strict-origin-when-cross-origin
+- Permissions-Policy: camera=(self), geolocation=(self)
+- X-Permitted-Cross-Domain-Policies: none
+- Strict-Transport-Security: max-age=63072000; includeSubDomains pada production
+- Cache-Control: no-store, max-age=0 pada seluruh endpoint API
 
-### Application
-Gunakan rollback deployment platform setelah memastikan kompatibilitas dengan skema database aktif.
+Content Security Policy belum dikonfigurasi dan bukan kontrol aktif. Kontrol autentikasi mencakup Argon2id, session token hash dengan cookie HttpOnly, rate limit login IP, lockout 15 menit setelah lima kegagalan untuk role non-Super Admin, validasi/otorisasi server, dan audit append-only.
 
-### Database
-Migrasi bersifat forward-only. Utamakan pola expand-contract dan pemulihan backup/PITR untuk insiden data.
+Reverse proxy harus dikonfigurasi agar alamat IP klien yang diteruskan tepercaya. Jangan menganggap header IP yang dikirim langsung oleh klien sebagai identitas tepercaya.
 
-## Keamanan
+## 9. Pembersihan sesi terjadwal
 
-### Response headers
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: DENY`
-- `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy` membatasi kamera dan geolocation ke origin sendiri.
-- `Strict-Transport-Security` aktif pada production.
-- Seluruh endpoint `/api/*` mengirim `Cache-Control: no-store` karena respons dapat memuat data akun, aktivitas, dan lokasi.
+GET /api/cron/sessions menghapus sesi yang kedaluwarsa lebih dari tujuh hari. Endpoint membutuhkan header Authorization: Bearer <CRON_SECRET>. Repository tidak menetapkan jadwal cron. Jika pembersihan terjadwal diaktifkan, konfigurasi scheduler platform/eksternal untuk memanggil endpoint setiap hari. Simpan CRON_SECRET pada secret store scheduler dan platform; jangan menaruhnya pada URL atau log.
 
-Content Security Policy belum dipaksakan. Kebijakan CSP yang memblokir inline script harus diterapkan bersama strategi nonce/hash yang kompatibel dengan Next.js, lalu diuji pada seluruh halaman dan integrasi peta.
+## 10. Penanganan gangguan
 
-### Rate limiting
-- Login menggunakan batas 5 percobaan per 15 menit per alamat IP ketika alamat IP tersedia.
-- Pastikan reverse proxy tepercaya mengisi `x-real-ip`; jangan mempercayai header forwarding yang dapat dikirim langsung oleh klien.
-- Endpoint setup tidak menggunakan limiter IP yang sama saat ini; lindungi akses setup melalui kode awal yang kuat dan pantau percobaan gagal.
+- **Aplikasi tidak tersedia:** periksa deployment, runtime logs, health endpoint, konektivitas database, dan koneksi pool. Evaluasi rollback dengan memperhatikan kompatibilitas skema.
+- **Migrasi gagal:** hentikan promosi deployment, simpan log tanpa secret, periksa status migrasi dan koneksi. Jangan mengubah tabel migrasi/skema manual untuk melewati kegagalan.
+- **Transaksi QR gagal:** periksa sesi, gate, koneksi, dan lock contention. Konflik dapat menghasilkan HTTP 409. Jangan retry otomatis; periksa aktivitas sebelum tindakan lanjutan.
+- **GPS tidak diperbarui:** periksa izin browser, HTTPS, status DI LUAR, dan jaringan. GPS tidak menentukan status kehadiran.
+- **Dugaan insiden keamanan:** batasi dampak, amankan bukti, rotasi secret terdampak, tinjau audit log dan akses platform, lalu ikuti kebijakan pelaporan organisasi.
 
-### Session cleanup
-Endpoint `GET /api/cron/sessions` memerlukan `Authorization: Bearer <CRON_SECRET>` dan menghapus sesi yang kedaluwarsa lebih dari tujuh hari. Jadwalkan hanya jika cron cleanup memang diperlukan.
+## 11. Kapasitas layanan
 
-## Troubleshooting
+Kapasitas desain dan target waktu respons harus diverifikasi pada lingkungan pra-produksi yang merepresentasikan konfigurasi produksi. Lihat performance-scalability.md. Jangan menyatakan kapasitas terjamin tanpa hasil pengukuran yang dapat direproduksi.
 
-### Build atau migrasi gagal
-Periksa log deployment, `DATABASE_URL`, status migrasi, dan kompatibilitas skema. Jangan melakukan rollback skema secara manual tanpa rencana pemulihan.
+## 12. Referensi
 
-### GPS tidak update
-Periksa izin browser, tab aktif, dan konektivitas jaringan.
-
-### QR scan gagal
-Pastikan izin kamera tersedia, QR masih valid, dan gate berstatus AKTIF.
-
-## Kontak Darurat
-- Vercel Support: melalui dashboard penyedia.
-- Database Provider: melalui kanal support penyedia.
-- Application Logs: dashboard log deployment.
+- README GATEOPS: ../README.md
+- Spesifikasi Produk: PRD.md
+- Kapasitas dan Performa: performance-scalability.md
+- Standar Operasional: AGENTS.md
