@@ -87,11 +87,11 @@ export async function processScan(
           personnelAccountId: personnelId,
           latitude: null,
           longitude: null,
-          permissionState: "GRANTED",
+          permissionState: "DENIED",
           gpsUpdatedAt: now,
         }).onConflictDoUpdate({
           target: gpsLocations.personnelAccountId,
-          set: { latitude: null, longitude: null, permissionState: "GRANTED", gpsUpdatedAt: now },
+          set: { latitude: null, longitude: null, permissionState: "DENIED", gpsUpdatedAt: now },
         });
       }
 
