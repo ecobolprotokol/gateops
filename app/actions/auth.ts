@@ -17,9 +17,9 @@ export async function loginAction(formData: FormData) {
   
   // Get client IP from headers
   const headersList = await headers();
-  const forwarded = headersList.get("x-forwarded-for");
-  const realIp = headersList.get("x-real-ip");
-  const ip = forwarded ? forwarded.split(",")[0].trim() : realIp || undefined;
+  // Use only the reverse-proxy supplied client address. x-forwarded-for is
+  // client-controlled unless every proxy hop is explicitly trusted.
+  const ip = headersList.get("x-real-ip") || undefined;
 
   if (!username || !password) {
     return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
