@@ -14,6 +14,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const canReadAll = hasPermission(session.account, "activity:read");
     const canReadOwn = hasPermission(session.account, "activity:read:own");
     if (!canReadAll && !canReadOwn) requirePermission(session.account, "activity:read");
+    requirePermission(session.account, canReadAll ? "activity:read" : "activity:read:own");
 
     const activity = await getActivityById(id, canReadAll ? undefined : session.account.id);
     if (!activity) return Response.json({ error: { code: ERROR_CODES.NOT_FOUND, message: getErrorMessage(ERROR_CODES.NOT_FOUND) } }, { status: 404 });
@@ -36,7 +37,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "UNAUTHENTICATED") return Response.json({ error: { code: ERROR_CODES.UNAUTHENTICATED, message: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) } }, { status: 401 });
-    if (message === "FORBIDDEN" || message.startsWith("FORBIDDEN:")) return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: getErrorMessage(ERROR_CODES.FORBIDDEN) } }, { status: 403 });
+    if (message === "FORBIDDEN" || message.startsWith("FORBIDDEN:") || message === "MUST_CHANGE_PASSWORD") return Response.json({ error: { code: message === "MUST_CHANGE_PASSWORD" ? ERROR_CODES.MUST_CHANGE_PASSWORD : ERROR_CODES.FORBIDDEN, message: getErrorMessage(message === "MUST_CHANGE_PASSWORD" ? ERROR_CODES.MUST_CHANGE_PASSWORD : ERROR_CODES.FORBIDDEN) } }, { status: 403 });
     return Response.json({ error: { code: ERROR_CODES.INTERNAL_ERROR, message: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) } }, { status: 500 });
   }
 }
