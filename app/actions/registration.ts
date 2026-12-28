@@ -6,6 +6,8 @@ import { getRegistrationLink, enableRegistrationLink, disableRegistrationLink, r
 import { registerPersonnel, type PersonnelInput } from "@/server/domain/personnel";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
+import { personnelSchema } from "@/server/domain/personnel";
+import { z } from "zod";
 
 export async function getRegistrationLinkAction() {
   const session = await getSession();
@@ -51,16 +53,22 @@ export async function regenerateRegistrationLinkAction() {
 }
 
 export async function validateRegistrationTokenAction(token: string) {
-  return validateRegistrationToken(token);
+  const parsed = z.string().min(32).max(256).safeParse(token);
+  if (!parsed.success) return false;
+  return validateRegistrationToken(parsed.data);
 }
 
-export async function registerPersonnelAction(data: {
-  nrp: string;
-  nama: string;
-  pangkat: string;
-  jabatan: string;
-  username: string;
-  password: string;
-}) {
-  return registerPersonnel(data as PersonnelInput);
+export async function registerPersonnelAction(token: string, data: PersonnelInput) {
+  const tokenResult = z.string().min(32).max(256).safeParse(token);
+  const inputResult = personnelSchema.safeParse(data);
+  if (!tokenResult.success || !inputResult.success) {
+    return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
+  }
+  const active = await validateRegistrationToken(tokenResult.data);
+  if (!active) return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  try {
+    return await registerPersonnel(inputResult.data);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
+  }
 }
