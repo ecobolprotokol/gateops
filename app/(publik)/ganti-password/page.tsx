@@ -95,7 +95,7 @@ function ChangePasswordPageContent() {
         ? await forceChangePasswordAction(body)
         : await changePasswordAction(body);
       if ("error" in data) {
-        setError(data.error);
+        setError(String(data.error ?? "Ganti password gagal."));
         return;
       }
 
