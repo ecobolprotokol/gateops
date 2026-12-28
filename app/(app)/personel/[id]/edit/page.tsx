@@ -32,7 +32,7 @@ export default function EditPersonnelPage({ params }: EditPersonnelPageProps) {
     getPersonnelByIdAction(String(id)).then(data => {
       if (!active) return;
       if (!data || "error" in data) {
-        setError(data && "error" in data ? data.error : "Personel tidak ditemukan.");
+        setError(data && "error" in data ? String(data.error) : "Personel tidak ditemukan.");
         return;
       }
       const values = { nama: data.nama, pangkat: data.pangkat ?? "", jabatan: data.jabatan ?? "", username: data.username };
