@@ -3,9 +3,8 @@
 import { eq, and, or, ilike, desc, asc, count, ne } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, activities, sessions, type Account, type NewAccount } from "../db/schema";
-import { hashPassword, verifyPassword } from "../auth/crypto";
+import { hashPassword, verifyPassword, generateTempPassword } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
-import { resetPasswordByAdmin } from "../auth/session";
 import { z } from "zod";
 
 export const accountSchema = z.object({
@@ -138,8 +137,18 @@ export async function resetAccountPassword(actor: Account, accountId: string): P
     const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
 
-    const { tempPassword } = await resetPasswordByAdmin(accountId);
+    const tempPassword = generateTempPassword();
+    const passwordHash = await hashPassword(tempPassword);
+    const now = new Date();
 
+    await tx.update(accounts).set({
+      passwordHash,
+      mustChangePassword: true,
+      failedLoginCount: 0,
+      lockedUntil: null,
+      updatedAt: now,
+    }).where(eq(accounts.id, accountId));
+    await tx.update(sessions).set({ revokedAt: now }).where(eq(sessions.accountId, accountId));
     await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, {});
 
     return { tempPassword };
