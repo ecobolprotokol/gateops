@@ -46,7 +46,7 @@ jobs:
         run: pnpm lint
       - name: Unit and integration tests
         # Integration suites share a database and contain cleanup hooks; run them in one worker.
-        run: pnpm test -- --no-file-parallelism --maxWorkers=1 --minWorkers=1
+        run: pnpm exec vitest run --no-file-parallelism --maxWorkers=1 --minWorkers=1
 
   e2e-smoke:
     runs-on: ubuntu-latest
