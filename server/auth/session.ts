@@ -4,7 +4,7 @@ import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
 import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
-import { hashToken, generateSessionToken, verifyPassword, hashPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
+import { hashToken, generateSessionToken, verifyPassword, hashPassword, generateTempPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
@@ -149,7 +149,9 @@ export async function verifyLogin(username: string, password: string, ip?: strin
   }
 
   if (!passwordValid) {
-    if (account) {
+    // Super Admin accounts are exempt from account-level lockout by policy.
+    // IP-level rate limiting remains available at the login boundary.
+    if (account && account.role !== "SUPER_ADMIN") {
       await handleFailedLogin(account.id);
     }
     return { account: account!, error: "Username atau password salah." };

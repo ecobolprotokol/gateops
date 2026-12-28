@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     }
 
     const input = {
-      permissionState,
+      permissionState: permissionState as "GRANTED" | "DENIED",
       latitude: permissionState === "GRANTED" ? numericLatitude : undefined,
       longitude: permissionState === "GRANTED" ? numericLongitude : undefined,
     };
