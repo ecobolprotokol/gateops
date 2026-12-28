@@ -35,6 +35,7 @@ interface GPSData {
 export default function GPSPage() {
   const [gpsData, setGpsData] = React.useState<GPSData[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
   const [category, setCategory] = React.useState<"PERSONEL" | "PERSIT">("PERSONEL");
 
   React.useEffect(() => {
@@ -44,9 +45,15 @@ export default function GPSPage() {
         const res = await fetch("/api/gps");
         if (!res.ok) throw new Error("Gagal mengambil data GPS");
         const data = await res.json();
-        if (mounted && Array.isArray(data.data)) setGpsData(data.data);
+        if (mounted && Array.isArray(data.data)) {
+          setGpsData(data.data);
+          setLoadError(false);
+        } else if (mounted) {
+          setLoadError(true);
+        }
       } catch {
         // Keep the last successful data visible if a refresh fails.
+        if (mounted) setLoadError(true);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -90,11 +97,17 @@ export default function GPSPage() {
           <h1 className="text-page-title font-semibold tracking-tight">GPS Tracking</h1>
           <p className="mt-1 text-sm text-text-secondary">Pantau lokasi akun yang sedang berada di luar area.</p>
         </div>
-        <div className="flex w-full gap-2 sm:w-auto">
-          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSONEL" ? "default" : "outline"} onClick={() => setCategory("PERSONEL")}>Personel</Button>
-          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSIT" ? "default" : "outline"} onClick={() => setCategory("PERSIT")}>Keluarga</Button>
+        <div className="flex w-full gap-2 sm:w-auto" aria-label="Pilih kategori pemantauan">
+          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSONEL" ? "default" : "outline"} aria-pressed={category === "PERSONEL"} onClick={() => setCategory("PERSONEL")}>Personel</Button>
+          <Button className="flex-1 sm:flex-none" size="sm" variant={category === "PERSIT" ? "default" : "outline"} aria-pressed={category === "PERSIT"} onClick={() => setCategory("PERSIT")}>Keluarga</Button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="status">
+          Data GPS belum berhasil diperbarui. {gpsData.length > 0 ? "Data terakhir yang berhasil dimuat tetap ditampilkan." : "Periksa koneksi Anda; sistem akan mencoba kembali secara otomatis."}
+        </div>
+      )}
 
       <div className="grid min-w-0 items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.85fr)]">
         <div className="min-w-0">

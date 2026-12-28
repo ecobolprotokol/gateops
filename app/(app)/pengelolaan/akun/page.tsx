@@ -7,7 +7,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface AccountPageProps {
   searchParams: Promise<{ search?: string; role?: string; status?: string; page?: string }>;
@@ -16,9 +16,10 @@ interface AccountPageProps {
 export default async function AccountPage({ searchParams }: AccountPageProps) {
   const params = await searchParams;
   const search = params.search || "";
-  const role = (params.role as "SUPER_ADMIN" | "KOMANDAN" | "ALL") || "ALL";
-  const status = (params.status as "AKTIF" | "NONAKTIF" | "ALL") || "ALL";
-  const page = parseInt(params.page || "1", 10);
+  const role = params.role === "SUPER_ADMIN" || params.role === "KOMANDAN" ? params.role : "ALL";
+  const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const result = await getAccountListAction({ search, role, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];
@@ -33,7 +34,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           <p className="text-text-secondary mt-1">Kelola akun Super Admin dan Komandan</p>
         </div>
         <Button asChild>
-          <a href="/pengelolaan/akun/baru">Tambah Akun</a>
+          <Link href="/pengelolaan/akun/baru">Tambah Akun</Link>
         </Button>
       </div>
 
@@ -91,10 +92,10 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="sm" asChild>
-                          <a href={`/pengelolaan/akun/${account.id}/edit`}>Ubah</a>
+                          <Link href={`/pengelolaan/akun/${account.id}/edit`}>Ubah</Link>
                         </Button>
                         <Button variant="ghost" size="sm" asChild>
-                          <a href={`/pengelolaan/akun/${account.id}`}>Detail</a>
+                          <Link href={`/pengelolaan/akun/${account.id}`}>Detail</Link>
                         </Button>
                       </TableCell>
                     </TableRow>

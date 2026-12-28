@@ -24,6 +24,12 @@ export default async function KomandoDashboard() {
   const recentActivities = Array.isArray(recentActivitiesResult) ? recentActivitiesResult : [];
   const activeActivities = Array.isArray(activeActivitiesResult) ? activeActivitiesResult : [];
   const gpsData = Array.isArray(gpsResult) ? gpsResult : [];
+  const failedSections = [
+    !statsResult || "error" in statsResult ? "ringkasan" : null,
+    !Array.isArray(recentActivitiesResult) ? "aktivitas terbaru" : null,
+    !Array.isArray(activeActivitiesResult) ? "aktivitas aktif" : null,
+    !Array.isArray(gpsResult) ? "GPS" : null,
+  ].filter(Boolean);
 
   return (
     <div className="space-y-4">
@@ -34,6 +40,12 @@ export default async function KomandoDashboard() {
         </div>
         <p className="text-xs text-text-tertiary">Data personel dan keluarga dihitung terpisah</p>
       </header>
+
+      {failedSections.length > 0 && (
+        <div className="rounded-[8px] border border-warning/30 bg-warning/10 p-3 text-sm text-warning" role="alert">
+          Sebagian data dashboard gagal dimuat ({failedSections.join(", ")}). Angka atau daftar yang ditampilkan mungkin belum lengkap. Muat ulang halaman untuk mencoba lagi.
+        </div>
+      )}
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">

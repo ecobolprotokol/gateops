@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { createAccountActionDirect } from "@/app/actions/account";
 
 export default function CreateAccountPage() {
@@ -46,9 +45,11 @@ export default function CreateAccountPage() {
         }
         return "";
       case "pangkat":
+        if (formData.role === "KOMANDAN" && !value.trim()) return "Pangkat wajib diisi untuk Komandan";
         if (formData.role === "KOMANDAN" && value.length > 100) return "Pangkat maksimal 100 karakter";
         return "";
       case "jabatan":
+        if (formData.role === "KOMANDAN" && !value.trim()) return "Jabatan wajib diisi untuk Komandan";
         if (formData.role === "KOMANDAN" && value.length > 100) return "Jabatan maksimal 100 karakter";
         return "";
       default:
@@ -164,8 +165,12 @@ export default function CreateAccountPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="role">Role</Label>
-              <Select value={formData.role} onValueChange={value => setFormData(prev => ({ ...prev, role: value as "SUPER_ADMIN" | "KOMANDAN" }))} disabled={loading}>
-                <SelectTrigger>
+              <Select value={formData.role} onValueChange={value => {
+                const nextRole = value as "SUPER_ADMIN" | "KOMANDAN";
+                setFormData(prev => ({ ...prev, role: nextRole }));
+                setErrors(prev => ({ ...prev, nrp: "", pangkat: "", jabatan: "" }));
+              }} disabled={loading}>
+                <SelectTrigger id="role" aria-label="Role akun">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

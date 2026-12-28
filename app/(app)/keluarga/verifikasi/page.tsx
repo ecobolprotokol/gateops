@@ -16,8 +16,9 @@ interface KeluargaVerificationPageProps {
 
 export default async function KeluargaVerificationPage({ searchParams }: KeluargaVerificationPageProps) {
   const params = await searchParams;
-  const status = (params.status as "MENUNGGU" | "DISETUJUI" | "DITOLAK" | "ALL") || "MENUNGGU";
-  const page = parseInt(params.page || "1", 10);
+  const status = params.status === "DISETUJUI" || params.status === "DITOLAK" || params.status === "ALL" ? params.status : "MENUNGGU";
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const result = await getPersitLinkListAction({ status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];

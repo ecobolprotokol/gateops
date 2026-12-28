@@ -14,8 +14,9 @@ interface GatePageProps {
 export default async function GatePage({ searchParams }: GatePageProps) {
   const params = await searchParams;
   const search = params.search || "";
-  const status = (params.status as "AKTIF" | "NONAKTIF" | "ALL") || "ALL";
-  const page = parseInt(params.page || "1", 10);
+  const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const result = await getGateListAction({ search, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];

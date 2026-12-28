@@ -25,28 +25,45 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
   const [accountRole, setAccountRole] = React.useState<"SUPER_ADMIN" | "KOMANDAN">("KOMANDAN");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false);
+  const [loadingData, setLoadingData] = React.useState(true);
   const [error, setError] = React.useState("");
   const [initialData, setInitialData] = React.useState<typeof formData | null>(null);
 
   React.useEffect(() => {
-    fetch(`/api/accounts/${id}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.account) {
-          const account = data.account;
-          setAccountRole(account.role);
-          setFormData({
-            nama: account.nama,
-            username: account.username,
-            pangkat: account.pangkat || "",
-            jabatan: account.jabatan || "",
-          });
-          setInitialData({ ...formData });
+    const controller = new AbortController();
+
+    const loadAccount = async () => {
+      setLoadingData(true);
+      setError("");
+      try {
+        const res = await fetch(`/api/accounts/${id}`, { signal: controller.signal });
+        const data = await res.json();
+        if (!res.ok || !data.account) {
+          setError(data.error?.message || "Gagal memuat data akun");
+          return;
         }
-      })
-      .catch(() => {
-        setError("Gagal memuat data akun");
-      });
+
+        const account = data.account;
+        const nextFormData = {
+          nama: account.nama || "",
+          username: account.username || "",
+          pangkat: account.pangkat || "",
+          jabatan: account.jabatan || "",
+        };
+        setAccountRole(account.role);
+        setFormData(nextFormData);
+        setInitialData(nextFormData);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError("Gagal memuat data akun. Periksa koneksi lalu coba lagi.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoadingData(false);
+      }
+    };
+
+    void loadAccount();
+    return () => controller.abort();
   }, [id]);
 
   const validateField = (name: string, value: string) => {
@@ -92,6 +109,10 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
     }
 
     const hasChanges = initialData && Object.keys(formData).some(key => formData[key as keyof typeof formData] !== initialData[key as keyof typeof formData]);
+    if (!initialData) {
+      setError("Data akun belum berhasil dimuat.");
+      return;
+    }
     if (!hasChanges) {
       setError("Tidak ada perubahan");
       return;
@@ -131,6 +152,7 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
       <Card>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {loadingData && <p className="text-sm text-text-secondary" role="status">Memuat data akun...</p>}
             {error && (
               <div className="p-3 rounded-[8px] bg-danger/10 text-danger text-sm" role="alert">
                 {error}
@@ -146,7 +168,7 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
                 onChange={handleChange}
                 placeholder="Nama lengkap"
                 error={errors.nama}
-                disabled={loading}
+                disabled={loading || loadingData}
               />
               {errors.nama && <p className="text-sm text-danger">{errors.nama}</p>}
             </div>
@@ -198,10 +220,10 @@ export default function EditAccountPage({ params }: EditAccountPageProps) {
             )}
 
             <div className="flex gap-2 pt-4">
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" disabled={loading || loadingData || !initialData}>
                 {loading ? "Menyimpan..." : "Simpan perubahan"}
               </Button>
-              <Button type="button" variant="outline" onClick={() => router.back()}>
+              <Button type="button" variant="outline" disabled={loading} onClick={() => router.back()}>
                 Batal
               </Button>
             </div>

@@ -138,10 +138,17 @@ export default function ReportPage() {
       return;
     }
 
-    const from = new Date(dateFrom);
-    const to = new Date(dateTo);
+    const from = new Date(`${dateFrom}T00:00:00`);
+    const to = new Date(`${dateTo}T00:00:00`);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      setError("Format tanggal tidak valid");
+      return;
+    }
+    if (to.getTime() < from.getTime()) {
+      setError("Tanggal akhir tidak boleh sebelum tanggal mulai");
+      return;
+    }
     const diffDays = Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
-
     if (diffDays > 31) {
       setError("Periode maksimal 31 hari");
       return;

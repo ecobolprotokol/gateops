@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,8 @@ interface RiwayatPageProps {
 export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPageProps) {
   const router = useRouter();
   const [activities, setActivities] = React.useState<any[]>([]);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState(false);
   const [page, setPage] = React.useState(1);
   const [totalPages, setTotalPages] = React.useState(1);
   const [total, setTotal] = React.useState(0);
@@ -28,6 +30,7 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
     try {
       const result = await getActivityListAction({ page, pageSize });
       if (result && "error" in result) throw new Error(result.error);
+      setLoadError(false);
       setActivities(result.data.map(act => ({
         ...act,
         type: act.status === "AKTIF" ? "KELUAR" : "KEMBALI",
@@ -37,7 +40,8 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
       setTotal(result.total);
       setTotalPages(Math.max(1, Math.ceil(result.total / pageSize)));
     } catch {
-      setActivities([]);
+      // Keep previously loaded activities visible when a refresh fails.
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -73,7 +77,15 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
 
       <Card>
         <CardContent className="pt-0">
-          {loading ? (
+          {loadError && (
+            <div className="mb-4 flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between" role="alert">
+              <span>Riwayat belum berhasil diperbarui. {activities.length > 0 ? "Data terakhir tetap ditampilkan." : "Periksa koneksi, lalu coba lagi."}</span>
+              <Button type="button" size="sm" variant="outline" onClick={fetchActivities} disabled={loading} className="shrink-0 border-amber-400 bg-white text-amber-900 hover:bg-amber-100">
+                Coba lagi
+              </Button>
+            </div>
+          )}
+          {loading && activities.length === 0 ? (
             <div className="space-y-3 p-4">
               {[1, 2, 3].map(i => (
                 <div key={i} className="h-20 animate-pulse bg-background/50 rounded-[10px]" />
@@ -87,10 +99,10 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
           ) : (
             <div className="space-y-3">
               {activities.map(act => (
-                <div
+                <Link
                   key={act.id}
-                  className="p-4 rounded-[10px] bg-background/50 hover:bg-background/70 transition-colors cursor-pointer"
-                  onClick={() => router.push(`/keluar-masuk/riwayat/${act.id}`)}
+                  href={`/keluar-masuk/riwayat/${act.id}`}
+                  className="block rounded-[10px] bg-background/50 p-4 transition-colors hover:bg-background/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-start gap-4">
@@ -133,7 +145,7 @@ export default function RiwayatPage({ searchParams: _searchParams }: RiwayatPage
                     </div>
                     <ChevronRight className="h-5 w-5 text-text-tertiary flex-shrink-0" />
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           )}

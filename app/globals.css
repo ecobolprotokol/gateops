@@ -21,7 +21,6 @@
   box-shadow: 0 2px 8px rgba(0,0,0,.35);
 }
 
-
 @theme {
   --color-background: #F5F5F7;
   --color-surface: #FFFFFF;
@@ -71,8 +70,13 @@
     -moz-osx-font-smoothing: grayscale;
   }
   :focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px var(--color-accent);
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button,
+  [role="button"],
+  a {
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -89,17 +93,8 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-primary:hover {
-  background-color: var(--color-accent-hover);
-}
-.btn-primary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-accent) / 25%;
-}
-.btn-primary:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
+.btn-primary:hover { background-color: var(--color-accent-hover); }
+.btn-primary:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility btn-secondary {
   display: inline-flex;
@@ -114,17 +109,8 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-secondary:hover {
-  background-color: var(--color-badge-neutral) / 80%;
-}
-.btn-secondary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-accent) / 25%;
-}
-.btn-secondary:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
+.btn-secondary:hover { background-color: var(--color-badge-neutral) / 80%; }
+.btn-secondary:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility btn-danger {
   display: inline-flex;
@@ -139,17 +125,8 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-danger:hover {
-  background-color: var(--color-danger) / 10%;
-}
-.btn-danger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-danger) / 25%;
-}
-.btn-danger:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
+.btn-danger:hover { background-color: var(--color-danger) / 10%; }
+.btn-danger:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility btn-danger-confirm {
   display: inline-flex;
@@ -164,17 +141,8 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-danger-confirm:hover {
-  background-color: var(--color-danger) / 90%;
-}
-.btn-danger-confirm:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--color-danger) / 25%;
-}
-.btn-danger-confirm:disabled {
-  opacity: 0.5;
-  pointer-events: none;
-}
+.btn-danger-confirm:hover { background-color: var(--color-danger) / 90%; }
+.btn-danger-confirm:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility input {
   display: flex;
@@ -186,20 +154,15 @@
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   color: var(--color-text-primary);
-  transition: all 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
-.input::placeholder {
-  color: var(--color-text-tertiary);
-}
+.input::placeholder { color: var(--color-text-tertiary); }
 .input:focus {
   border-color: var(--color-accent);
   outline: none;
   box-shadow: 0 0 0 2px var(--color-accent) / 25%;
 }
-.input:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
+.input:disabled { cursor: not-allowed; opacity: 0.5; }
 
 @utility label {
   font-size: var(--text-label-sm);
@@ -230,57 +193,40 @@
   background-color: var(--color-success) / 10%;
   color: var(--color-success);
 }
-
 @utility badge-warning {
   @apply badge;
   background-color: var(--color-warning) / 10%;
   color: var(--color-warning);
 }
-
 @utility badge-danger {
   @apply badge;
   background-color: var(--color-danger) / 10%;
   color: var(--color-danger);
 }
-
 @utility badge-neutral {
   @apply badge;
   background-color: var(--color-badge-neutral);
   color: var(--color-text-secondary);
 }
-
 @utility badge-accent {
   @apply badge;
   background-color: var(--color-accent) / 10%;
   color: var(--color-accent);
 }
 
-@utility table-container {
-  overflow-x: auto;
-}
-
+@utility table-container { overflow-x: auto; }
 @utility table {
   width: 100%;
   caption-side: bottom;
   font-size: 0.875rem;
 }
-
-@utility table-header {
-  border-bottom: 1px solid var(--color-border);
-}
-
-@utility table-body-last {
-  border-bottom: none;
-}
-
+@utility table-header { border-bottom: 1px solid var(--color-border); }
+@utility table-body-last { border-bottom: none; }
 @utility table-row {
   border-bottom: 1px solid var(--color-border);
   transition: background-color 0.2s;
 }
-.table-row:hover {
-  background-color: var(--color-background) / 50%;
-}
-
+.table-row:hover { background-color: var(--color-background) / 50%; }
 @utility table-head {
   height: 2.5rem;
   padding: 0 0.75rem;
@@ -290,30 +236,31 @@
   color: var(--color-text-secondary);
   border-bottom: 1px solid var(--color-border);
 }
-
-@utility table-cell {
-  padding: 0.75rem;
-  vertical-align: middle;
-}
+@utility table-cell { padding: 0.75rem; vertical-align: middle; }
 
 @utility skeleton {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   border-radius: var(--radius-input);
   background-color: var(--color-badge-neutral);
 }
-
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
 }
-.scrollbar-thin::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: transparent;
-}
+.scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
 .scrollbar-thin::-webkit-scrollbar-thumb {
   background-color: var(--color-border);
   border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
