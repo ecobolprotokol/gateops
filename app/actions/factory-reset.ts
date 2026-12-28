@@ -19,7 +19,6 @@ export async function factoryResetAction(confirmation: string) {
     await tx.delete(activities);
     await tx.delete(gpsLocations);
     await tx.delete(persitLinks);
-    await tx.delete(auditLogs);
     await tx.delete(gates);
     await tx.delete(registrationLink);
     await tx.delete(rateLimits);
