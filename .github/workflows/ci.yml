@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main", "fix/**"]
+    branches: ["main", "fix/**", "test/**"]
   pull_request:
-    branches: ["main", "fix/**"]
+    branches: ["main", "fix/**", "test/**"]
 
 jobs:
   validate:
@@ -32,10 +32,11 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9
+      # Do not enable setup-node's pnpm cache until the checked-in lockfile
+      # is compatible with the pnpm version used by the cache action.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Apply database migrations
@@ -44,5 +45,43 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
-      - name: Test
+      - name: Unit and integration tests
         run: pnpm test -- --no-file-parallelism
+
+  e2e-smoke:
+    runs-on: ubuntu-latest
+    needs: validate
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gateops
+          POSTGRES_PASSWORD: gateops
+          POSTGRES_DB: gateops
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gateops -d gateops"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://gateops:gateops@localhost:5432/gateops
+      INITIAL_ADMIN_CODE: ci-e2e-setup-code
+      SESSION_SECRET: ci-only-session-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Apply database migrations
+        run: pnpm drizzle:migrate
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run browser smoke tests
+        run: pnpm test:e2e:smoke
