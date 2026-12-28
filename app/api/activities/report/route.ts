@@ -1,8 +1,18 @@
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { getActivityList } from "@/server/domain/activity";
-import { getDashboardStats } from "@/server/domain/activity";
+import { getActivityList, getDashboardStats } from "@/server/domain/activity";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
+import { z } from "zod";
+
+const querySchema = z.object({
+  dateFrom: z.string().min(1),
+  dateTo: z.string().min(1),
+  name: z.string().max(100).optional(),
+  nrp: z.string().max(12).optional(),
+  gateId: z.string().uuid().optional(),
+  tujuan: z.string().max(150).optional(),
+  status: z.enum(["ALL", "AKTIF", "SELESAI"]).default("ALL"),
+});
 
 export async function GET(request: Request) {
   try {
@@ -13,23 +23,32 @@ export async function GET(request: Request) {
 
     requirePermission(session.account, "report:read");
 
-    const { searchParams } = new URL(request.url);
-    const dateFrom = searchParams.get("dateFrom");
-    const dateTo = searchParams.get("dateTo");
-    const name = searchParams.get("name");
-    const nrp = searchParams.get("nrp");
-    const gateId = searchParams.get("gateId");
-    const tujuan = searchParams.get("tujuan");
-    const status = searchParams.get("status") || "ALL";
+    const params = new URL(request.url).searchParams;
+    const parsed = querySchema.safeParse({
+      dateFrom: params.get("dateFrom") ?? undefined,
+      dateTo: params.get("dateTo") ?? undefined,
+      name: params.get("name") ?? undefined,
+      nrp: params.get("nrp") ?? undefined,
+      gateId: params.get("gateId") ?? undefined,
+      tujuan: params.get("tujuan") ?? undefined,
+      status: params.get("status") ?? "ALL",
+    });
 
-    if (!dateFrom || !dateTo) {
-      return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: "Tanggal mulai dan akhir wajib diisi" } }, { status: 400 });
+    if (!parsed.success) {
+      return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) } }, { status: 400 });
     }
 
+    const { dateFrom, dateTo, ...filters } = parsed.data;
     const fromDate = new Date(dateFrom);
     const toDate = new Date(dateTo);
-    const diffDays = Math.ceil((toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24));
+    const fromTime = fromDate.getTime();
+    const toTime = toDate.getTime();
 
+    if (!Number.isFinite(fromTime) || !Number.isFinite(toTime) || fromTime > toTime) {
+      return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: "Rentang tanggal tidak valid." } }, { status: 400 });
+    }
+
+    const diffDays = Math.ceil((toTime - fromTime) / (1000 * 60 * 60 * 24));
     if (diffDays > 31) {
       return Response.json({ error: { code: ERROR_CODES.REPORT_TOO_LARGE, message: "Periode maksimal 31 hari" } }, { status: 400 });
     }
@@ -37,11 +56,11 @@ export async function GET(request: Request) {
     const result = await getActivityList({
       dateFrom: fromDate,
       dateTo: toDate,
-      name: name || undefined,
-      nrp: nrp || undefined,
-      gateId: gateId || undefined,
-      tujuan: tujuan || undefined,
-      status: status as "ALL" | "AKTIF" | "SELESAI",
+      name: filters.name || undefined,
+      nrp: filters.nrp || undefined,
+      gateId: filters.gateId || undefined,
+      tujuan: filters.tujuan || undefined,
+      status: filters.status,
       page: 1,
       pageSize: 5000,
     });
@@ -59,7 +78,7 @@ export async function GET(request: Request) {
       generatedAt: new Date().toISOString(),
       generatedBy: { nama: session.account.nama, role: session.account.role },
     });
-  } catch (error) {
+  } catch {
     return Response.json({ error: { code: ERROR_CODES.INTERNAL_ERROR, message: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) } }, { status: 500 });
   }
 }
