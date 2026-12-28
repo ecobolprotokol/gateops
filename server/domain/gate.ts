@@ -17,6 +17,7 @@ export const gateSchema = z.object({
 export type GateInput = z.infer<typeof gateSchema>;
 
 export async function createGate(actor: Account, data: GateInput): Promise<{ gate: Gate; qrToken: string }> {
+  data = gateSchema.parse(data);
   return withTransaction(async (tx) => {
     const qrToken = generateQrToken();
     const qrTokenHash = hashToken(qrToken);
@@ -43,6 +44,7 @@ export async function createGate(actor: Account, data: GateInput): Promise<{ gat
 }
 
 export async function updateGate(actor: Account, gateId: string, data: Partial<GateInput>): Promise<Gate> {
+  data = gateSchema.partial().parse(data);
   return withTransaction(async (tx) => {
     const existing = await tx.select().from(gates).where(eq(gates.id, gateId)).limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Gate tidak ditemukan.");

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { getPersonnelByIdAction, updatePersonnelAction } from "@/app/actions/personnel";
 
 interface EditPersonnelPageProps {
   params: Promise<{ id: string }>;
@@ -27,23 +28,18 @@ export default function EditPersonnelPage({ params }: EditPersonnelPageProps) {
   const [initialData, setInitialData] = React.useState<typeof formData | null>(null);
 
   React.useEffect(() => {
-    fetch(`/api/personnel/${id}`)
-      .then(res => res.json())
-      .then(data => {
-        if (data.personnel) {
-          const personnel = data.personnel;
-          setFormData({
-            nama: personnel.nama,
-            pangkat: personnel.pangkat,
-            jabatan: personnel.jabatan,
-            username: personnel.username,
-          });
-          setInitialData({ ...formData });
-        }
-      })
-      .catch(() => {
-        setError("Gagal memuat data personel");
-      });
+    let active = true;
+    getPersonnelByIdAction(String(id)).then(data => {
+      if (!active) return;
+      if (!data || "error" in data) {
+        setError(data && "error" in data ? String(data.error) : "Personel tidak ditemukan.");
+        return;
+      }
+      const values = { nama: data.nama, pangkat: data.pangkat ?? "", jabatan: data.jabatan ?? "", username: data.username };
+      setFormData(values);
+      setInitialData(values);
+    }).catch(() => setError("Gagal memuat data personel"));
+    return () => { active = false; };
   }, [id]);
 
   const validateField = (name: string, value: string) => {
@@ -96,16 +92,11 @@ export default function EditPersonnelPage({ params }: EditPersonnelPageProps) {
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/personnel/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal mengubah personel");
+      const body = new FormData();
+      Object.entries(formData).forEach(([key, value]) => body.set(key, value));
+      const data = await updatePersonnelAction(String(id), body);
+      if ("error" in data) {
+        setError(String(data.error ?? "Gagal memperbarui data personel."));
         return;
       }
 

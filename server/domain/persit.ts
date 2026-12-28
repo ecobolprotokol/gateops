@@ -17,6 +17,7 @@ export const persitRegistrationSchema = z.object({
 export type PersitRegistrationInput = z.infer<typeof persitRegistrationSchema>;
 
 export async function registerPersit(data: PersitRegistrationInput): Promise<{ account: Account }> {
+  data = persitRegistrationSchema.parse(data);
   return withTransaction(async (tx) => {
     const personnel = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.nrp, data.nrp), eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "DISETUJUI"))).limit(1);
     if (personnel.length === 0) throw new Error("NOT_FOUND:NRP tidak terdaftar pada data personel.");

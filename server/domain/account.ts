@@ -21,6 +21,7 @@ export const accountSchema = z.object({
 export type AccountInput = z.infer<typeof accountSchema>;
 
 export async function createAccount(actor: Account, data: AccountInput): Promise<Account> {
+  data = accountSchema.parse(data);
   return withTransaction(async (tx) => {
     const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
@@ -59,6 +60,7 @@ export async function createAccount(actor: Account, data: AccountInput): Promise
 }
 
 export async function updateAccount(actor: Account, accountId: string, data: Partial<Omit<AccountInput, "role" | "password" | "nrp">>): Promise<Account> {
+  data = accountSchema.partial().omit({ role: true, password: true, nrp: true }).parse(data);
   return withTransaction(async (tx) => {
     const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");

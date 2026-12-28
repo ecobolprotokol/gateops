@@ -22,6 +22,7 @@ export async function createPersonnel(
   actor: Account,
   data: PersonnelInput
 ): Promise<{ account: Account }> {
+  data = personnelSchema.parse(data);
   return withTransaction(async (tx) => {
     const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, data.nrp)).limit(1);
     if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");
@@ -61,13 +62,18 @@ export async function createPersonnel(
 export async function createPersonnelFromCsv(
   actor: Account,
   rows: PersonnelInput[]
-): Promise<{ success: number; skipped: Array<{ row: number; reason: string; data: PersonnelInput }> }> {
+): Promise<{ success: number; skipped: Array<{ row: number; reason: string; data: Omit<PersonnelInput, "password"> }> }> {
   let success = 0;
-  const skipped: Array<{ row: number; reason: string; data: PersonnelInput }> = [];
+  const skipped: Array<{ row: number; reason: string; data: Omit<PersonnelInput, "password"> }> = [];
 
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
     const rowNum = i + 2;
+    const parsed = personnelSchema.safeParse(rows[i]);
+    if (!parsed.success) {
+      skipped.push({ row: rowNum, reason: parsed.error.issues.map(issue => issue.message).join("; "), data: { nrp: String(rows[i]?.nrp ?? ""), nama: String(rows[i]?.nama ?? ""), pangkat: String(rows[i]?.pangkat ?? ""), jabatan: String(rows[i]?.jabatan ?? ""), username: String(rows[i]?.username ?? "") } });
+      continue;
+    }
+    const row = parsed.data;
 
     try {
       await withTransaction(async (tx) => {
@@ -100,7 +106,7 @@ export async function createPersonnelFromCsv(
       });
       success++;
     } catch (error) {
-      skipped.push({ row: rowNum, reason: error instanceof Error ? error.message : "Kesalahan tidak diketahui", data: row });
+      skipped.push({ row: rowNum, reason: error instanceof Error ? error.message : "Kesalahan tidak diketahui", data: { nrp: row.nrp, nama: row.nama, pangkat: row.pangkat, jabatan: row.jabatan, username: row.username } });
     }
   }
 
@@ -286,6 +292,7 @@ export async function rejectRegistration(actor: Account, personnelId: string): P
 export async function registerPersonnel(
   data: PersonnelInput
 ): Promise<{ account: Account }> {
+  data = personnelSchema.parse(data);
   return withTransaction(async (tx) => {
     const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, data.nrp)).limit(1);
     if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");

@@ -3,6 +3,9 @@ import { requirePermission } from "@/server/auth/authorization";
 import { processScan } from "@/server/domain/activity";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { hashToken } from "@/server/auth/crypto";
+import { z } from "zod";
+
+const scanSchema = z.object({ token: z.string().min(32).max(256), tujuan: z.string().trim().min(1).max(150).optional(), keperluan: z.string().trim().min(1).max(255).optional() });
 
 export async function POST(request: Request) {
   try {
@@ -13,8 +16,11 @@ export async function POST(request: Request) {
 
     requirePermission(session.account, "scan:create");
 
-    const body = await request.json();
-    const { token, tujuan, keperluan } = body;
+    const parsed = scanSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) } }, { status: 400 });
+    }
+    const { token, tujuan, keperluan } = parsed.data;
 
     if (!token) {
       return Response.json({ error: { code: ERROR_CODES.INVALID_QR, message: getErrorMessage(ERROR_CODES.INVALID_QR) } }, { status: 400 });
@@ -36,6 +42,12 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof Error) {
       const message = error.message;
+      if (message === "UNAUTHENTICATED") {
+        return Response.json({ error: { code: ERROR_CODES.UNAUTHENTICATED, message: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) } }, { status: 401 });
+      }
+      if (message === "FORBIDDEN" || message.startsWith("FORBIDDEN:")) {
+        return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: getErrorMessage(ERROR_CODES.FORBIDDEN) } }, { status: 403 });
+      }
       if (message.startsWith("CONFLICT:")) {
         return Response.json({ error: { code: ERROR_CODES.CONFLICT, message: message.slice(8) } }, { status: 409 });
       }
@@ -44,9 +56,6 @@ export async function POST(request: Request) {
       }
       if (message.startsWith("PERSIT_LINK_REQUIRED:")) {
         return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: message.slice(21) } }, { status: 403 });
-      }
-      if (message.startsWith("FORBIDDEN:")) {
-        return Response.json({ error: { code: ERROR_CODES.FORBIDDEN, message: message.slice(10) } }, { status: 403 });
       }
       if (message.startsWith("GATE_INACTIVE:")) {
         return Response.json({ error: { code: ERROR_CODES.GATE_INACTIVE, message: message.slice(14) } }, { status: 400 });

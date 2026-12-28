@@ -17,9 +17,9 @@ export async function loginAction(formData: FormData) {
   
   // Get client IP from headers
   const headersList = await headers();
-  const forwarded = headersList.get("x-forwarded-for");
-  const realIp = headersList.get("x-real-ip");
-  const ip = forwarded ? forwarded.split(",")[0].trim() : realIp || undefined;
+  // Use only the reverse-proxy supplied client address. x-forwarded-for is
+  // client-controlled unless every proxy hop is explicitly trusted.
+  const ip = headersList.get("x-real-ip") || undefined;
 
   if (!username || !password) {
     return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
@@ -69,7 +69,7 @@ export async function changePasswordAction(formData: FormData) {
     return { error: "Password baru harus berbeda dari password lama." };
   }
 
-  const result = await changePassword(session.account.id, currentPassword, newPassword);
+  const result = await changePassword(session.account.id, currentPassword, newPassword, session.session.id);
   if (!result.success) return { error: result.error };
 
   revalidatePath("/pengaturan");
@@ -80,10 +80,11 @@ export async function forceChangePasswordAction(formData: FormData) {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
+  const currentPassword = formData.get("currentPassword") as string;
   const newPassword = formData.get("newPassword") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  if (!newPassword || !confirmPassword) {
+  if (!currentPassword || !newPassword || !confirmPassword) {
     return { error: "Semua field wajib diisi." };
   }
 
@@ -91,7 +92,11 @@ export async function forceChangePasswordAction(formData: FormData) {
     return { error: "Konfirmasi password tidak cocok." };
   }
 
-  const result = await forceChangePassword(session.account.id, newPassword);
+  if (!session.account.mustChangePassword) {
+    return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  }
+
+  const result = await forceChangePassword(session.account.id, currentPassword, newPassword, session.session.id);
   if (!result.success) return { error: result.error };
 
   revalidatePath("/ganti-password");

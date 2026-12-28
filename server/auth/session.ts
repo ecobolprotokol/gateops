@@ -134,7 +134,7 @@ export async function verifyLogin(username: string, password: string, ip?: strin
   const result = await db.select().from(accounts).where(eq(accounts.username, normalizedUsername)).limit(1);
   const account = result[0];
 
-  if (account && account.role === "SUPER_ADMIN" && ip) {
+  if (ip) {
     const rateLimit = await checkRateLimit(ip);
     if (!rateLimit.allowed) {
       return { account, error: `Terlalu banyak percobaan dari IP ini. Coba lagi dalam ${rateLimit.retryAfter} detik.` };
@@ -155,7 +155,7 @@ export async function verifyLogin(username: string, password: string, ip?: strin
   }
 
   if (!passwordValid) {
-    if (account && account.role !== "SUPER_ADMIN") {
+    if (account) {
       await handleFailedLogin(account.id);
     }
     return { account: account!, error: "Username atau password salah." };
@@ -181,7 +181,10 @@ export async function verifyLogin(username: string, password: string, ip?: strin
 async function handleFailedLogin(accountId: string): Promise<void> {
   const db = getDb();
   const result = await db.select({ failedLoginCount: accounts.failedLoginCount }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
-  const newCount = (result[0]?.failedLoginCount ?? 0) + 1;
+  const current = await db.select({ failedLoginCount: accounts.failedLoginCount, lockedUntil: accounts.lockedUntil }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
+  const now = new Date();
+  const previousCount = current[0]?.lockedUntil && current[0].lockedUntil <= now ? 0 : (result[0]?.failedLoginCount ?? 0);
+  const newCount = previousCount + 1;
 
   if (newCount >= MAX_FAILED_ATTEMPTS) {
     await db.update(accounts).set({ failedLoginCount: newCount, lockedUntil: new Date(Date.now() + LOCKOUT_DURATION_MS), updatedAt: new Date() }).where(eq(accounts.id, accountId));
@@ -190,7 +193,7 @@ async function handleFailedLogin(accountId: string): Promise<void> {
   }
 }
 
-export async function changePassword(accountId: string, currentPassword: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
+export async function changePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
   const db = getDb();
   const result = await db.select({ passwordHash: accounts.passwordHash }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
   const account = result[0];
@@ -204,16 +207,22 @@ export async function changePassword(accountId: string, currentPassword: string,
 
   const newHash = await hashPassword(newPassword);
   await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: false, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeOtherSessions(accountId, "");
+  await revokeOtherSessions(accountId, currentSessionId);
 
   return { success: true };
 }
 
-export async function forceChangePassword(accountId: string, newPassword: string): Promise<{ success: boolean; error?: string }> {
-  const newHash = await hashPassword(newPassword);
+export async function forceChangePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
   const db = getDb();
+  const result = await db.select({ passwordHash: accounts.passwordHash, mustChangePassword: accounts.mustChangePassword }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
+  const account = result[0];
+  if (!account) return { success: false, error: "Akun tidak ditemukan." };
+  if (!account.mustChangePassword) return { success: false, error: "Akun tidak sedang diwajibkan mengganti password." };
+  if (!(await verifyPassword(currentPassword, account.passwordHash))) return { success: false, error: "Password lama tidak benar." };
+  if (currentPassword === newPassword) return { success: false, error: "Password baru harus berbeda dari password lama." };
+  const newHash = await hashPassword(newPassword);
   await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: false, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeAllSessions(accountId);
+  await revokeOtherSessions(accountId, currentSessionId);
   return { success: true };
 }
 

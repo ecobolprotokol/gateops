@@ -10,6 +10,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Download } from "lucide-react";
+import { importPersonnelCsvAction } from "@/app/actions/personnel";
 
 export default function ImportPersonnelPage() {
   const router = useRouter();
@@ -127,19 +128,11 @@ export default function ImportPersonnelPage() {
         });
       }
 
-      const res = await fetch("/api/personnel/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(rows),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Gagal impor");
+      const data = await importPersonnelCsvAction(rows);
+      if ("error" in data) {
+        setError(data.error);
         return;
       }
-
       setResult(data);
     } catch {
       setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
@@ -190,7 +183,7 @@ export default function ImportPersonnelPage() {
           <div className="space-y-1.5">
             <Label htmlFor="csv-file">File CSV</Label>
             <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} />
-            <p className="text-label-sm text-warning">Berkas berisi password dalam teks biasa. Simpan dengan aman dan hapus setelah impor.</p>
+            <p className="text-label-sm text-warning">Password hanya dipakai saat impor dan tidak disertakan dalam hasil ekspor.</p>
           </div>
 
           <div className="flex gap-2">

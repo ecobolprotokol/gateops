@@ -50,10 +50,10 @@ export async function getReportDataAction(filters: {
     tujuan: filters.tujuan,
     status: filters.status,
     page: 1,
-    pageSize: 5000,
+    pageSize: 5001,
   });
 
-  if (result.data.length > 5000) {
+  if (result.total > 5000 || result.data.length > 5000) {
     return { error: getErrorMessage(ERROR_CODES.REPORT_TOO_LARGE) };
   }
 

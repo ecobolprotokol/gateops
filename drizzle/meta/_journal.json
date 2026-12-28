@@ -8,6 +8,13 @@
       "when": 1795869177535,
       "tag": "0000_premium_captain_universe",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798450000000,
+      "tag": "0001_security_constraints_and_append_only_audit",
+      "breakpoints": true
     }
   ]
 }
