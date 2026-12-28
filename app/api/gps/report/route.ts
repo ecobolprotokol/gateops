@@ -24,10 +24,11 @@ export async function POST(request: Request) {
       return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: "Invalid permissionState" } }, { status: 400 });
     }
 
-    const numericLatitude = latitude === undefined ? undefined : Number(latitude);
-    const numericLongitude = longitude === undefined ? undefined : Number(longitude);
+    const isNumericCoordinate = (value: unknown) =>
+      typeof value === "number" || (typeof value === "string" && value.trim().length > 0);
+    const numericLatitude = isNumericCoordinate(latitude) ? Number(latitude) : undefined;
+    const numericLongitude = isNumericCoordinate(longitude) ? Number(longitude) : undefined;
     if (permissionState === "GRANTED" && (
-      typeof latitude === "boolean" || typeof longitude === "boolean" ||
       numericLatitude === undefined || numericLongitude === undefined ||
       !Number.isFinite(numericLatitude) || !Number.isFinite(numericLongitude) ||
       numericLatitude < -90 || numericLatitude > 90 ||
