@@ -4,7 +4,7 @@ import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
 import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
-import { hashToken, generateSessionToken, verifyPassword, hashPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
+import { hashToken, generateSessionToken, verifyPassword, hashPassword, generateTempPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
