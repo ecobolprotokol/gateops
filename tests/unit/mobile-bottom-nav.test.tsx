@@ -29,12 +29,10 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav role="PERSONEL" />);
 
     const navigation = screen.getByRole("navigation", { name: "Navigasi utama" });
-    expect(within(navigation).getByRole("link", { name: "Scan QR" })).toHaveAttribute(
-      "href",
+    expect(within(navigation).getByRole("link", { name: "Scan QR" }).getAttribute("href")).toBe(
       "/keluar-masuk/scan"
     );
-    expect(within(navigation).getByRole("link", { name: "Riwayat" })).toHaveAttribute(
-      "href",
+    expect(within(navigation).getByRole("link", { name: "Riwayat" }).getAttribute("href")).toBe(
       "/keluar-masuk/riwayat"
     );
     expect(within(navigation).getAllByRole("link")).toHaveLength(4);
@@ -44,20 +42,18 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav role="PERSIT" />);
 
     const navigation = screen.getByRole("navigation", { name: "Navigasi utama" });
-    expect(within(navigation).getByRole("link", { name: "Keluarga" })).toHaveAttribute(
-      "href",
+    expect(within(navigation).getByRole("link", { name: "Keluarga" }).getAttribute("href")).toBe(
       "/keluarga"
     );
-    expect(within(navigation).getByRole("link", { name: "Pengaturan" })).toHaveAttribute(
-      "href",
+    expect(within(navigation).getByRole("link", { name: "Pengaturan" }).getAttribute("href")).toBe(
       "/pengaturan"
     );
-    expect(within(navigation).queryByRole("link", { name: "Beranda" })).not.toBeInTheDocument();
+    expect(within(navigation).queryByRole("link", { name: "Beranda" })).toBeNull();
     expect(within(navigation).getAllByRole("link")).toHaveLength(2);
   });
 
   it("does not render a bottom navigation for administrative roles", () => {
     const { container } = render(<MobileBottomNav role="KOMANDAN" />);
-    expect(container).toBeEmptyDOMElement();
+    expect(container.innerHTML).toBe("");
   });
 });
