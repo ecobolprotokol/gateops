@@ -42,7 +42,11 @@ export async function reportGps(personnelId: string, input: GpsReportInput): Pro
 
   if (input.permissionState === "GRANTED") {
     if (input.latitude === undefined || input.longitude === undefined) throw new Error("VALIDATION_FAILED:Latitude dan longitude wajib diisi saat GRANTED.");
-    if (input.latitude < -90 || input.latitude > 90 || input.longitude < -180 || input.longitude > 180) throw new Error("VALIDATION_FAILED:Koordinat tidak valid.");
+    if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude) ||
+      input.latitude < -90 || input.latitude > 90 ||
+      input.longitude < -180 || input.longitude > 180) {
+      throw new Error("VALIDATION_FAILED:Koordinat tidak valid.");
+    }
     updates.latitude = input.latitude.toFixed(6) as any;
     updates.longitude = input.longitude.toFixed(6) as any;
   } else {
