@@ -45,7 +45,7 @@ function SidebarMenuItemComponent({
 
   const rail = variant === "rail";
   const itemBase = cn(
-    "flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors duration-200 hover:bg-accent/10 hover:text-accent focus:bg-accent/10 focus:text-accent focus:outline-none",
+    "flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors duration-200 hover:bg-accent/10 hover:text-accent focus:bg-accent/10 focus:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
     rail && "md:justify-center lg:justify-start"
   );
 
