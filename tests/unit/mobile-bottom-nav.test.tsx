@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/beranda",
 }));
 
-vi.mock("@/components/layout/sidebar", () => ({
+vi.mock("@/components/layout/navigation-config", () => ({
   menuItems: {
     PERSONEL: [
       { label: "Beranda", href: "/beranda", icon: "Home" },
