@@ -1,4 +1,4 @@
-import type { AppRole } from "@/lib/auth/types";
+export type AppRole = "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
 
 export interface SidebarMenuItem {
   label: string;
