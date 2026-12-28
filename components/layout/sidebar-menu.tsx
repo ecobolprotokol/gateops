@@ -3,14 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import type { SidebarMenuItem } from "./navigation-config";
 import { ChevronDown } from "lucide-react";
-
-export interface SidebarMenuItem {
-  label: string;
-  href?: string;
-  icon?: string;
-  children?: SidebarMenuItem[];
-}
 
 interface SidebarMenuProps {
   items: SidebarMenuItem[];
