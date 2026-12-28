@@ -2,7 +2,7 @@
 
 import { getSession, clearSessionCookie } from "@/server/auth/session";
 import { withTransaction } from "@/server/db/client";
-import { accounts, sessions, activities, gpsLocations, persitLinks, auditLogs, gates, registrationLink, rateLimits } from "@/server/db/schema";
+import { accounts, sessions, activities, gpsLocations, persitLinks, gates, registrationLink, rateLimits } from "@/server/db/schema";
 import { eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
