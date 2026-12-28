@@ -4,10 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { SidebarMenu, type SidebarMenuItem } from "./sidebar-menu";
+import { SidebarMenu } from "./sidebar-menu";
 import { logoutAction } from "@/app/actions/auth";
 import { iconMap } from "./navigation-icons";
-import { menuItems, type AppRole } from "./navigation-config";
+import { menuItems, type AppRole, type SidebarMenuItem } from "./navigation-config";
+import { PanelLeftClose } from "lucide-react";
 
 interface SidebarProps {
   role: AppRole;
