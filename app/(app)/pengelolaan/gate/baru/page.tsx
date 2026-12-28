@@ -22,6 +22,7 @@ export default function CreateGatePage() {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
   const [qrToken, setQrToken] = React.useState<string | null>(null);
+  const [copyMessage, setCopyMessage] = React.useState("");
 
   const validateField = (name: string, value: string) => {
     switch (name) {
@@ -48,6 +49,7 @@ export default function CreateGatePage() {
     e.preventDefault();
     setError("");
     setQrToken(null);
+    setCopyMessage("");
 
     const newErrors: Record<string, string> = {};
     Object.keys(formData).forEach(key => {
@@ -101,13 +103,25 @@ export default function CreateGatePage() {
               <div className="p-4 rounded-[10px] bg-accent/5 border border-accent/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-medium text-accent">QR Code Berhasil Dibuat</h3>
-                  <Button variant="outline" size="sm" onClick={() => navigator.clipboard.writeText(qrToken)}>
+                  <Button type="button" variant="outline" size="sm" onClick={async () => {
+                    try {
+                      if (!navigator.clipboard?.writeText) {
+                        setCopyMessage("Clipboard tidak tersedia. Silakan salin token secara manual.");
+                        return;
+                      }
+                      await navigator.clipboard.writeText(qrToken);
+                      setCopyMessage("Token berhasil disalin.");
+                    } catch {
+                      setCopyMessage("Gagal menyalin token. Silakan salin secara manual.");
+                    }
+                  }}>
                     Salin Token
                   </Button>
                 </div>
                 <div className="flex justify-center rounded-lg bg-white p-4">
                   <GateQrCode value={qrToken} fileName={formData.name || "gate"} />
                 </div>
+                {copyMessage && <p className="text-xs text-text-secondary" role="status">{copyMessage}</p>}
                 <p className="text-sm text-text-secondary font-mono break-all text-center">{qrToken}</p>
                 <p className="text-sm text-warning">QR/token ini hanya ditampilkan sekali. Unduh atau cetak/simpan sebelum meninggalkan halaman.</p>
               </div>
@@ -144,7 +158,7 @@ export default function CreateGatePage() {
             <div className="space-y-1.5">
               <Label htmlFor="status">Status</Label>
               <Select value={formData.status} onValueChange={value => setFormData(prev => ({ ...prev, status: value as "AKTIF" | "NONAKTIF" }))} disabled={loading}>
-                <SelectTrigger>
+                <SelectTrigger id="status" aria-label="Status gate">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
