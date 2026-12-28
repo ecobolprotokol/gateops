@@ -73,12 +73,7 @@ export const menuItems: Record<SidebarProps["role"], SidebarMenuItem[]> = {
     {
       label: "Pemantauan",
       icon: "Activity",
-      children: [
-        { label: "Data Personel", href: "/personel", icon: "Users" },
-        { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
-        { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
-        { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
-      ],
+      children: monitoringItems,
     },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
