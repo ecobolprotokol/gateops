@@ -19,7 +19,10 @@ export async function hasActiveSuperAdmin(): Promise<boolean> {
   return (result?.total ?? 0) > 0;
 }
 
-export async function createInitialSuperAdmin(input: unknown): Promise<
+export async function createInitialSuperAdmin(
+  input: unknown,
+  establishSession: (accountId: string) => Promise<unknown> = createSession,
+): Promise<
   { ok: true } | { ok: false; status: number; code: string; message: string }
 > {
   const parsed = setupSchema.safeParse(input);
@@ -64,7 +67,7 @@ export async function createInitialSuperAdmin(input: unknown): Promise<
     });
 
     // Create the session only after the account transaction commits.
-    await createSession(accountId);
+    await establishSession(accountId);
     return { ok: true };
   } catch (error) {
     if (error instanceof Error && error.message === "SETUP_ALREADY_COMPLETED") {
