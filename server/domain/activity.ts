@@ -163,12 +163,14 @@ export async function getActivityList(
   if (dateTo) conditions.push(lte(activities.exitAt, dateTo));
   if (gateId) conditions.push(eq(activities.exitGateId, gateId));
   if (tujuan) conditions.push(ilike(activities.tujuan, `%${tujuan}%`));
+  if (name) conditions.push(ilike(accounts.nama, `%${name}%`));
+  if (nrp) conditions.push(ilike(accounts.nrp, `%${nrp}%`));
   if (status !== "ALL") conditions.push(eq(activities.status, status));
   if (personnelId) conditions.push(eq(activities.personnelAccountId, personnelId));
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const totalResult = await db.select({ count: count() }).from(activities).where(whereClause);
+  const totalResult = await db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(whereClause);
   const total = totalResult[0]?.count ?? 0;
 
   const activityResults = await db
@@ -206,12 +208,6 @@ export async function getActivityList(
     returnGate: returnGateMap.get(r.activity.id),
   }));
 
-  if (name) {
-    data = data.filter(d => d.personnel.nama.toLowerCase().includes(name.toLowerCase()));
-  }
-  if (nrp) {
-    data = data.filter(d => d.personnel.nrp?.includes(nrp));
-  }
 
   return { data, total };
 }
