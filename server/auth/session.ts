@@ -14,7 +14,6 @@ const RATE_LIMIT_MAX_ATTEMPTS = 5;
 export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
   const db = getDb();
   const now = new Date();
-  const nextWindowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
   const nextExpiresAt = new Date(now.getTime() + RATE_LIMIT_WINDOW_MS);
 
   // A single atomic UPSERT prevents concurrent requests from overwriting counters.
