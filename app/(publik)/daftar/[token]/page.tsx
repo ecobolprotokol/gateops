@@ -70,7 +70,7 @@ export default function DaftarPage({ params }: DaftarPageProps) {
 
     setFormLoading(true);
     try {
-      const result = await registerPersonnelAction({
+      const result = await registerPersonnelAction(token, {
         nrp: formData.nrp.trim(),
         nama: formData.nama.trim(),
         pangkat: formData.pangkat.trim(),
