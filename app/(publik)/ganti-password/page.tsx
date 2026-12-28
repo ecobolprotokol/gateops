@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { changePasswordAction, forceChangePasswordAction } from "@/app/actions/auth";
 
 export default function ChangePasswordPage() {
   return (
@@ -47,12 +48,12 @@ function ChangePasswordPageContent() {
   const validateField = (name: string, value: string) => {
     switch (name) {
       case "currentPassword":
-        if (!mustChange && !value) return "Password lama wajib diisi";
+        if (!value) return "Password lama wajib diisi";
         return "";
       case "newPassword":
         if (!value) return "Password baru wajib diisi";
         if (value.length > 256) return "Password maksimal 256 karakter";
-        if (!mustChange && value === formData.currentPassword) return "Password baru harus berbeda dari password lama";
+        if (value === formData.currentPassword) return "Password baru harus berbeda dari password lama";
         return "";
       case "confirmPassword":
         if (!value) return "Konfirmasi password wajib diisi";
@@ -86,21 +87,15 @@ function ChangePasswordPageContent() {
 
     setLoading(true);
     try {
-      const endpoint = mustChange ? "/api/auth/force-change-password" : "/api/auth/change-password";
-      const body = mustChange
-        ? { newPassword: formData.newPassword, confirmPassword: formData.confirmPassword }
-        : { currentPassword: formData.currentPassword, newPassword: formData.newPassword, confirmPassword: formData.confirmPassword };
-
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error?.message || "Ganti password gagal");
+      const body = new FormData();
+      body.set("currentPassword", formData.currentPassword);
+      body.set("newPassword", formData.newPassword);
+      body.set("confirmPassword", formData.confirmPassword);
+      const data = mustChange
+        ? await forceChangePasswordAction(body)
+        : await changePasswordAction(body);
+      if ("error" in data) {
+        setError(data.error);
         return;
       }
 
@@ -134,8 +129,7 @@ function ChangePasswordPageContent() {
               </div>
             )}
 
-            {!mustChange && (
-              <div className="space-y-1.5">
+            <div className="space-y-1.5">
                 <Label htmlFor="currentPassword">Password Lama</Label>
                 <Input
                   id="currentPassword"
@@ -148,8 +142,7 @@ function ChangePasswordPageContent() {
                   disabled={loading}
                 />
                 {errors.currentPassword && <p className="text-sm text-danger">{errors.currentPassword}</p>}
-              </div>
-            )}
+            </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="newPassword">Password Baru</Label>
