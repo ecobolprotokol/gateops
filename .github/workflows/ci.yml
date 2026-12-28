@@ -31,9 +31,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
-      # Do not enable setup-node's pnpm cache until the checked-in lockfile
-      # is compatible with the pnpm version used by the cache action.
+          version: 10
+      # Use a current pnpm release for the v9 lockfile format checked into the repository.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -73,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
         with:
-          version: 9
+          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
