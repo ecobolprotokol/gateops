@@ -32,6 +32,15 @@ export async function getGpsForPersonnelAction(personnelId: string) {
 }
 
 export async function deleteGpsOnReturnAction(personnelId: string) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  requirePermission(session.account, "gps:report");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(personnelId)) {
+    return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
+  }
+  if (session.account.id !== personnelId && session.account.role !== "SUPER_ADMIN") {
+    return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  }
   await deleteGpsOnReturn(personnelId);
   return { success: true };
 }
