@@ -80,10 +80,11 @@ export async function forceChangePasswordAction(formData: FormData) {
   const session = await getSession();
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
 
+  const currentPassword = formData.get("currentPassword") as string;
   const newPassword = formData.get("newPassword") as string;
   const confirmPassword = formData.get("confirmPassword") as string;
 
-  if (!newPassword || !confirmPassword) {
+  if (!currentPassword || !newPassword || !confirmPassword) {
     return { error: "Semua field wajib diisi." };
   }
 
@@ -91,7 +92,11 @@ export async function forceChangePasswordAction(formData: FormData) {
     return { error: "Konfirmasi password tidak cocok." };
   }
 
-  const result = await forceChangePassword(session.account.id, newPassword);
+  if (!session.account.mustChangePassword) {
+    return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  }
+
+  const result = await forceChangePassword(session.account.id, currentPassword, newPassword, session.session.id);
   if (!result.success) return { error: result.error };
 
   revalidatePath("/ganti-password");
