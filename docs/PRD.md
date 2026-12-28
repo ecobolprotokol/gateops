@@ -1459,8 +1459,9 @@ Tujuan: menetapkan konfigurasi runtime dan proses aktivasi instalasi produksi.
 | `DATABASE_URL` | Otomatis dari integrasi database Vercel | Koneksi Postgres. Tidak diisi manual |
 | `SESSION_SECRET` | Operator layanan | Secret acak minimal 32 karakter yang disimpan pada secret manager |
 | `INITIAL_ADMIN_CODE` | Operator layanan | Kode sekali pakai untuk membuat Super Admin pertama; dihapus dari environment setelah setup selesai |
+| `CRON_SECRET` | Operator layanan | Secret untuk endpoint pembersihan sesi jika scheduler diaktifkan |
 
-Batas maksimal: tiga variabel. `.env.example` memuat nama variabel tanpa nilai. `.env.local` masuk `.gitignore`.
+Empat variabel runtime tersedia; `CRON_SECRET` hanya diperlukan jika scheduler pembersihan sesi diaktifkan. `.env.example` memuat nama variabel tanpa nilai. File environment lokal masuk `.gitignore`.
 
 Validasi variabel dilakukan saat aplikasi start. Jika ada yang kosong, halaman galat menampilkan nama variabel yang kurang dan langkah pengisiannya.
 
@@ -1478,7 +1479,7 @@ Validasi variabel dilakukan saat aplikasi start. Jika ada yang kosong, halaman g
 4. Jika kode cocok, akun Super Admin dibuat dan halaman `/setup` tertutup permanen.
 5. Setelah akun pertama dibuat, operator wajib menghapus `INITIAL_ADMIN_CODE` dari environment produksi.
 6. Pembuatan dicatat sebagai `ACCOUNT_CREATED` dengan metadata `source: SETUP`.
-7. Percobaan kode salah dibatasi laju per IP, sama seperti login.
+7. Percobaan kode salah ditolak tanpa membuat akun; operator wajib menjaga kerahasiaan `INITIAL_ADMIN_CODE` dan menghapusnya setelah setup selesai.
 
 ### 23.4 Prinsip Setup
 
@@ -1566,11 +1567,11 @@ Validasi beban WAJIB dilakukan pada lingkungan pra-produksi terisolasi sebelum k
 
 ### 25.4 Pembersihan Otomatis
 
-1. Sesi yang kedaluwarsa lebih dari 7 hari dihapus setiap hari.
+1. Jika scheduler dikonfigurasi, sesi yang kedaluwarsa lebih dari 7 hari dihapus melalui pemanggilan endpoint terjadwal.
 2. Baris GPS dihapus saat kembali berhasil.
 3. Tidak ada penghapusan data lain, kecuali penghapusan personel oleh Super Admin.
 
-Pembersihan sesi dijalankan oleh scheduled job (cron) harian ke route `/api/cron/sessions`, yang hanya menerima request dengan secret `CRON_SECRET`. Di Vercel, ini dijalankan melalui Vercel Cron Job; di platform lain, gunakan scheduler eksternal (misalnya cron job tradisional, GitHub Actions, atau AWS EventBridge) yang memanggil endpoint tersebut dengan header `Authorization: Bearer <CRON_SECRET>`.
+Endpoint `/api/cron/sessions` menghapus sesi yang kedaluwarsa lebih dari tujuh hari dan hanya menerima request dengan secret `CRON_SECRET`. Repository tidak menetapkan jadwal scheduler. Jika pembersihan sesi harian diaktifkan, operator wajib mengonfigurasi Vercel Cron atau scheduler eksternal untuk memanggil endpoint dengan header `Authorization: Bearer <CRON_SECRET>`.
 
 ### 25.5 Observabilitas
 
