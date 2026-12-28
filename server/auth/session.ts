@@ -149,7 +149,9 @@ export async function verifyLogin(username: string, password: string, ip?: strin
   }
 
   if (!passwordValid) {
-    if (account) {
+    // Super Admin accounts are exempt from account-level lockout by policy.
+    // IP-level rate limiting remains available at the login boundary.
+    if (account && account.role !== "SUPER_ADMIN") {
       await handleFailedLogin(account.id);
     }
     return { account: account!, error: "Username atau password salah." };
