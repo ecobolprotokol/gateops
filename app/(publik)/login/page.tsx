@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardDescription, CardContent } from "@/components/ui/card";
 import { loginAction } from "@/app/actions/auth";
 
 export default function LoginPage() {
@@ -67,7 +67,7 @@ export default function LoginPage() {
 
         <Card className="overflow-hidden">
           <CardHeader className="space-y-2 pb-5">
-            <CardTitle className="text-2xl">Masuk ke GATEOPS</CardTitle>
+            <h1 className="text-2xl font-semibold tracking-tight">Masuk ke GATEOPS</h1>
             <CardDescription>
               Pantau kehadiran dan catat pergerakan personel melalui satu sistem.
             </CardDescription>
