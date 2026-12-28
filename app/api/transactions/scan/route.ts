@@ -40,6 +40,10 @@ export async function POST(request: Request) {
 
     return Response.json({ data: result });
   } catch (error) {
+    // PostgreSQL 55P03 is raised by SELECT ... FOR UPDATE NOWAIT.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "55P03") {
+      return Response.json({ error: { code: ERROR_CODES.TRANSACTION_IN_PROGRESS, message: "Transaksi personel sedang diproses. Silakan coba kembali." } }, { status: 409 });
+    }
     if (error instanceof Error) {
       const message = error.message;
       if (message === "UNAUTHENTICATED") {
