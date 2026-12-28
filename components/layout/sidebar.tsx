@@ -32,18 +32,27 @@ interface SidebarProps {
   onToggle: () => void;
 }
 
-export const menuItems: Record<string, SidebarMenuItem[]> = {
+const monitoringItems: SidebarMenuItem[] = [
+  { label: "Data Personel", href: "/personel", icon: "Users" },
+  { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
+  { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
+  { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
+];
+
+const administrationItems: SidebarMenuItem[] = [
+  { label: "Gate", href: "/pengelolaan/gate", icon: "DoorOpen" },
+  { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
+  { label: "Akun", href: "/pengelolaan/akun", icon: "UserCog" },
+  { label: "Audit Log", href: "/pengelolaan/audit", icon: "FileText" },
+];
+
+export const menuItems: Record<SidebarProps["role"], SidebarMenuItem[]> = {
   SUPER_ADMIN: [
     { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
     {
       label: "Pemantauan",
       icon: "Activity",
-      children: [
-        { label: "Data Personel", href: "/personel", icon: "Users" },
-        { label: "Data Keluarga", href: "/pengelolaan/keluarga", icon: "Users" },
-        { label: "GPS Tracking", href: "/gps", icon: "MapPin" },
-        { label: "Riwayat dan Laporan", href: "/riwayat", icon: "History" },
-      ],
+      children: monitoringItems,
     },
     {
       label: "Verifikasi",
@@ -55,12 +64,7 @@ export const menuItems: Record<string, SidebarMenuItem[]> = {
     {
       label: "Administrasi",
       icon: "SlidersHorizontal",
-      children: [
-        { label: "Gate", href: "/pengelolaan/gate", icon: "DoorOpen" },
-        { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
-        { label: "Akun", href: "/pengelolaan/akun", icon: "UserCog" },
-        { label: "Audit Log", href: "/pengelolaan/audit", icon: "FileText" },
-      ],
+      children: administrationItems,
     },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
