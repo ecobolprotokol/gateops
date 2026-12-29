@@ -1,12 +1,10 @@
 import { getAccountListAction } from "@/app/actions/account";
-import { createAccountAction, updateAccountAction, changeAccountStatusAction, resetAccountPasswordAction } from "@/app/actions/account";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import Link from "next/link";
 
 interface AccountPageProps {
@@ -18,8 +16,9 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
   const search = params.search || "";
   const role = params.role === "SUPER_ADMIN" || params.role === "KOMANDAN" ? params.role : "ALL";
   const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
-  const parsedPage = Number.parseInt(params.page || "1", 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const pageValue = params.page || "1";
+  const parsedPage = /^\d+$/.test(pageValue) ? Number(pageValue) : Number.NaN;
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const result = await getAccountListAction({ search, role, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];
@@ -28,7 +27,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-page-title font-semibold tracking-tight">Pengelolaan Akun</h1>
           <p className="text-text-secondary mt-1">Kelola akun Super Admin dan Komandan</p>
@@ -43,7 +42,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
           <CardTitle>Daftar Akun</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
               <QueryParamInput name="search" placeholder="Cari nama, username, NRP..." value={search} />
             </div>
@@ -113,7 +112,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
               searchParams={{ search, role, status }}
             />
           )}
-        </CardContent></Card>
+        </CardContent>
+      </Card>
     </div>
   );
 }
