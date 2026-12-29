@@ -67,12 +67,14 @@ export default function GPSPage() {
   }, []);
 
   const visibleData = gpsData.filter(g => g.role === category);
-  const withLocation = visibleData.filter(g => g.latitude !== null && g.longitude !== null && Number.isFinite(g.latitude) && Number.isFinite(g.longitude));
+  const withLocation = visibleData.filter((g): g is GPSData & { latitude: number; longitude: number } =>
+    typeof g.latitude === "number" && typeof g.longitude === "number" && Number.isFinite(g.latitude) && Number.isFinite(g.longitude)
+  );
   const activeCount = visibleData.filter(g => g.status === "AKTIF").length;
   const offlineCount = visibleData.filter(g => g.status === "OFFLINE").length;
   const markers = withLocation.map(g => ({
     id: g.personnelId,
-    position: [g.latitude!, g.longitude!] as [number, number],
+    position: [g.latitude, g.longitude],
     name: g.nama,
     nrp: g.nrp,
     pangkat: g.pangkat,
