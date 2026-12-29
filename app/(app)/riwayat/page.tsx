@@ -7,7 +7,6 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDateTime, formatDuration } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 function toIsoDate(value?: string): string | undefined {
@@ -106,7 +105,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">&nbsp;</label>
-              <Link href="/riwayat"><Button variant="outline">Reset Filter</Button></Link>
+              <Button variant="outline" asChild><Link href="/riwayat">Reset Filter</Link></Button>
             </div>
           </div>
         </CardContent></Card>
