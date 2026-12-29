@@ -74,7 +74,7 @@ export default function GPSPage() {
   const offlineCount = visibleData.filter(g => g.status === "OFFLINE").length;
   const markers = withLocation.map(g => ({
     id: g.personnelId,
-    position: [g.latitude, g.longitude],
+    position: [g.latitude, g.longitude] as [number, number],
     name: g.nama,
     nrp: g.nrp,
     pangkat: g.pangkat,
