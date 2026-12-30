@@ -18,6 +18,13 @@ export const personnelSchema = z.object({
 
 export type PersonnelInput = z.infer<typeof personnelSchema>;
 
+export type SafePersonnel = Omit<Account, "passwordHash" | "failedLoginCount" | "lockedUntil">;
+
+function toSafePersonnel(account: Account): SafePersonnel {
+  const { passwordHash: _passwordHash, failedLoginCount: _failedLoginCount, lockedUntil: _lockedUntil, ...safe } = account;
+  return safe;
+}
+
 export async function createPersonnel(
   actor: Account,
   data: PersonnelInput
@@ -173,6 +180,10 @@ export async function deletePersonnel(actor: Account, personnelId: string): Prom
 
     const activeActivity = await tx.select({ id: activities.id }).from(activities).where(and(eq(activities.personnelAccountId, personnelId), eq(activities.status, "AKTIF"))).limit(1);
 
+    if (activeActivity.length > 0) {
+      throw new Error("CONFLICT:Personel masih memiliki aktivitas keluar yang belum diselesaikan.");
+    }
+
     const persitLinksToDelete = await tx.select({ persitAccountId: persitLinks.persitAccountId }).from(persitLinks).where(and(eq(persitLinks.personnelAccountId, personnelId), eq(persitLinks.status, "DISETUJUI")));
 
     for (const link of persitLinksToDelete) {
@@ -197,7 +208,7 @@ export async function getPersonnelList(
     page?: number;
     pageSize?: number;
   } = {}
-): Promise<{ data: (Account & { presence: "DI DALAM" | "DI LUAR"; exitGate?: Gate; exitAt?: Date; tujuan?: string; keperluan?: string })[]; total: number }> {
+): Promise<{ data: (SafePersonnel & { presence: "DI DALAM" | "DI LUAR"; exitGate?: Gate; exitAt?: Date; tujuan?: string; keperluan?: string })[]; total: number }> {
   const { search, status = "ALL", page = 1, pageSize = 25 } = filters;
   const db = getDb();
 
@@ -243,7 +254,7 @@ export async function getPersonnelList(
   const data = personnel.map(p => {
     const activity = activityMap.get(p.id);
     return {
-      ...p,
+      ...toSafePersonnel(p),
       presence: (activity ? "DI LUAR" : "DI DALAM") as "DI DALAM" | "DI LUAR",
       exitGate: activity ? { id: activity.exitGateId, name: activity.gateName, location: "", status: "AKTIF" as const, qrTokenHash: "", qrRegeneratedAt: new Date(), createdAt: new Date(), updatedAt: new Date() } : undefined,
       exitAt: activity?.exitAt,
@@ -255,15 +266,16 @@ export async function getPersonnelList(
   return { data, total };
 }
 
-export async function getPersonnelById(id: string): Promise<Account | null> {
+export async function getPersonnelById(id: string): Promise<SafePersonnel | null> {
   const db = getDb();
   const result = await db.select().from(accounts).where(and(eq(accounts.id, id), eq(accounts.role, "PERSONEL"))).limit(1);
-  return result[0] ?? null;
+  return result[0] ? toSafePersonnel(result[0]) : null;
 }
 
-export async function getPendingRegistrations(): Promise<Account[]> {
+export async function getPendingRegistrations(): Promise<SafePersonnel[]> {
   const db = getDb();
-  return db.select().from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "MENUNGGU"))).orderBy(asc(accounts.createdAt));
+  const result = await db.select().from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "MENUNGGU"))).orderBy(asc(accounts.createdAt));
+  return result.map(toSafePersonnel);
 }
 
 export async function approveRegistration(actor: Account, personnelId: string): Promise<Account> {
