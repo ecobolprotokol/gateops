@@ -15,8 +15,9 @@ export default async function GatePage({ searchParams }: GatePageProps) {
   const params = await searchParams;
   const search = params.search || "";
   const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
-  const parsedPage = Number.parseInt(params.page || "1", 10);
-  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const pageValue = params.page || "1";
+  const parsedPage = /^\d+$/.test(pageValue) ? Number(pageValue) : Number.NaN;
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const result = await getGateListAction({ search, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];
@@ -25,7 +26,7 @@ export default async function GatePage({ searchParams }: GatePageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-page-title font-semibold tracking-tight">Manajemen Gate</h1>
           <p className="text-text-secondary mt-1">Kelola gate dan QR Code</p>
@@ -40,7 +41,7 @@ export default async function GatePage({ searchParams }: GatePageProps) {
           <CardTitle>Daftar Gate</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
               <QueryParamInput name="search" placeholder="Cari nama, lokasi..." value={search} />
             </div>
@@ -98,7 +99,8 @@ export default async function GatePage({ searchParams }: GatePageProps) {
               searchParams={{ search, status }}
             />
           )}
-        </CardContent></Card>
+        </CardContent>
+      </Card>
     </div>
   );
 }

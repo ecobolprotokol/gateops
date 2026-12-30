@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Card, CardHeader, CardDescription, CardContent } from "@/components/ui/card";
 import { loginAction } from "@/app/actions/auth";
 
 export default function LoginPage() {
@@ -19,6 +19,10 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!username.trim() || !password) {
+      setError("Username dan password wajib diisi.");
+      return;
+    }
     setLoading(true);
 
     const formData = new FormData();
@@ -51,57 +55,40 @@ export default function LoginPage() {
         }
       }
     } catch {
-      setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
+      setError("Tidak dapat menghubungi server. Periksa koneksi, lalu coba lagi.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-slate-950 text-slate-900">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-sky-500/20 blur-3xl" />
-        <div className="absolute -bottom-48 right-[-5rem] h-[34rem] w-[34rem] rounded-full bg-cyan-400/10 blur-3xl" />
-        <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
-      </div>
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="w-full max-w-md">
+        <header className="mb-6 text-center">
+          <p className="text-sm font-semibold tracking-[0.18em] text-accent">GATEOPS</p>
+          <p className="mt-1 text-xs text-text-secondary">Yonzipur 9/LLB</p>
+        </header>
 
-      <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col justify-center px-4 py-8 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(400px,480px)] lg:items-center lg:gap-16 lg:px-10">
-        <section className="mx-auto mb-8 w-full max-w-xl text-center text-white lg:mb-0 lg:text-left">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium tracking-wide text-sky-100 shadow-sm backdrop-blur">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]" />
-            Yonzipur 9/LLB
-          </div>
-          <div className="mb-4 flex items-center justify-center gap-3 lg:justify-start">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-lg font-black tracking-tight text-white shadow-lg backdrop-blur">
-              G
-            </div>
-            <div className="text-left">
-              <p className="text-2xl font-extrabold tracking-[0.18em]">GATEOPS</p>
-              <p className="text-[10px] font-medium tracking-[0.24em] text-sky-200">GATE OPERATION SYSTEM</p>
-            </div>
-          </div>
-        </section>
-
-        <Card className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border-0 bg-white shadow-[0_24px_80px_rgba(2,8,23,0.35)] lg:max-w-none">
-          <CardHeader className="space-y-2 px-6 pb-3 pt-7 sm:px-8 sm:pt-8">
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
-              Akses akun
-            </div>
-            <CardTitle className="text-2xl font-bold tracking-tight text-slate-900">Selamat datang</CardTitle>
-            <CardDescription className="text-sm text-slate-500">Masuk menggunakan akun GateOps Anda.</CardDescription>
+        <Card className="overflow-hidden">
+          <CardHeader className="space-y-2 pb-5">
+            <h1 className="text-2xl font-semibold tracking-tight">Masuk ke GATEOPS</h1>
+            <CardDescription>
+              Pantau kehadiran dan catat pergerakan personel melalui satu sistem.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="px-6 pb-7 sm:px-8 sm:pb-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
+          <CardContent>
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               {error && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-center text-sm text-red-700" role="alert">
+                <div className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger" role="alert">
                   {error}
                 </div>
               )}
-              <div className="space-y-2">
-                <Label htmlFor="username" className="text-sm font-semibold text-slate-700">Username</Label>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="username">Username</Label>
                 <Input
                   id="username"
+                  name="username"
                   type="text"
                   autoComplete="username"
                   value={username}
@@ -109,13 +96,14 @@ export default function LoginPage() {
                   placeholder="Masukkan username"
                   disabled={loading}
                   required
-                  className="h-12 rounded-xl border-slate-200 bg-slate-50 px-4 text-base text-slate-900 placeholder:text-slate-400 focus-visible:ring-sky-500"
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-semibold text-slate-700">Password</Label>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
+                  name="password"
                   type="password"
                   autoComplete="current-password"
                   value={password}
@@ -123,25 +111,27 @@ export default function LoginPage() {
                   placeholder="Masukkan password"
                   disabled={loading}
                   required
-                  className="h-12 rounded-xl border-slate-200 bg-slate-50 px-4 text-base text-slate-900 placeholder:text-slate-400 focus-visible:ring-sky-500"
                 />
               </div>
-              <Button type="submit" className="h-12 w-full rounded-xl bg-sky-700 text-base font-semibold shadow-lg shadow-sky-900/15 transition hover:bg-sky-800" disabled={loading}>
-                {loading ? "Memproses..." : "Masuk ke GateOps"}
+
+              <Button type="submit" className="w-full" disabled={loading}>
+                {loading ? "Memeriksa akun..." : "Masuk"}
               </Button>
             </form>
-            <div className="mt-6 border-t border-slate-100 pt-5">
-              <Link href="/registrasi-keluarga" className="inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 hover:text-sky-800 hover:underline">
-                Registrasi Keluarga <span aria-hidden="true">→</span>
+
+            <div className="mt-5 border-t border-border pt-4">
+              <Link href="/registrasi-keluarga" className="text-sm font-medium text-accent hover:underline">
+                Daftar akun keluarga
               </Link>
-              <p className="mt-2 text-xs leading-5 text-slate-500">
-                Belum punya akun personel? Hubungi Super Admin untuk proses pendaftaran.
+              <p className="mt-2 text-xs leading-relaxed text-text-secondary">
+                Untuk pendaftaran akun personel, hubungi Super Admin.
               </p>
             </div>
           </CardContent>
         </Card>
-        <p className="mt-8 text-center text-[11px] tracking-wide text-slate-500 lg:col-span-2 lg:mt-10">
-          GATEOPS · Batalyon Zeni Tempur 9/Lang-Lang Bhuana (LLB)
+
+        <p className="mt-6 text-center text-xs text-text-tertiary">
+          Batalyon Zeni Tempur 9/Lang-Lang Bhuana
         </p>
       </div>
     </main>

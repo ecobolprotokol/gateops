@@ -7,8 +7,13 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { formatDateTime, formatDuration } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import Link from "next/link";
+
+function toIsoDate(value?: string): string | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? undefined : date.toISOString();
+}
 
 interface HistoryPageProps {
   searchParams: Promise<{ 
@@ -31,13 +36,14 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
   const nrp = params.nrp || "";
   const gateId = params.gateId || "";
   const tujuan = params.tujuan || "";
-  const status = (params.status as "ALL" | "AKTIF" | "SELESAI") || "ALL";
-  const page = parseInt(params.page || "1", 10);
+  const status = params.status === "AKTIF" || params.status === "SELESAI" ? params.status : "ALL";
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const [activitiesResult, gatesResult] = await Promise.all([
     getActivityListAction({
-      dateFrom: dateFrom ? new Date(dateFrom).toISOString() : undefined,
-      dateTo: dateTo ? new Date(dateTo).toISOString() : undefined,
+      dateFrom: toIsoDate(dateFrom),
+      dateTo: toIsoDate(dateTo),
       name,
       nrp,
       gateId,
@@ -99,7 +105,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
             </div>
             <div className="space-y-1.5">
               <label className="text-label-sm font-medium text-text-secondary">&nbsp;</label>
-              <Link href="/riwayat"><Button variant="outline">Reset Filter</Button></Link>
+              <Button variant="outline" asChild><Link href="/riwayat">Reset Filter</Link></Button>
             </div>
           </div>
         </CardContent></Card>
@@ -126,7 +132,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
               <TableBody>
                 {activities.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8 text-text-secondary">
+                    <TableCell colSpan={8} className="text-center py-8 text-text-secondary">
                       Belum ada aktivitas.
                     </TableCell>
                   </TableRow>

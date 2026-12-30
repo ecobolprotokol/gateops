@@ -14,7 +14,7 @@ interface PersonnelPageProps {
 export default async function PersonnelPage({ searchParams }: PersonnelPageProps) {
   const params = await searchParams;
   const search = params.search || "";
-  const status = (params.status as "AKTIF" | "NONAKTIF" | "MENUNGGU" | "ALL") || "ALL";
+  const status = params.status === "AKTIF" || params.status === "NONAKTIF" || params.status === "MENUNGGU" ? params.status : "ALL";
   const page = Math.max(1, parseInt(params.page || "1", 10) || 1);
 
   const result = await getPersonnelListAction({ search, status, page, pageSize: 25 });

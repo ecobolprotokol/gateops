@@ -12,8 +12,9 @@ interface PersitPageProps {
 export default async function PersitDataPage({ searchParams }: PersitPageProps) {
   const params = await searchParams;
   const search = params.search || "";
-  const status = (params.status as "AKTIF" | "NONAKTIF" | "ALL") || "ALL";
-  const page = Math.max(1, parseInt(params.page || "1", 10) || 1);
+  const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
+  const parsedPage = Number.parseInt(params.page || "1", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const result = await getPersitAccountListAction({ search, status, page, pageSize: 25 });
   const data = "data" in result ? result.data : [];
   const total = "data" in result ? result.total : 0;

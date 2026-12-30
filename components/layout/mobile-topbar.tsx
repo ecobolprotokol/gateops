@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { SidebarMenu, type SidebarMenuItem } from "./sidebar-menu";
-import { menuItems, iconMap } from "./sidebar";
+import { SidebarMenu } from "./sidebar-menu";
+import type { SidebarMenuItem } from "./navigation-config";
+import { menuItems } from "./navigation-config";
+import { iconMap } from "./navigation-icons";
 import { logoutAction } from "@/app/actions/auth";
 import { Menu } from "lucide-react";
 
