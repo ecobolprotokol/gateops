@@ -1,22 +1,21 @@
 # GateOps Android
-Workspace Capacitor terpisah dari Next.js. Saat ini hanya shell lokal, belum untuk produksi.
- 
-## Build lokal
-Gunakan Node.js 22, JDK 21 dan Android SDK yang sesuai Capacitor 7.
-```sh
-cd mobile
-npm install
-npm run android:init
-npm run android:sync
-npm run android:open
-```
-Build debug melalui Android Studio. Jangan gunakan APK debug untuk distribusi produksi.
+Aplikasi Android WebView untuk https://yonzipur.vercel.app/. Backend Vercel dan Neon tetap terpisah. APK debug hanya untuk pengujian.
 
-## Integrasi berikutnya
-- Tentukan origin HTTPS GateOps dan integrasi autentikasi yang aman.
-- Gunakan API GPS yang sudah ada, dengan sesi pengguna dan validasi aktivitas DI LUAR.
-- Pelacakan harus terlihat oleh pengguna, dengan persetujuan, notifikasi persisten dan kontrol berhenti.
-- Jangan menyimpan kredensial atau koordinat di log.
-- Uji logout, aktivitas kembali, izin dicabut, layar mati dan jaringan terputus.
-- API saat ini menyimpan posisi terakhir, bukan riwayat batch. Jangan mengirim ulang posisi lama sebagai posisi terkini.
-- Tambahkan lockfile, proyek Android native, pengujian dan signing sebelum rilis.
+## Build lokal
+Node.js 22, JDK 21, Android SDK 35. Gunakan langkah workflow .github/workflows/android-build.yml sebagai sumber utama, termasuk penyalinan MainActivity.java dan deklarasi izin manifest. Perintah Capacitor saja belum menghasilkan integrasi native lengkap.
+
+## Checklist pengujian perangkat
+- [ ] Instal APK debug dan buka halaman resmi.
+- [ ] Login, tutup dan buka kembali aplikasi, lalu logout.
+- [ ] Uji navigasi kembali dan pemblokiran domain eksternal.
+- [ ] Uji kamera QR dengan izin diberikan, ditolak, dan dicabut.
+- [ ] Uji izin lokasi saat aplikasi terbuka, termasuk lokasi perkiraan.
+- [ ] Uji tampilan saat jaringan terputus dan tersambung kembali.
+- [ ] Pastikan tidak ada kredensial atau koordinat dalam log.
+- [ ] Pastikan tidak ada pelaporan lokasi tanpa persetujuan.
+
+## Batasan
+GPS latar belakang belum tersedia. API hanya menyimpan posisi terakhir, bukan riwayat batch. Jangan mengirim ulang posisi lama sebagai posisi terkini.
+
+## Release
+Selesaikan pengujian perangkat, kunci versi dependensi, dan siapkan signing release dengan kunci milik pengelola. Jangan commit keystore, password, atau token. Verifikasi tanda tangan APK sebelum distribusi. Jangan gunakan APK debug untuk produksi.
