@@ -44,6 +44,23 @@ jobs:
       - run: npx cap sync android
       - name: Install native activity
         run: cp native/MainActivity.java android/app/src/main/java/com/gateops/mobile/MainActivity.java
+      - name: Declare foreground Android permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p = 'android/app/src/main/AndroidManifest.xml'
+          ns = 'http://schemas.android.com/apk/res/android'
+          ET.register_namespace('android', ns)
+          tree = ET.parse(p)
+          root = tree.getroot()
+          key = '{' + ns + '}name'
+          existing = {e.get(key) for e in root.findall('uses-permission')}
+          for name in ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION']:
+              permission = 'android.permission.' + name
+              if permission not in existing:
+                  root.insert(0, ET.Element('uses-permission', {key: permission}))
+          tree.write(p, encoding='utf-8', xml_declaration=True)
+          PY
       - run: bash gradlew assembleDebug
         working-directory: mobile/android
       - uses: actions/upload-artifact@v4
