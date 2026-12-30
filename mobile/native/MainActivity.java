@@ -10,6 +10,21 @@ import android.net.Uri;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private android.widget.LinearLayout root;
+    private android.widget.LinearLayout errorPanel;
+    private android.widget.TextView errorMessage;
+    private String retryUrl = HOME;
+
+    private void showLoadError(String url) {
+        retryUrl = allowed(Uri.parse(url == null ? "" : url)) ? url : HOME;
+        web.setVisibility(android.view.View.GONE);
+        errorPanel.setVisibility(android.view.View.VISIBLE);
+    }
+    private void retryLoad() {
+        errorPanel.setVisibility(android.view.View.GONE);
+        web.setVisibility(android.view.View.VISIBLE);
+        web.loadUrl(retryUrl);
+    }
     private android.webkit.PermissionRequest pendingCamera;
     private android.webkit.GeolocationPermissions.Callback pendingLocation;
     private String pendingOrigin;
@@ -56,6 +71,9 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) showLoadError(request.getUrl().toString());
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !allowed(request.getUrl());
             }
@@ -95,7 +113,25 @@ public class MainActivity extends Activity {
                 if (pendingLocation != null) { pendingLocation.invoke(pendingOrigin, false, false); pendingLocation = null; }
             }
         });
-        setContentView(web);
+        root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.addView(web, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+        errorPanel = new android.widget.LinearLayout(this);
+        errorPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        errorPanel.setGravity(android.view.Gravity.CENTER);
+        int pad = (int)(24 * getResources().getDisplayMetrics().density);
+        errorPanel.setPadding(pad, pad, pad, pad);
+        errorMessage = new android.widget.TextView(this);
+        errorMessage.setText("Halaman tidak dapat dimuat. Periksa koneksi internet lalu coba lagi.");
+        errorMessage.setGravity(android.view.Gravity.CENTER);
+        errorPanel.addView(errorMessage);
+        android.widget.Button retry = new android.widget.Button(this);
+        retry.setText("Coba lagi");
+        retry.setOnClickListener(v -> retryLoad());
+        errorPanel.addView(retry);
+        errorPanel.setVisibility(android.view.View.GONE);
+        root.addView(errorPanel, new android.widget.LinearLayout.LayoutParams(-1, 0, 1));
+        setContentView(root);
         web.loadUrl(HOME);
     }
     @Override public void onPause() {
@@ -107,6 +143,7 @@ public class MainActivity extends Activity {
     }
     @Override public void onDestroy() {
         clearPending();
+        root.removeView(web);
         web.destroy();
         super.onDestroy();
     }
