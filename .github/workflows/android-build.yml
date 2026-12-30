@@ -42,6 +42,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Install native activity
+        run: cp native/MainActivity.java android/app/src/main/java/com/gateops/mobile/MainActivity.java
       - run: bash gradlew assembleDebug
         working-directory: mobile/android
       - uses: actions/upload-artifact@v4
