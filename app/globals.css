@@ -264,3 +264,30 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mobile-first accessibility and layout foundations. */
+@media (max-width: 767px) {
+  .btn-primary, .btn-secondary, .btn-danger, .btn-danger-confirm {
+    min-height: 44px;
+    height: auto;
+    padding-block: 0.625rem;
+  }
+  .input, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea {
+    font-size: 16px;
+  }
+  .input { min-height: 44px; }
+  .card { padding: 1rem; min-width: 0; }
+  main { min-width: 0; }
+  .table-container { max-width: 100%; overscroll-behavior-inline: contain; }
+  .table-cell, .table-head { padding-inline: 0.5rem; }
+  body { overflow-wrap: break-word; }
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
+  .mobile-safe-area {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+}

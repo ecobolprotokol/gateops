@@ -18,6 +18,7 @@ export const viewport: Viewport = {
   themeColor: "#F5F5F7",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   maximumScale: 5,
 };
 
@@ -32,7 +33,7 @@ export default function RootLayout({
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className="bg-background text-text-primary min-h-screen">
+      <body className="bg-background text-text-primary min-h-dvh mobile-safe-area">
         {children}
       </body>
     </html>
