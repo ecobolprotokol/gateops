@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
             }
         });
         web.getSettings().setGeolocationEnabled(true);
+        // Do not retain website location grants across app sessions.
+        android.webkit.GeolocationPermissions.getInstance().clearAll();
         web.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
                 if (!allowed(request.getOrigin()) || !allowed(Uri.parse(web.getUrl() == null ? "" : web.getUrl())) ||
