@@ -46,9 +46,11 @@ jobs:
       - name: Decode keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           ls -la android/app/release.keystore
+          keytool -list -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" 2>&1 | head -5
       - name: Build release APK
         working-directory: mobile/android
         env:
