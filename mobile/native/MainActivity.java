@@ -291,14 +291,10 @@ public class MainActivity extends Activity {
     @Override
     public void onResume() {
         super.onResume();
-        // Re-request background location if we were tracking and permission was granted meanwhile
-        if (backgroundGpsStarted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                    != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this,
-                    new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, REQ_BACKGROUND_LOCATION);
-            }
-        }
+        // Background location permission is a one-time dialog on Android 10+ and
+        // re-prompting here on every resume would spam the user (and Android 11+
+        // auto-denies repeated requests). startBackgroundGps already requests it
+        // when tracking begins, so there is intentionally no re-prompt here.
     }
 
     @Override
