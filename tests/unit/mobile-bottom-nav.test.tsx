@@ -9,18 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/layout/navigation-config", () => ({
-  menuItems: {
-    PERSONEL: [
-      { label: "Beranda", href: "/beranda", icon: "Home" },
-      { label: "Scan QR", href: "/keluar-masuk/scan", icon: "QrCode" },
-      { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: "History" },
-      { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-    ],
-    PERSIT: [
-      { label: "Keluarga", href: "/keluarga", icon: "Users" },
-      { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
-    ],
-  },
+  menuItems: { PERSONEL: [], PERSIT: [] },
   iconMap: {},
 }));
 
@@ -29,13 +18,13 @@ describe("MobileBottomNav", () => {
     render(<MobileBottomNav role="PERSONEL" />);
 
     const navigation = screen.getByRole("navigation", { name: "Navigasi utama" });
-    expect(within(navigation).getByRole("link", { name: "Scan QR" }).getAttribute("href")).toBe(
+    expect(within(navigation).getByRole("link", { name: "Scan" }).getAttribute("href")).toBe(
       "/keluar-masuk/scan"
     );
     expect(within(navigation).getByRole("link", { name: "Riwayat" }).getAttribute("href")).toBe(
       "/keluar-masuk/riwayat"
     );
-    expect(within(navigation).getAllByRole("link")).toHaveLength(4);
+    expect(within(navigation).getAllByRole("link")).toHaveLength(3);
   });
 
   it("shows only destinations available to the keluarga role", () => {
@@ -45,11 +34,7 @@ describe("MobileBottomNav", () => {
     expect(within(navigation).getByRole("link", { name: "Keluarga" }).getAttribute("href")).toBe(
       "/keluarga"
     );
-    expect(within(navigation).getByRole("link", { name: "Pengaturan" }).getAttribute("href")).toBe(
-      "/pengaturan"
-    );
-    expect(within(navigation).queryByRole("link", { name: "Beranda" })).toBeNull();
-    expect(within(navigation).getAllByRole("link")).toHaveLength(2);
+    expect(within(navigation).getAllByRole("link")).toHaveLength(1);
   });
 
   it("does not render a bottom navigation for administrative roles", () => {

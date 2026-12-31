@@ -43,14 +43,10 @@ export const menuItems: Record<AppRole, SidebarMenuItem[]> = {
   ],
   PERSONEL: [
     { label: "Beranda", href: "/beranda", icon: "Home" },
-    { label: "Berita", href: "/berita", icon: "Newspaper" },
     { label: "Scan QR", href: "/keluar-masuk/scan", icon: "QrCode" },
     { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: "History" },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
   PERSIT: [
     { label: "Keluarga", href: "/keluarga", icon: "Users" },
-    { label: "Berita", href: "/berita", icon: "Newspaper" },
-    { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
 };
