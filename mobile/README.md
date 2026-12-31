@@ -8,8 +8,13 @@ Aplikasi Android WebView untuk https://yonzipur.vercel.app/. Backend Vercel dan 
 - **Izin kamera & lokasi:** Diperbolehkan hanya untuk origin `yonzipur.vercel.app` melalui HTTPS.
 
 ## Optimasi Android
-- **Splash screen:** Capacitor men-generate `splash.png` untuk semua densitas; tampil saat WebView memuat halaman (navigasi terasa instant).
+- **Splash screen:** Capacitor men-generate `splash.png` untuk semua densitas dengan latar `#f4f6f5`; tampil saat WebView memuat halaman (navigasi terasa instant).
 - **WebView cache:** `WebSettings.LOAD_DEFAULT` diaktifkan untuk cache HTTP dan muatan lebih cepat pada kunjungan berikutnya.
+- **WebView tampilan:** Pinch zoom dan kontrol zoom dinonaktifkan; `setUseWideViewPort` + `setLoadWithOverviewMode` sehingga konten web skala ke lebar layar tanpa scroll horizontal.
+- **Layar penuh (immersive):** `enterFullscreen()` / `exitFullscreen()` diekspos via `window.GateOpsAndroid` untuk menyembunyikan sistem bar saat memindai QR, gunakan layar maksimal.
+- **Orientasi terkunci:** `android:screenOrientation="portrait"` sehingga aplikasi selalu portrait (mobile-first).
+- **Keyboard:** `android:windowSoftInputMode="adjustResize"` menyesuaikan tata letak saat keyboard muncul.
+- **Rendering:** `android:hardwareAccelerated="true"` untuk rendering WebView yang halus.
 - **Layar tetap menyala:** `FLAG_KEEP_SCREEN_ON` sehingga layar tidak padam saat pengguna memindai QR di lapangan.
 - **Status bar:** Warna status bar dan navigation bar disesuaikan dengan tema aplikasi (`#f4f6f5`).
 - **Jaringan aman:** `network_security_config.xml` memblokir cleartext traffic; hanya HTTPS ke `yonzipur.vercel.app` yang diizinkan.
@@ -39,7 +44,7 @@ cd android && ./gradlew assembleDebug
 ```
 
 ## Struktur file native
-- `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, WebView cache, layar tetap menyala, dan pengelolaan foreground service.
+- `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, WebView cache, mode layar penuh (immersive/fullscreen) untuk pemindaian QR, pengaturan orientasi portrait, WebView tampilan (zoom disabled, wide viewport), layar tetap menyala, dan pengelolaan foreground service.
 - `mobile/native/GpsForegroundService.java` — Foreground service GPS berjalan di latar belakang (location type) yang menyebarkan lokasi ke WebView dan memakai provider GPS dengan fallback jaringan.
 - `mobile/scripts/prepare-android.mjs` — Skrip siapkan proyek Android (idempoten, dipakai lokal dan CI).
 - `mobile/resources/android/` — Sumber daya native (drawable, values, xml, proguard-rules.pro).
@@ -52,6 +57,8 @@ cd android && ./gradlew assembleDebug
 - [ ] Uji izin lokasi saat aplikasi terbuka, termasuk lokasi perkiraan.
 - [ ] Uji tampilan saat jaringan terputus dan tersambung kembali.
 - [ ] Uji GPS latar belakang: buka aplikasi, scan keluar, tekan tombol home, buka kembali setelah beberapa menit, periksa lokasi masih diperbarui.
+- [ ] Uji mode layar penuh (immersive): buka halaman scan, verifikasi sistem bar disembunyikan saat memindai QR.
+- [ ] Uji orientasi: putar perangkat, verifikasi layar tetap portrait tidak berganti ke landscape.
 - [ ] Pastikan tidak ada kredensial atau koordinat dalam log.
 - [ ] Pastikan tidak ada pelaporan lokasi tanpa persetujuan.
 

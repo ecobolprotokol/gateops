@@ -138,6 +138,25 @@ if (existsSync(proguardSrc)) {
   console.log("[prepare] proguard-rules.pro source not found; skipping");
 }
 
+// --- 5b. Normalize Capacitor-generated splash screen ----------------------
+const splashGenPath = join(resDir, "drawable", "splash.xml");
+if (existsSync(splashGenPath)) {
+  let splashXml = readFileSync(splashGenPath, "utf8");
+  // Ensure the splash uses our app background color
+  if (!splashXml.includes('@color/splash_background')) {
+    splashXml = splashXml.replace(
+      /<item[^>]*>/,
+      '<item android:drawable="@color/splash_background"/>'
+    );
+    writeFileSync(splashGenPath, splashXml);
+    console.log("[prepare] normalized Capacitor splash.xml background color");
+  } else {
+    console.log("[prepare] Capacitor splash.xml already uses app color");
+  }
+} else {
+  console.log("[prepare] Capacitor splash.xml not found; skipping normalization");
+}
+
 // --- 6. Inject manifest -----------------------------------------------------
 if (!existsSync(manifestPath)) throw new Error(`Missing manifest: ${manifestPath}`);
 let xml = readFileSync(manifestPath, "utf8");
@@ -216,6 +235,25 @@ if (!xml.includes('android:networkSecurityConfig')) {
   console.log("[prepare] added networkSecurityConfig to <application>");
 } else {
   console.log("[prepare] networkSecurityConfig already present");
+}
+
+// Lock screen orientation to portrait (mobile app).
+if (!xml.includes('android:screenOrientation="portrait"')) {
+  xml = xml.replace(
+    /android:name=".MainActivity"/,
+    'android:name=".MainActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"'
+  );
+  console.log("[prepare] locked screen orientation to portrait");
+} else {
+  console.log("[prepare] screen orientation already locked");
+}
+
+// Enable hardware acceleration for smooth WebView rendering.
+if (!xml.includes('android:hardwareAccelerated="true"')) {
+  xml = xml.replace(/<application\b/, '<application android:hardwareAccelerated="true"');
+  console.log("[prepare] enabled hardwareAccelerated");
+} else {
+  console.log("[prepare] hardwareAccelerated already present");
 }
 
 writeFileSync(manifestPath, xml);

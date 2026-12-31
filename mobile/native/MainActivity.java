@@ -27,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Button;
 import android.view.Gravity;
 import android.view.View;
+import android.view.View.OnSystemUiVisibilityChangeListener;
 import android.view.WindowManager;
 import android.widget.LinearLayout.LayoutParams;
 
@@ -54,6 +55,7 @@ public class MainActivity extends Activity {
     private boolean isOnline = true;
     private BroadcastReceiver connectivityReceiver;
     private boolean pendingStartGps = false;
+    private boolean immersiveMode = false;
 
     private void showLoadError(String url) {
         retryUrl = allowed(Uri.parse(url == null ? "" : url)) ? url : HOME;
@@ -121,6 +123,14 @@ public class MainActivity extends Activity {
 
         // Enable WebView caching for faster subsequent loads and offline resilience
         web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        // Configure WebView for clean mobile display: disable pinch zoom and
+        // overview/zoom controls, use wide viewport so web content scales to
+        // device width without horizontal scrolling.
+        web.getSettings().setBuiltInZoomControls(false);
+        web.getSettings().setDisplayZoomControls(false);
+        web.getSettings().setLoadWithOverviewMode(true);
+        web.getSettings().setUseWideViewPort(true);
 
         // Expose JavaScript interface for Android-native GPS background control
         web.addJavascriptInterface(new GateOpsJsInterface(this), "GateOpsAndroid");
@@ -361,6 +371,53 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * Enter immersive (fullscreen) mode: hide system bars so QR scanning uses
+     * the entire screen. Called from JavaScript via GateOpsAndroid.
+     */
+    private void enterImmersiveMode() {
+        if (immersiveMode) return;
+        immersiveMode = true;
+        int flags = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN;
+        web.setSystemUiVisibility(flags);
+        web.setOnSystemUiVisibilityChangeListener(new OnSystemUiVisibilityChangeListener() {
+            @Override
+            public void onSystemUiVisibilityChange(int visibility) {
+                if ((visibility & View.SYSTEM_UI_FLAG_FULLSCREEN) == 0) {
+                    // System bars reappeared; re-hide them after a short delay
+                    web.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (immersiveMode) {
+                                web.setSystemUiVisibility(
+                                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                                | View.SYSTEM_UI_FLAG_FULLSCREEN);
+                            }
+                        }
+                    }, 2000);
+                }
+            }
+        });
+    }
+
+    /**
+     * Exit immersive mode and restore system bars.
+     */
+    private void exitImmersiveMode() {
+        immersiveMode = false;
+        web.setOnSystemUiVisibilityChangeListener(null);
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+
+    /**
      * JavaScript interface exposed to the WebView as window.GateOpsAndroid.
      * Allows the web page to control Android-native background GPS tracking.
      */
@@ -424,6 +481,31 @@ public class MainActivity extends Activity {
             backgroundGpsStarted = false;
             Intent svc = new Intent(activity, GpsForegroundService.class);
             activity.stopService(svc);
+        }
+
+        @JavascriptInterface
+        public void enterFullscreen() {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    enterImmersiveMode();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void exitFullscreen() {
+            activity.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    exitImmersiveMode();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isFullscreen() {
+            return immersiveMode;
         }
     }
 }
