@@ -47,7 +47,13 @@ export default function LoginPage() {
     };
   }, []);
 
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isIOS =
+    typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  const isStandalone =
+    typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true);
 
   const handleInstall = async () => {
     if (!deferredPrompt) return;
@@ -166,7 +172,7 @@ export default function LoginPage() {
                   Instal aplikasi GATEOPS
                 </Button>
               )}
-              {isIOS && isInstallable && (
+              {isIOS && !isStandalone && (
                 <div className="w-full bg-muted p-3 rounded-lg text-xs text-text-secondary">
                   Tekan <strong>Bagikan</strong> lalu pilih <strong>Di layar utama</strong> untuk
                   memasang GATEOPS.
