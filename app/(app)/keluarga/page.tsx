@@ -111,13 +111,7 @@ export default async function KeluargaPage() {
                 <Badge variant={presence === "DI LUAR" ? "warning" : "success"} className="px-4 py-2">
                   {presence === "DI LUAR" ? "DI LUAR" : "DI DALAM"}
                 </Badge>
-                {presence === "DI LUAR" && (
-                  <Link href="/berita">
-                    <Button variant="ghost" size="sm" className="gap-1">
-                      Berita <ArrowRight className="h-3 w-3" />
-                    </Button>
-                  </Link>
-                )}
+
               </div>
             </div>
           </CardContent>
