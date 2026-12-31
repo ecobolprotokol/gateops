@@ -12,6 +12,7 @@ export default function PersonnelDetailPage({ params: _params }: { params: Promi
   const { id } = useParams();
   const personnelId = typeof id === "string" ? id : Array.isArray(id) ? id[0] : "";
   const [personnel, setPersonnel] = React.useState<any>(null);
+  const [presence, setPresence] = React.useState<"DI DALAM" | "DI LUAR">("DI DALAM");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [deleteLoading, setDeleteLoading] = React.useState(false);
@@ -34,6 +35,7 @@ export default function PersonnelDetailPage({ params: _params }: { params: Promi
         }
         const data = await res.json();
         setPersonnel(data.account);
+        if (data.presence) setPresence(data.presence);
         setLoading(false);
       })
       .catch(() => {
@@ -103,6 +105,9 @@ export default function PersonnelDetailPage({ params: _params }: { params: Promi
             <DialogTitle>Hapus Personel</DialogTitle>
             <DialogDescription>
               Seluruh data {personnel.nama} akan dihapus permanen, termasuk riwayat aktivitas dan lokasi GPS. Tindakan ini tidak dapat dibatalkan.
+              {presence === "DI LUAR" && (
+                <span className="block mt-2 font-medium text-warning">Personel sedang DI LUAR.</span>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

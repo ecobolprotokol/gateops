@@ -2,6 +2,9 @@ import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
 import { getAccountById, updateAccount } from "@/server/domain/account";
 import { deletePersonnel } from "@/server/domain/personnel";
+import { getDb } from "@/server/db";
+import { activities } from "@/server/db/schema";
+import { eq, and } from "drizzle-orm";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { z } from "zod";
 
@@ -34,7 +37,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const account = await getAccountById(id);
     if (!account) return Response.json({ error: { code: ERROR_CODES.NOT_FOUND, message: getErrorMessage(ERROR_CODES.NOT_FOUND) } }, { status: 404 });
     const { passwordHash: _passwordHash, failedLoginCount: _failedLoginCount, lockedUntil: _lockedUntil, ...safeAccount } = account;
-    return Response.json({ account: safeAccount });
+    let presence: "DI DALAM" | "DI LUAR" = "DI DALAM";
+    if (account.role === "PERSONEL") {
+      const db = getDb();
+      const active = await db.select({ id: activities.id }).from(activities).where(and(eq(activities.personnelAccountId, id), eq(activities.status, "AKTIF"))).limit(1);
+      if (active.length > 0) presence = "DI LUAR";
+    }
+    return Response.json({ account: safeAccount, presence });
   } catch (error) {
     return errorResponse(error);
   }

@@ -178,11 +178,7 @@ export async function deletePersonnel(actor: Account, personnelId: string): Prom
     if (personnel.length === 0) throw new Error("NOT_FOUND:Personel tidak ditemukan.");
     if (personnel[0].role !== "PERSONEL") throw new Error("FORBIDDEN:Bukan akun personel.");
 
-    const activeActivity = await tx.select({ id: activities.id }).from(activities).where(and(eq(activities.personnelAccountId, personnelId), eq(activities.status, "AKTIF"))).limit(1);
-
-    if (activeActivity.length > 0) {
-      throw new Error("CONFLICT:Personel masih memiliki aktivitas keluar yang belum diselesaikan.");
-    }
+    // Personel DI LUAR tetap dapat dihapus; aktivitas aktif ikut terhapus (PRD 9.5)
 
     const persitLinksToDelete = await tx.select({ persitAccountId: persitLinks.persitAccountId }).from(persitLinks).where(and(eq(persitLinks.personnelAccountId, personnelId), eq(persitLinks.status, "DISETUJUI")));
 

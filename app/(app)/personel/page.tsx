@@ -193,6 +193,9 @@ export default function PersonnelPage({ searchParams: _searchParams }: Personnel
                 <DialogTitle>Hapus Personel</DialogTitle>
                 <DialogDescription>
                   Seluruh data {deleteTarget?.nama ?? "personel ini"} akan dihapus permanen, termasuk riwayat aktivitas dan lokasi GPS. Tindakan ini tidak dapat dibatalkan.
+                  {deleteTarget && data.find(p => p.id === deleteTarget.id)?.presence === "DI LUAR" && (
+                    <span className="block mt-2 font-medium text-warning">Personel sedang DI LUAR.</span>
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
