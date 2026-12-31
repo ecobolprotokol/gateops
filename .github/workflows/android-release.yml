@@ -44,8 +44,11 @@ jobs:
         run: node scripts/prepare-android.mjs
         working-directory: mobile
       - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > mobile/android/app/release.keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          ls -la android/app/release.keystore
       - name: Build release APK
         working-directory: mobile/android
         env:
@@ -60,7 +63,7 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
       - name: Rename release APK
         run: |
-          APK=$(find mobile/android/app/build/outputs/apk/release -name "*.apk" | head -1)
+          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
           cp "$APK" gateops-release.apk
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
