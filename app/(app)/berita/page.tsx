@@ -140,9 +140,9 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
             <DialogTitle>{detail?.title}</DialogTitle>
             <div className="mt-2 flex items-center gap-2 text-xs text-text-secondary">
               <Badge variant="neutral">{detail?.audience ? audienceLabel(detail.audience) : "—"}</Badge>
-              {detail.authorNama && <span>{detail.authorNama}</span>}
-              {detail.createdAt && <span className="mx-1">&bull;</span>}
-              {detail.createdAt && <span>{formatDateTime(detail.createdAt)}</span>}
+              {detail?.authorNama && <span>{detail?.authorNama}</span>}
+              {detail?.createdAt && <span className="mx-1">&bull;</span>}
+              {detail?.createdAt && <span>{formatDateTime(detail?.createdAt)}</span>}
             </div>
           </DialogHeader>
           <DialogDescription>

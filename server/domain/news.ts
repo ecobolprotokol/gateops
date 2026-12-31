@@ -42,6 +42,14 @@ function toSafeNews(item: News & { authorNama?: string; authorRole?: string; isR
   };
 }
 
+function deriveExcerpt(excerpt: string | null | undefined, content: string): string | null {
+  const trimmed = excerpt?.trim();
+  if (trimmed) return trimmed.slice(0, 300);
+  const flat = content.replace(/\s+/g, " ").trim();
+  if (!flat) return null;
+  return flat.slice(0, 300);
+}
+
 export async function createNews(actor: Account, data: NewsInput): Promise<{ news: SafeNews }> {
   data = newsSchema.parse(data);
   return withTransaction(async (tx) => {
@@ -53,7 +61,7 @@ export async function createNews(actor: Account, data: NewsInput): Promise<{ new
       .insert(news)
       .values({
         title: data.title,
-        excerpt: data.excerpt ?? null,
+        excerpt: deriveExcerpt(data.excerpt, data.content),
         content: data.content,
         audience: data.audience,
         authorAccountId: actor.id,
@@ -88,9 +96,13 @@ export async function updateNews(
       updates.title = data.title;
       changedFields.push("title");
     }
-    if (data.excerpt !== undefined && data.excerpt !== existing[0].excerpt) {
-      updates.excerpt = data.excerpt ?? null;
-      changedFields.push("excerpt");
+    if (data.excerpt !== undefined) {
+      const effectiveContent = data.content ?? existing[0].content;
+      const newExcerpt = deriveExcerpt(data.excerpt, effectiveContent);
+      if (newExcerpt !== existing[0].excerpt) {
+        updates.excerpt = newExcerpt;
+        changedFields.push("excerpt");
+      }
     }
     if (data.content !== undefined && data.content !== existing[0].content) {
       updates.content = data.content;

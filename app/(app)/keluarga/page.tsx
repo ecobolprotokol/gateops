@@ -1,12 +1,12 @@
 import { getPersitDashboardAction } from "@/app/actions/persit";
 import { getSession } from "@/server/auth/session";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { User, ShieldCheck, Phone, ArrowRight } from "lucide-react";
+import { User, ShieldCheck, Phone } from "lucide-react";
 import Link from "next/link";
+import { Separator } from "@/components/ui/separator";
 
 export default async function KeluargaPage() {
   const session = await getSession();
@@ -21,7 +21,7 @@ export default async function KeluargaPage() {
 
   if (!dashboard) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="flex flex-col gap-2">
           <h1 className="text-page-title font-semibold tracking-tight">Keluarga</h1>
           <p className="text-sm text-text-secondary">Pantau status personel yang terhubung</p>
@@ -40,7 +40,7 @@ export default async function KeluargaPage() {
   const isApproved = link.status === "DISETUJUI";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-2">
         <h1 className="text-page-title font-semibold tracking-tight">Keluarga</h1>
         <p className="text-sm text-text-secondary">Pantau status personel yang terhubung</p>
@@ -50,25 +50,26 @@ export default async function KeluargaPage() {
         <CardHeader>
           <CardTitle>Status Pengaitan</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <Badge variant={
               link.status === "MENUNGGU" ? "warning" :
               link.status === "DISETUJUI" ? "success" : "danger"
-            } className="w-fit px-4 py-2 text-sm">
+            } className="px-4 py-2 text-sm">
               {link.status === "MENUNGGU" ? "Menunggu Verifikasi" : link.status === "DISETUJUI" ? "Disetujui" : "Ditolak"}
             </Badge>
-            {link.status === "MENUNGGU" && (
-              <p className="text-sm text-text-secondary">Pengajuan pengaitan menunggu verifikasi Super Admin.</p>
-            )}
-            {link.status === "DITOLAK" && (
-              <p className="text-sm text-text-secondary">Pengajuan pengaitan ditolak. Hubungi Super Admin.</p>
-            )}
+            {link.status === "MENUNGGU" && <span className="text-xs text-text-secondary">Menunggu verifikasi Super Admin</span>}
           </div>
+          {link.status === "MENUNGGU" && (
+            <p className="text-sm text-text-secondary">Pengajuan pengaitan menunggu verifikasi Super Admin.</p>
+          )}
+          {link.status === "DITOLAK" && (
+            <p className="text-sm text-text-secondary">Pengajuan pengaitan ditolak. Hubungi Super Admin.</p>
+          )}
           {isApproved && (
-            <div className="flex items-center justify-between rounded-lg border bg-background/50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg border bg-background/50 px-4 py-3 mt-2">
               <span className="text-sm font-medium text-text-secondary">Dapat memantau status kehadiran personel</span>
-              <Badge variant="success">Aktif</Badge>
+              <Badge variant="success" className="px-3 py-1">Aktif</Badge>
             </div>
           )}
         </CardContent>
@@ -82,16 +83,16 @@ export default async function KeluargaPage() {
               <Badge variant="neutral">KELUARGA &bull; PERSONEL</Badge>
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { label: "NRP", value: personnel.nrp ?? "—" },
-                { label: "Nama", value: personnel.nama ?? "—" },
-                { label: "Pangkat", value: personnel.pangkat ?? "—" },
-                { label: "Jabatan", value: personnel.jabatan ?? "—" },
+                { label: "NRP", value: personnel.nrp ?? "—", icon: <User className="h-4 w-4" /> },
+                { label: "Nama", value: personnel.nama ?? "—", icon: <User className="h-4 w-4" /> },
+                { label: "Pangkat", value: personnel.pangkat ?? "—", icon: <User className="h-4 w-4" /> },
+                { label: "Jabatan", value: personnel.jabatan ?? "—", icon: <User className="h-4 w-4" /> },
               ].map(item => (
                 <div key={item.label} className="flex items-center gap-3 rounded-lg border bg-background/50 p-3">
-                  <User className="h-5 w-5 shrink-0 text-text-secondary" />
+                  <div className="shrink-0 text-text-secondary">{item.icon}</div>
                   <div className="min-w-0">
                     <p className="text-label-sm text-text-secondary">{item.label}</p>
                     <p className="truncate font-medium text-text-primary">{item.value}</p>
@@ -111,7 +112,6 @@ export default async function KeluargaPage() {
                 <Badge variant={presence === "DI LUAR" ? "warning" : "success"} className="px-4 py-2">
                   {presence === "DI LUAR" ? "DI LUAR" : "DI DALAM"}
                 </Badge>
-
               </div>
             </div>
           </CardContent>

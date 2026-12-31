@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { hashPassword } from "../../server/auth/crypto";
 import {
   createNews,
+  updateNews,
   getNewsList,
   getNewsById,
   markNewsRead,
@@ -132,5 +133,26 @@ describe("News module integration", () => {
     expect(await getNewsById(pub.id, personel.id, "PERSONEL")).toBeNull();
     const remaining = await getDb().select().from(newsReads).where(eq(newsReads.newsId, pub.id));
     expect(remaining).toHaveLength(0);
+  });
+
+  it("derives excerpt from content when empty (avoids DB constraint violation)", async () => {
+    const admin = await createAccount("KOMANDAN");
+
+    const created = await createNewsFor(admin, {
+      title: "Tanpa ringkas",
+      content: "Ini adalah isi berita yang cukup panjang agar bisa dibuat ringkasan otomatis.",
+      excerpt: "",
+      audience: "SEMUA",
+    });
+    expect(created.excerpt).toBeTruthy();
+    expect(created.excerpt!.length).toBeLessThanOrEqual(300);
+    expect(created.excerpt).toContain("isi berita");
+
+    const updated = await updateNews(admin, created.id, {
+      excerpt: "",
+      content: "Konten baru yang lebih panjang lagi untuk ringkasan otomatis.",
+    });
+    expect(updated.excerpt).toBeTruthy();
+    expect(updated.excerpt).toContain("Konten baru");
   });
 });

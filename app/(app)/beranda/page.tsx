@@ -6,9 +6,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { QrCode, MapPin, Clock, History, Activity, User, Phone, ArrowRight, Newspaper, Bell } from "lucide-react";
+import { QrCode, MapPin, Clock, History, Activity, User, Phone, Newspaper, Bell, ArrowRight } from "lucide-react";
 import { getCurrentActivityAction, getRecentActivitiesAction, getCurrentAccountRoleAction } from "@/app/actions/activity";
 import { getNewsListAction, getUnreadNewsCountAction } from "@/app/actions/news";
 
@@ -377,6 +378,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                 {presence}
               </span>
             </div>
+
             {presence === "DI LUAR" && activity && (
               <div className="space-y-3 text-left max-w-md mx-auto text-sm">
                 <div className="flex items-center gap-2 text-text-secondary">
@@ -401,7 +403,7 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                   <>
                     <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg border">
                       <Badge variant={
-                        gpsStatus === "AKTIF" ? "accent" :
+                        gpsStatus === "AKTIF" ? "success" :
                         gpsStatus === "OFFLINE" ? "warning" : "neutral"
                       } className="h-8">
                         GPS: {gpsStatus}
@@ -454,7 +456,9 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       <Card className="p-4 sm:p-6">
         <CardContent className="pt-0 pb-0">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
+            <h2 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+              <Activity className="h-4 w-4" /> Aktivitas Terbaru
+            </h2>
             <Button size="sm" asChild variant="ghost">
               <Link href="/keluar-masuk/riwayat">Lihat Semua <ArrowRight className="ml-1 h-3 w-3" /></Link>
             </Button>
