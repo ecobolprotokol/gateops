@@ -6,7 +6,9 @@
 //      the generated android/app/src/main/java tree.
 //   2. Ensure AndroidX deps (core-ktx / appcompat) exist in app/build.gradle for
 //      the native code (androidx.core.app / androidx.core.content).
-//   3. Inject required permissions, a non-required camera feature, and the
+//   3. Set archivesBaseName = "gateops" so the produced APK is named
+//      gateops-debug.apk instead of app-debug.apk.
+//   4. Inject required permissions, a non-required camera feature, and the
 //      GpsForegroundService (foregroundServiceType=location) into the manifest.
 //
 // Usage (after `npx cap add android` and `npx cap sync android`):
@@ -37,37 +39,47 @@ for (const src of ["MainActivity.java", "GpsForegroundService.java"]) {
   console.log(`[prepare] copied ${src}`);
 }
 
-// --- 2. Ensure AndroidX dependencies -----------------------------------------
 if (existsSync(buildGradlePath)) {
   let gradle = readFileSync(buildGradlePath, "utf8");
+
+  // --- 2. Ensure AndroidX dependencies -----------------------------------
   if (!gradle.includes("androidx.core")) {
     gradle = gradle.replace(
       "dependencies {",
       'dependencies {\n            implementation "androidx.core:core-ktx:1.13.1"\n            implementation "androidx.appcompat:appcompat:1.7.0"',
       1,
     );
-    writeFileSync(buildGradlePath, gradle);
     console.log("[prepare] added androidx.core dependencies to build.gradle");
   } else {
     console.log("[prepare] androidx.core already present in build.gradle");
   }
+
+  // --- 3. Rename output APK to "gateops" ----------------------------------
+  if (!gradle.includes('archivesBaseName')) {
+    gradle = gradle.replace(
+      "compileSdk rootProject.ext.compileSdkVersion",
+      'compileSdk rootProject.ext.compileSdkVersion\n    archivesBaseName = "gateops"',
+      1,
+    );
+    console.log('[prepare] set archivesBaseName = "gateops"');
+  } else {
+    console.log("[prepare] archivesBaseName already configured");
+  }
+  writeFileSync(buildGradlePath, gradle);
 } else {
-  console.log("[prepare] build.gradle not found; skipping dependency step");
+  console.log("[prepare] build.gradle not found; skipping gradle steps");
 }
 
-// --- 3. Inject manifest ------------------------------------------------------
+// --- 4. Inject manifest -----------------------------------------------------
 if (!existsSync(manifestPath)) throw new Error(`Missing manifest: ${manifestPath}`);
 let xml = readFileSync(manifestPath, "utf8");
 
-// Match a self-closing tag whose android:name equals `name`, regardless of
-// attribute order. Returns the index of the first match start, or -1.
-function findTag(xml, tag, name) {
-  const open = new RegExp(`<${tag}\\b[^>]*>`, "g");
+function findTag(text, tag, name) {
+  const re = new RegExp(`<${tag}\\b[^>]*>`, "g");
   let m;
-  while ((m = open.exec(xml)) !== null) {
-    const tagText = m[0];
-    const nameMatch = tagText.match(new RegExp(`android:name="([^"]*)"`));
-    if (nameMatch && nameMatch[1] === name) return m.index;
+  while ((m = re.exec(text)) !== null) {
+    const nm = m[0].match(new RegExp(`android:name="([^"]*)"`));
+    if (nm && nm[1] === name) return m.index;
   }
   return -1;
 }
@@ -91,42 +103,40 @@ for (const name of permissions) {
   }
 }
 
-// Optional (non-required) camera feature: ensure exactly one, non-required.
-const cameraTag = '<uses-feature android:name="android.hardware.camera" android:required="false" />';
+// Optional (non-required) camera feature.
 {
-  // Find any existing camera uses-feature element (self-closing) and its index.
   const re = /<uses-feature\b[^>]*\/>/g;
   let m;
-  let cameraIdx = -1;
-  let cameraText = "";
+  let idx = -1;
+  let txt = "";
   while ((m = re.exec(xml)) !== null) {
-    if (m[0].includes("android.hardware.camera")) { cameraIdx = m.index; cameraText = m[0]; break; }
+    if (m[0].includes("android.hardware.camera")) { idx = m.index; txt = m[0]; break; }
   }
-  const alreadyCorrect = cameraText.includes("android:required=\"false\"");
-  if (cameraIdx !== -1 && alreadyCorrect) {
+  const alreadyCorrect = txt.includes("android:required=\"false\"");
+  if (idx !== -1 && alreadyCorrect) {
     console.log("[prepare] optional camera feature already present");
   } else {
-    if (cameraIdx !== -1) xml = xml.slice(0, cameraIdx) + xml.slice(cameraIdx + cameraText.length);
-    xml = xml.replace(/<application\b/, `${cameraTag}\n    <application`);
+    if (idx !== -1) xml = xml.slice(0, idx) + xml.slice(idx + txt.length);
+    xml = xml.replace(/<application\b/, '<uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application');
     console.log("[prepare] added/normalized optional camera feature");
   }
 }
 
 // GPS foreground service: ensure exactly one, with foregroundServiceType=location.
-const serviceTag = '<service android:name=".GpsForegroundService" android:exported="false" android:foregroundServiceType="location" />';
 {
   const re = /<service\b[^>]*\/>/g;
   let m;
-  let svcIdx = -1;
-  let svcText = "";
+  let idx = -1;
+  let txt = "";
   while ((m = re.exec(xml)) !== null) {
-    if (m[0].includes("GpsForegroundService")) { svcIdx = m.index; svcText = m[0]; break; }
+    if (m[0].includes("GpsForegroundService")) { idx = m.index; txt = m[0]; break; }
   }
-  const alreadyCorrect = svcText.includes("foregroundServiceType=\"location\"");
-  if (svcIdx !== -1 && alreadyCorrect) {
+  const alreadyCorrect = txt.includes('foregroundServiceType="location"');
+  if (idx !== -1 && alreadyCorrect) {
     console.log("[prepare] GpsForegroundService already declared (location)");
   } else {
-    if (svcIdx !== -1) xml = xml.slice(0, svcIdx) + xml.slice(svcIdx + svcText.length);
+    if (idx !== -1) xml = xml.slice(0, idx) + xml.slice(idx + txt.length);
+    const serviceTag = '<service android:name=".GpsForegroundService" android:exported="false" android:foregroundServiceType="location" />';
     xml = xml.replace(/<\/application>/, `${serviceTag}\n    </application>`);
     console.log("[prepare] added/normalized GpsForegroundService (location)");
   }
