@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- GateOps uses HTTPS only; cleartext traffic is blocked. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">yonzipur.vercel.app</domain>
+    </domain-config>
+</network-security-config>

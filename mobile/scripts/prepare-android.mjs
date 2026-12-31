@@ -10,12 +10,14 @@
 //      gateops-debug.apk instead of app-debug.apk.
 //   4. Inject required permissions, a non-required camera feature, and the
 //      GpsForegroundService (foregroundServiceType=location) into the manifest.
+//   5. Copy splash screen resources, network security config, and proguard rules.
+//   6. Add proguard and network security config to build.gradle / manifest.
 //
 // Usage (after `npx cap add android` and `npx cap sync android`):
 //   node scripts/prepare-android.mjs
 //   npm run android:prepare
 
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,10 +26,16 @@ const androidDir = join(root, "android");
 const javaDir = join(androidDir, "app/src/main/java/com/gateops/mobile");
 const manifestPath = join(androidDir, "app/src/main/AndroidManifest.xml");
 const buildGradlePath = join(androidDir, "app/build.gradle");
+const resDir = join(androidDir, "app/src/main/res");
 
 function ensureParent(file) {
   const d = dirname(file);
   if (!existsSync(d)) throw new Error(`Missing directory (run "npx cap add android" first): ${d}`);
+}
+
+function ensureDir(file) {
+  const d = dirname(file);
+  mkdirSync(d, { recursive: true });
 }
 
 // --- 1. Copy native sources -------------------------------------------------
@@ -65,12 +73,72 @@ if (existsSync(buildGradlePath)) {
   } else {
     console.log("[prepare] archivesBaseName already configured");
   }
+
+  // --- 4. Add proguard config for release builds --------------------------
+  if (!gradle.includes('proguardFiles')) {
+    // Add proguardFiles inside the release buildType block
+    gradle = gradle.replace(
+      /(release\s*\{[^}]*minifyEnabled\s+false[^}]*proguardFiles getDefaultPrographFile\('proguard-android\.txt'\),\s*'proguard-rules\.pro'[^}]*\})/s,
+      '$1',
+    );
+    if (!gradle.includes("proguard-rules.pro")) {
+      gradle = gradle.replace(
+        "minifyEnabled false",
+        "minifyEnabled false\n            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'",
+        1,
+      );
+      console.log("[prepare] added proguardFiles to release build type");
+    }
+  } else {
+    console.log("[prepare] proguardFiles already configured");
+  }
   writeFileSync(buildGradlePath, gradle);
 } else {
   console.log("[prepare] build.gradle not found; skipping gradle steps");
 }
 
-// --- 4. Inject manifest -----------------------------------------------------
+// --- 5. Copy splash screen resources ---------------------------------------
+const splashSrc = join(root, "resources", "android", "drawable", "splash.xml");
+if (existsSync(splashSrc)) {
+  const splashDst = join(resDir, "drawable", "splash.xml");
+  ensureDir(splashDst);
+  copyFileSync(splashSrc, splashDst);
+  console.log("[prepare] copied splash drawable");
+} else {
+  console.log("[prepare] splash drawable source not found; skipping");
+}
+
+const colorsSrc = join(root, "resources", "android", "values", "colors.xml");
+if (existsSync(colorsSrc)) {
+  const colorsDst = join(resDir, "values", "colors.xml");
+  ensureDir(colorsDst);
+  copyFileSync(colorsSrc, colorsDst);
+  console.log("[prepare] copied colors.xml");
+} else {
+  console.log("[prepare] colors.xml source not found; skipping");
+}
+
+const netSecSrc = join(root, "resources", "android", "xml", "network_security_config.xml");
+if (existsSync(netSecSrc)) {
+  const netSecDst = join(resDir, "xml", "network_security_config.xml");
+  ensureDir(netSecDst);
+  copyFileSync(netSecSrc, netSecDst);
+  console.log("[prepare] copied network_security_config.xml");
+} else {
+  console.log("[prepare] network_security_config.xml source not found; skipping");
+}
+
+const proguardSrc = join(root, "resources", "android", "proguard-rules.pro");
+if (existsSync(proguardSrc)) {
+  const proguardDst = join(androidDir, "app", "proguard-rules.pro");
+  ensureDir(proguardDst);
+  copyFileSync(proguardSrc, proguardDst);
+  console.log("[prepare] copied proguard-rules.pro");
+} else {
+  console.log("[prepare] proguard-rules.pro source not found; skipping");
+}
+
+// --- 6. Inject manifest -----------------------------------------------------
 if (!existsSync(manifestPath)) throw new Error(`Missing manifest: ${manifestPath}`);
 let xml = readFileSync(manifestPath, "utf8");
 
@@ -140,6 +208,14 @@ for (const name of permissions) {
     xml = xml.replace(/<\/application>/, `${serviceTag}\n    </application>`);
     console.log("[prepare] added/normalized GpsForegroundService (location)");
   }
+}
+
+// Network security config reference on <application>.
+if (!xml.includes('android:networkSecurityConfig')) {
+  xml = xml.replace(/<application\b/, '<application android:networkSecurityConfig="@xml/network_security_config"');
+  console.log("[prepare] added networkSecurityConfig to <application>");
+} else {
+  console.log("[prepare] networkSecurityConfig already present");
 }
 
 writeFileSync(manifestPath, xml);

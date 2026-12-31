@@ -6,6 +6,12 @@
     "url": "https://yonzipur.vercel.app/",
     "cleartext": false
   },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#f4f6f5"
+    }
+  },
   "android": {
     "buildOptions": {
       "release": {
@@ -13,7 +19,10 @@
         "keystorePassword": "",
         "alias": "",
         "storePassword": "",
-        "keyPassword": ""
+        "keyPassword": "",
+        "proguardFiles": [
+          "proguard-rules.pro"
+        ]
       },
       "types": [
         "apk"

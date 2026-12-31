@@ -7,31 +7,42 @@ Aplikasi Android WebView untuk https://yonzipur.vercel.app/. Backend Vercel dan 
 - **Penghentian GPS saat logout:** Saat pengguna logout (sidebar, mobile topbar, atau halaman Pengaturan), layanan GPS foreground dihentikan sebelum sesi diakhiri agar lokasi tidak dilacak setelah keluar.
 - **Izin kamera & lokasi:** Diperbolehkan hanya untuk origin `yonzipur.vercel.app` melalui HTTPS.
 
+## Optimasi Android
+- **Splash screen:** Capacitor men-generate `splash.png` untuk semua densitas; tampil saat WebView memuat halaman (navigasi terasa instant).
+- **WebView cache:** `WebSettings.LOAD_DEFAULT` diaktifkan untuk cache HTTP dan muatan lebih cepat pada kunjungan berikutnya.
+- **Layar tetap menyala:** `FLAG_KEEP_SCREEN_ON` sehingga layar tidak padam saat pengguna memindai QR di lapangan.
+- **Status bar:** Warna status bar dan navigation bar disesuaikan dengan tema aplikasi (`#f4f6f5`).
+- **Jaringan aman:** `network_security_config.xml` memblokir cleartext traffic; hanya HTTPS ke `yonzipur.vercel.app` yang diizinkan.
+- **ProGuard/R8:** `proguard-rules.pro` untuk release build (shrink, obfuscate, optimize).
+- **Nama APK:** `archivesBaseName = "gateops"` sehingga berkas hasil build adalah `gateops-debug.apk`.
+
 ## Build lokal
 Node.js 22, JDK 21, Android SDK 35. Sumber utama build adalah workflow
 `.github/workflows/android-build.yml`, yang memanggil `node scripts/prepare-android.mjs`
 (setelah `npx cap add android` / `npx cap sync android`). Skrip yang sama dipakai
 lokal agar build identik dengan CI: menyalin `native/MainActivity.java` dan
 `native/GpsForegroundService.java`, memastikan dependensi AndroidX
-(`androidx.core:core-ktx`, `androidx.appcompat:appcompat`), dan menginjeksi izin
+(`androidx.core:core-ktx`, `androidx.appcompat:appcompat`), menginjeksi izin
 (`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`,
-`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `CAMERA`), fitur kamera non-wajib, serta
-deklarasi service `GpsForegroundService` (foregroundServiceType=location) ke
-manifest yang dihasilkan Capacitor. Skrip idempoten: dijalankan berkali-kali
-tidak menghasilkan duplikat.
+`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `CAMERA`), fitur kamera non-wajib, deklarasi
+service `GpsForegroundService` (foregroundServiceType=location), sumber daya splash
+screen, konfigurasi keamanan jaringan, dan aturan ProGuard ke manifest/build.gradle
+yang dihasilkan Capacitor. Skrip idempoten: dijalankan berkali-kali tidak menghasilkan duplikat.
 
 ```bash
 cd mobile
 npm install
 npx cap add android        # sekali, untuk generate proyek android
 npx cap sync android
-npm run android:prepare    # salin sumber native + injeksi izin/service
+npm run android:prepare    # salin sumber native + injeksi izin/service/sumber daya
 cd android && ./gradlew assembleDebug
 ```
 
 ## Struktur file native
-- `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, dan pengelolaan foreground service.
+- `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, WebView cache, layar tetap menyala, dan pengelolaan foreground service.
 - `mobile/native/GpsForegroundService.java` — Foreground service GPS berjalan di latar belakang (location type) yang menyebarkan lokasi ke WebView dan memakai provider GPS dengan fallback jaringan.
+- `mobile/scripts/prepare-android.mjs` — Skrip siapkan proyek Android (idempoten, dipakai lokal dan CI).
+- `mobile/resources/android/` — Sumber daya native (drawable, values, xml, proguard-rules.pro).
 
 ## Checklist pengujian perangkat
 - [ ] Instal APK debug dan buka halaman resmi.

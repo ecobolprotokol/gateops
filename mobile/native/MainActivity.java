@@ -27,6 +27,7 @@ import android.widget.TextView;
 import android.widget.Button;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.LinearLayout.LayoutParams;
 
 import androidx.core.app.ActivityCompat;
@@ -117,6 +118,9 @@ public class MainActivity extends Activity {
         web.getSettings().setSupportMultipleWindows(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setGeolocationEnabled(true);
+
+        // Enable WebView caching for faster subsequent loads and offline resilience
+        web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
 
         // Expose JavaScript interface for Android-native GPS background control
         web.addJavascriptInterface(new GateOpsJsInterface(this), "GateOpsAndroid");
@@ -214,6 +218,13 @@ public class MainActivity extends Activity {
         errorPanel.setVisibility(View.GONE);
         root.addView(errorPanel, new LayoutParams(-1, 0, 1));
         setContentView(root);
+
+        // Status bar & navigation bar color to match app theme
+        getWindow().setStatusBarColor(0xFFF4F6F5);
+        getWindow().setNavigationBarColor(0xFFF4F6F5);
+
+        // Keep screen on while app is open (field operations: users scan QR codes)
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         isOnline = isNetworkAvailable();
         if (!isOnline) showLoadError(HOME);
