@@ -65,8 +65,12 @@ jobs:
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
       - name: Rename release APK
         run: |
-          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -1)
+          echo "Build outputs:"
+          find android/app/build/outputs/apk -type f -name "*.apk" 2>/dev/null || true
+          APK=$(find android/app/build/outputs/apk -type f -name "*.apk" | head -1)
+          echo "Selected APK: $APK"
           cp "$APK" gateops-release.apk
+          ls -la gateops-release.apk
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
