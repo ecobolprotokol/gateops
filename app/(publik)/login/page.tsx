@@ -166,25 +166,28 @@ export default function LoginPage() {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Memeriksa akun..." : "Masuk"}
               </Button>
+            </form>
 
+            <div className="mt-5 space-y-3 border-t border-border pt-4">
+              <p className="text-xs font-medium text-text-secondary">Pasang aplikasi</p>
               {isInstallable && !isIOS && deferredPrompt && (
                 <Button type="button" variant="outline" className="w-full" onClick={handleInstall}>
-                  Instal aplikasi GATEOPS
+                  Instal PWA (Chrome/Edge)
                 </Button>
               )}
               {isIOS && !isStandalone && (
-                <div className="w-full bg-muted p-3 rounded-lg text-xs text-text-secondary">
+                <div className="w-full rounded-lg bg-muted p-3 text-xs text-text-secondary">
                   Tekan <strong>Bagikan</strong> lalu pilih <strong>Di layar utama</strong> untuk
                   memasang GATEOPS.
                 </div>
               )}
               <a
                 href="https://github.com/ecobolprotokol/gateops/releases/latest/download/gateops-release.apk"
-                className="block text-center text-sm font-medium text-accent hover:underline"
+                className="block w-full rounded-lg border border-border px-4 py-2 text-center text-sm font-medium text-accent hover:bg-muted"
               >
                 Unduh aplikasi Android (APK)
               </a>
-            </form>
+            </div>
 
             <div className="mt-5 border-t border-border pt-4">
               <Link href="/registrasi-keluarga" className="text-sm font-medium text-accent hover:underline">
