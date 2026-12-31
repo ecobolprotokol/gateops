@@ -31,6 +31,11 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
   const [showCamera, setShowCamera] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const scanIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
+  const scanCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const scanCtxRef = React.useRef<CanvasRenderingContext2D | null>(null);
+  const lastScanTimeRef = React.useRef<number>(0);
+  const SCAN_INTERVAL_MS = 200;
+  const SCAN_MAX_WIDTH = 640;
 
   const fetchPresence = React.useCallback(async () => {
     try {
@@ -104,40 +109,75 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       clearTimeout(scanIntervalRef.current);
       scanIntervalRef.current = null;
     }
+    scanCanvasRef.current = null;
+    scanCtxRef.current = null;
+    lastScanTimeRef.current = 0;
     setShowCamera(false);
   };
 
   const startQrScanning = () => {
     if (!videoRef.current) return;
-    const canvas = document.createElement("canvas");
+
+    const canvas = scanCanvasRef.current ?? document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) return;
+    scanCanvasRef.current = canvas;
+    scanCtxRef.current = context;
+
+    let lastVideoWidth = 0;
+    let lastVideoHeight = 0;
 
     const scan = () => {
-      if (!videoRef.current || !scanIntervalRef.current) return;
-      if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
-        canvas.width = videoRef.current.videoWidth;
-        canvas.height = videoRef.current.videoHeight;
-        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-
-        try {
-          const code = jsQR(imageData.data, canvas.width, canvas.height);
-          if (code) {
-            // Stop scanning loop before processing
-            if (scanIntervalRef.current) {
-              clearTimeout(scanIntervalRef.current);
-              scanIntervalRef.current = null;
-            }
-            processScan(code.data);
-            return;
-          }
-        } catch {
-          // ignore scan errors, keep scanning
-        }
+      if (!videoRef.current || !scanCtxRef.current || !scanCanvasRef.current) return;
+      if (videoRef.current.readyState !== videoRef.current.HAVE_ENOUGH_DATA) {
+        scanIntervalRef.current = setTimeout(scan, 100);
+        return;
       }
+
+      const now = Date.now();
+      if (now - lastScanTimeRef.current < SCAN_INTERVAL_MS) {
+        scanIntervalRef.current = setTimeout(scan, 100);
+        return;
+      }
+
+      const videoWidth = videoRef.current.videoWidth;
+      const videoHeight = videoRef.current.videoHeight;
+
+      if (videoWidth > 0 && videoHeight > 0 && (videoWidth !== lastVideoWidth || videoHeight !== lastVideoHeight)) {
+        lastVideoWidth = videoWidth;
+        lastVideoHeight = videoHeight;
+
+        const scale = Math.min(1, SCAN_MAX_WIDTH / videoWidth);
+        canvas.width = Math.floor(videoWidth * scale);
+        canvas.height = Math.floor(videoHeight * scale);
+      }
+
+      if (canvas.width === 0 || canvas.height === 0) {
+        scanIntervalRef.current = setTimeout(scan, 100);
+        return;
+      }
+
+      lastScanTimeRef.current = now;
+
+      try {
+        scanCtxRef.current.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const imageData = scanCtxRef.current.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, canvas.width, canvas.height);
+        if (code) {
+          if (scanIntervalRef.current) {
+            clearTimeout(scanIntervalRef.current);
+            scanIntervalRef.current = null;
+          }
+          processScan(code.data);
+          return;
+        }
+      } catch {
+        // ignore scan errors, keep scanning
+      }
+
       scanIntervalRef.current = setTimeout(scan, 100);
     };
+
     scanIntervalRef.current = setTimeout(scan, 100);
   };
 
