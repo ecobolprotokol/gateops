@@ -1,6 +1,6 @@
 "use client";
 
-import { getPersonnelListAction, deletePersonnelAction } from "@/app/actions/personnel";
+import { getPersonnelListAction } from "@/app/actions/personnel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
@@ -9,16 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import * as React from "react";
 
 interface PersonnelPageProps {
-  searchParams: { search?: string; status?: string; page?: string };
+  searchParams?: Promise<{ search?: string; status?: string; page?: string }>;
 }
 
-export default function PersonnelPage({ searchParams }: PersonnelPageProps) {
-  const search = searchParams.search || "";
-  const status = searchParams.status === "AKTIF" || searchParams.status === "NONAKTIF" || searchParams.status === "MENUNGGU" ? searchParams.status : "ALL";
-  const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
+export default function PersonnelPage({ searchParams: _searchParams }: PersonnelPageProps) {
+  const params = useSearchParams();
+  const search = params.get("search") || "";
+  const statusRaw = params.get("status");
+  const status = (statusRaw === "AKTIF" || statusRaw === "NONAKTIF" || statusRaw === "MENUNGGU" ? statusRaw : "ALL") as "AKTIF" | "NONAKTIF" | "MENUNGGU" | "ALL";
+  const pageValue = params.get("page") || "1";
+  const page = Math.max(1, parseInt(pageValue, 10) || 1);
 
   const [data, setData] = React.useState<any[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -52,9 +56,10 @@ export default function PersonnelPage({ searchParams }: PersonnelPageProps) {
     if (!deleteTarget) return;
     setDeleteLoading(true);
     try {
-      const result = await deletePersonnelAction(deleteTarget.id);
-      if ("error" in result) {
-        setError(String(result.error ?? ""));
+      const res = await fetch(`/api/accounts/${deleteTarget.id}`, { method: "DELETE" });
+      const result = await res.json();
+      if (!res.ok) {
+        setError(String((result as { error?: { message?: string } })?.error?.message ?? "Gagal menghapus personel."));
       } else {
         setData(data.filter(p => p.id !== deleteTarget.id));
         setTotal(prev => Math.max(0, prev - 1));

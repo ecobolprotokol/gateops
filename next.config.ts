@@ -1,6 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["pg"],
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.externals = [
+        ...(Array.isArray(config.externals) ? config.externals : []),
+        /^pg(\/|$)/,
+        "pg-native",
+      ];
+    }
+    return config;
+  },
   images: {
     remotePatterns: [
       {

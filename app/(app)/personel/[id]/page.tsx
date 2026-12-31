@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { notFound, useRouter, useParams } from "next/navigation";
-import { getPersonnelById } from "@/server/domain/personnel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import * as React from "react";
-import { deletePersonnelAction } from "@/app/actions/personnel";
 
-export default function PersonnelDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function PersonnelDetailPage({ params: _params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   const { id } = useParams();
   const personnelId = typeof id === "string" ? id : Array.isArray(id) ? id[0] : "";
@@ -25,14 +23,17 @@ export default function PersonnelDetailPage({ params }: { params: Promise<{ id: 
       notFound();
       return;
     }
-    getPersonnelById(personnelId)
-      .then(result => {
+    fetch(`/api/accounts/${personnelId}`)
+      .then(async (res) => {
         if (!active) return;
-        if (!result) {
-          notFound();
+        if (!res.ok) {
+          if (res.status === 404) { notFound(); return; }
+          setError("Gagal memuat data personel.");
+          setLoading(false);
           return;
         }
-        setPersonnel(result);
+        const data = await res.json();
+        setPersonnel(data.account);
         setLoading(false);
       })
       .catch(() => {
@@ -47,9 +48,10 @@ export default function PersonnelDetailPage({ params }: { params: Promise<{ id: 
     if (!personnel) return;
     setDeleteLoading(true);
     try {
-      const result = await deletePersonnelAction(personnel.id);
-      if ("error" in result) {
-        setError(String(result.error ?? ""));
+      const res = await fetch(`/api/accounts/${personnel.id}`, { method: "DELETE" });
+      const result = await res.json();
+      if (!res.ok) {
+        setError(String((result as { error?: { message?: string } })?.error?.message ?? ""));
         setShowDeleteConfirm(false);
       } else {
         router.push("/personel");
