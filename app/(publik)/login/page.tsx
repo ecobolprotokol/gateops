@@ -172,6 +172,12 @@ export default function LoginPage() {
                   memasang GATEOPS.
                 </div>
               )}
+              <a
+                href="https://github.com/ecobolprotokol/gateops/releases/latest/download/gateops-release.apk"
+                className="block text-center text-sm font-medium text-accent hover:underline"
+              >
+                Unduh aplikasi Android (APK)
+              </a>
             </form>
 
             <div className="mt-5 border-t border-border pt-4">
