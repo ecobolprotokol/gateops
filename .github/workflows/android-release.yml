@@ -74,5 +74,5 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: gateops-release.apk
+          files: mobile/gateops-release.apk
           generate_release_notes: true
