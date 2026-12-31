@@ -8,7 +8,26 @@ Aplikasi Android WebView untuk https://yonzipur.vercel.app/. Backend Vercel dan 
 - **Izin kamera & lokasi:** Diperbolehkan hanya untuk origin `yonzipur.vercel.app` melalui HTTPS.
 
 ## Build lokal
-Node.js 22, JDK 21, Android SDK 35. Gunakan langkah workflow `.github/workflows/android-build.yml` sebagai sumber utama, termasuk penyalinan `MainActivity.java` dan `GpsForegroundService.java` beserta penambahan izin (`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `WAKE_LOCK`) dan deklarasi service `GpsForegroundService` ke manifest yang dihasilkan Capacitor.
+Node.js 22, JDK 21, Android SDK 35. Sumber utama build adalah workflow
+`.github/workflows/android-build.yml`, yang memanggil `node scripts/prepare-android.mjs`
+(setelah `npx cap add android` / `npx cap sync android`). Skrip yang sama dipakai
+lokal agar build identik dengan CI: menyalin `native/MainActivity.java` dan
+`native/GpsForegroundService.java`, memastikan dependensi AndroidX
+(`androidx.core:core-ktx`, `androidx.appcompat:appcompat`), dan menginjeksi izin
+(`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`,
+`ACCESS_NETWORK_STATE`, `WAKE_LOCK`, `CAMERA`), fitur kamera non-wajib, serta
+deklarasi service `GpsForegroundService` (foregroundServiceType=location) ke
+manifest yang dihasilkan Capacitor. Skrip idempoten: dijalankan berkali-kali
+tidak menghasilkan duplikat.
+
+```bash
+cd mobile
+npm install
+npx cap add android        # sekali, untuk generate proyek android
+npx cap sync android
+npm run android:prepare    # salin sumber native + injeksi izin/service
+cd android && ./gradlew assembleDebug
+```
 
 ## Struktur file native
 - `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, dan pengelolaan foreground service.
