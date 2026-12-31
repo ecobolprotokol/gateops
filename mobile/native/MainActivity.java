@@ -25,6 +25,7 @@ import android.webkit.WebChromeClient;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.view.Gravity;
 import android.view.View;
 import android.view.View.OnSystemUiVisibilityChangeListener;
@@ -212,19 +213,48 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.addView(web, new LayoutParams(-1, 0, 1));
 
+        // Panel kesalahan yang ramah pengguna: ditampilkan saat halaman gagal dimuat
+        // (misalnya tidak ada koneksi internet), dengan ikon dan tombol coba lagi.
         errorPanel = new LinearLayout(this);
         errorPanel.setOrientation(LinearLayout.VERTICAL);
         errorPanel.setGravity(Gravity.CENTER);
         int pad = (int)(24 * getResources().getDisplayMetrics().density);
         errorPanel.setPadding(pad, pad, pad, pad);
+
+        ImageView errorIcon = new ImageView(this);
+        errorIcon.setImageResource(android.R.drawable.ic_dialog_info);
+        errorIcon.setColorFilter(0xFF9CA3AF);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
+            (int)(48 * getResources().getDisplayMetrics().density),
+            (int)(48 * getResources().getDisplayMetrics().density));
+        iconParams.bottomMargin = (int)(12 * getResources().getDisplayMetrics().density);
+        errorIcon.setLayoutParams(iconParams);
+        errorPanel.addView(errorIcon);
+
         errorMessage = new TextView(this);
         errorMessage.setText("Halaman tidak dapat dimuat. Periksa koneksi internet lalu coba lagi.");
+        errorMessage.setTextColor(0xFF1F2937);
+        errorMessage.setTextSize(16);
         errorMessage.setGravity(Gravity.CENTER);
+        errorMessage.setLineSpacing(0, 1.2f);
+        LinearLayout.LayoutParams msgParams = new LinearLayout.LayoutParams(
+            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        msgParams.gravity = Gravity.CENTER;
+        errorMessage.setLayoutParams(msgParams);
         errorPanel.addView(errorMessage);
+
         Button retry = new Button(this);
         retry.setText("Coba lagi");
+        retry.setTextColor(0xFFFFFFFF);
+        retry.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF24543D));
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+            LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        btnParams.topMargin = (int)(16 * getResources().getDisplayMetrics().density);
+        btnParams.gravity = Gravity.CENTER;
+        retry.setLayoutParams(btnParams);
         retry.setOnClickListener(v -> retryLoad());
         errorPanel.addView(retry);
+
         errorPanel.setVisibility(View.GONE);
         root.addView(errorPanel, new LayoutParams(-1, 0, 1));
         setContentView(root);
