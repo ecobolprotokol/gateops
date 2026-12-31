@@ -8,9 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { QrCode, MapPin, Clock, History, Activity, User, Phone, ArrowRight } from "lucide-react";
-import { getCurrentActivityAction } from "@/app/actions/activity";
-import { getRecentActivitiesAction, getCurrentAccountRoleAction } from "@/app/actions/activity";
+import { QrCode, MapPin, Clock, History, Activity, User, Phone, ArrowRight, Newspaper, Bell } from "lucide-react";
+import { getCurrentActivityAction, getRecentActivitiesAction, getCurrentAccountRoleAction } from "@/app/actions/activity";
+import { getNewsListAction, getUnreadNewsCountAction } from "@/app/actions/news";
 
 interface BerandaPageProps {
   searchParams: Promise<{}>;
@@ -25,6 +25,8 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   const [gpsError, setGpsError] = React.useState<string | null>(null);
   const [duration, setDuration] = React.useState(0);
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
+  const [newsItems, setNewsItems] = React.useState<any[]>([]);
+  const [unreadNews, setUnreadNews] = React.useState(0);
   const [accountRole, setAccountRole] = React.useState<string | null>(null);
   const [dashboardError, setDashboardError] = React.useState<string | null>(null);
   const gpsQueueRef = React.useRef<string[]>([]);
@@ -292,6 +294,22 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, [fetchData]);
 
   React.useEffect(() => {
+    const loadNews = async () => {
+      try {
+        const [listRes, countRes] = await Promise.all([
+          getNewsListAction({ page: 1, pageSize: 3, published: "published" }),
+          getUnreadNewsCountAction(),
+        ]);
+        if ("data" in listRes) setNewsItems(listRes.data);
+        if ("count" in countRes && typeof countRes.count === "number") setUnreadNews(countRes.count as number);
+      } catch {}
+    };
+    loadNews();
+    const interval = setInterval(loadNews, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
+  React.useEffect(() => {
     if ((accountRole === "PERSONEL" || accountRole === "PERSIT") && presence === "DI LUAR") {
       fetchGpsStatus();
       const interval = setInterval(fetchGpsStatus, 15000);
@@ -469,6 +487,45 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                       Durasi di luar: {formatDurationDisplay(act.durationSeconds)}
                     </div>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="p-4 sm:p-6">
+        <CardContent className="pt-0 pb-0">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-text-primary flex items-center gap-2">
+              <Newspaper className="h-4 w-4" /> Berita &amp; Pengumuman
+            </h2>
+            <div className="flex items-center gap-2">
+              {unreadNews > 0 && <Badge variant="warning">{unreadNews} belum dibaca</Badge>}
+              <Button size="sm" asChild variant="ghost">
+                <Link href="/berita">Lihat Semua <ArrowRight className="ml-1 h-3 w-3" /></Link>
+              </Button>
+            </div>
+          </div>
+          {newsItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-6 text-center">
+              <Bell className="h-8 w-8 text-text-tertiary mb-2" />
+              <p className="text-sm text-text-secondary">Belum ada berita.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {newsItems.slice(0, 3).map(item => (
+                <div key={item.id} className="p-3 rounded-lg border border-border bg-background/50">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={item.isRead ? "neutral" : "accent"} className="h-7">
+                        {item.isRead ? "Sudah dibaca" : "Belum dibaca"}
+                      </Badge>
+                      <span className="text-xs font-medium text-text-primary">{item.title}</span>
+                    </div>
+                    <span className="text-[11px] text-text-tertiary">{formatDateTime(item.createdAt)}</span>
+                  </div>
+                  {item.excerpt && <p className="mt-1 line-clamp-2 text-label-sm text-text-secondary">{item.excerpt}</p>}
                 </div>
               ))}
             </div>

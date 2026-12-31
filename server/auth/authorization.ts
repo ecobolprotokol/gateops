@@ -16,12 +16,17 @@ export const rolePermissions: Record<Role, string[]> = {
     "activity:read",
     "report:read",
     "persit:verify",
+    "news:read",
+    "news:create",
+    "news:update",
+    "news:delete",
     "settings:password",
   ],
   PERSONEL: [
     "scan:create",
     "gps:report",
     "activity:read:own",
+    "news:read",
     "settings:password",
   ],
   PERSIT: [
@@ -30,6 +35,7 @@ export const rolePermissions: Record<Role, string[]> = {
     "scan:create",
     "gps:report",
     "activity:read:own",
+    "news:read",
     "settings:password",
   ],
 };
@@ -47,7 +53,7 @@ export function requirePermission(account: Account | null, permission: string): 
   if (!hasPermission(account, permission)) {
     throw new Error("FORBIDDEN");
   }
-  if (account.mustChangePassword && !["settings:password", "scan:create", "gps:report", "activity:read:own", "dashboard:read:family"].includes(permission)) {
+  if (account.mustChangePassword && !["settings:password", "scan:create", "gps:report", "activity:read:own", "dashboard:read:family", "news:read"].includes(permission)) {
     throw new Error("MUST_CHANGE_PASSWORD");
   }
 }

@@ -18,6 +18,7 @@ export const administrationItems: SidebarMenuItem[] = [
   { label: "Gate", href: "/pengelolaan/gate", icon: "DoorOpen" },
   { label: "Pendaftaran", href: "/pengelolaan/pendaftaran", icon: "UserPlus" },
   { label: "Akun", href: "/pengelolaan/akun", icon: "UserCog" },
+  { label: "Berita", href: "/pengelolaan/berita", icon: "Newspaper" },
   { label: "Audit Log", href: "/pengelolaan/audit", icon: "FileText" },
 ];
 
@@ -42,12 +43,14 @@ export const menuItems: Record<AppRole, SidebarMenuItem[]> = {
   ],
   PERSONEL: [
     { label: "Beranda", href: "/beranda", icon: "Home" },
+    { label: "Berita", href: "/berita", icon: "Newspaper" },
     { label: "Scan QR", href: "/keluar-masuk/scan", icon: "QrCode" },
     { label: "Riwayat", href: "/keluar-masuk/riwayat", icon: "History" },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
   PERSIT: [
     { label: "Keluarga", href: "/keluarga", icon: "Users" },
+    { label: "Berita", href: "/berita", icon: "Newspaper" },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
 };

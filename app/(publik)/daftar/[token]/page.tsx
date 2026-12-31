@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,8 +15,9 @@ interface DaftarPageProps {
   params: Promise<{ token: string }>;
 }
 
-export default function DaftarPage({ params }: DaftarPageProps) {
-  const { token } = useParams<{ token: string }>();
+export default function DaftarPage({ params: _params }: DaftarPageProps) {
+  const token = useParams<{ token: string }>().token;
+  const router = useRouter();
   const [isValid, setIsValid] = React.useState<boolean | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [formLoading, setFormLoading] = React.useState(false);
@@ -125,7 +126,7 @@ export default function DaftarPage({ params }: DaftarPageProps) {
               </div>
               <h1 className="text-xl font-semibold text-text-primary mb-2">Tautan Tidak Valid</h1>
               <p className="text-text-secondary mb-6">Tautan pendaftaran ini tidak valid, sudah tidak berlaku, atau sudah dinonaktifkan.</p>
-              <Button variant="outline" onClick={() => window.location.href = "/login"}>
+              <Button variant="outline" onClick={() => router.push("/login")}>
                 Kembali ke Login
               </Button>
             </CardContent>
@@ -149,7 +150,7 @@ export default function DaftarPage({ params }: DaftarPageProps) {
                 Akun Anda telah dibuat dan menunggu persetujuan Super Admin.
                 Anda akan diberitahu setelah akun disetujui.
               </p>
-              <Button onClick={() => window.location.href = "/login"}>
+              <Button onClick={() => router.push("/login")}>
                 Ke Halaman Login
               </Button>
             </CardContent>

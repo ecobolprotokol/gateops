@@ -27,9 +27,21 @@ export type AuditAction =
   | "PERSIT_REJECTED"
   | "PERSIT_ACCOUNT_DELETED"
   | "ATTENDANCE_EXIT"
-  | "ATTENDANCE_RETURN";
+  | "ATTENDANCE_RETURN"
+  | "NEWS_CREATED"
+  | "NEWS_UPDATED"
+  | "NEWS_DELETED"
+  | "NEWS_PUBLISHED"
+  | "NEWS_UNPUBLISHED";
 
-export type AuditObjectType = "account" | "personnel" | "gate" | "persit_link" | "activity" | "registration_link";
+export type AuditObjectType =
+  | "account"
+  | "personnel"
+  | "gate"
+  | "persit_link"
+  | "activity"
+  | "registration_link"
+  | "news";
 
 export interface AuditMetadata {
   changedFields?: string[];
@@ -43,6 +55,7 @@ export interface AuditMetadata {
   skippedCount?: number;
   requestedNrp?: string;
   action?: string;
+  title?: string;
 }
 
 export async function createAuditLog(

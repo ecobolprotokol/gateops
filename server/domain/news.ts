@@ -1,0 +1,313 @@
+// import "server-only"; // Temporarily disabled for test compatibility
+
+import { eq, and, or, ilike, desc, count, isNull, gte, ne } from "drizzle-orm";
+import { getDb, withTransaction } from "../db";
+import { accounts, news, newsReads, type Account, type NewNews, type News } from "../db/schema";
+import { createAuditLogInTransaction } from "../audit";
+import { z } from "zod";
+
+export const newsSchema = z.object({
+  title: z.string().trim().min(3, "Judul minimal 3 karakter").max(200, "Judul maksimal 200 karakter"),
+  excerpt: z.string().trim().max(300, "Ringkasan maksimal 300 karakter").optional().nullable(),
+  content: z.string().trim().min(1, "Konten wajib diisi").max(5000, "Konten maksimal 5000 karakter"),
+  audience: z.enum(["SEMUA", "PRAJURIT", "ADMIN"]).default("SEMUA"),
+  expiresAt: z.string().optional().nullable(),
+});
+
+export type NewsInput = z.infer<typeof newsSchema>;
+
+export type SafeNews = Omit<NewNews, never> & {
+  id: string;
+  authorNama: string;
+  authorRole: string;
+  isRead: boolean;
+};
+
+function toSafeNews(item: News & { authorNama?: string; authorRole?: string; isRead?: boolean }): SafeNews {
+  return {
+    id: item.id,
+    title: item.title,
+    excerpt: item.excerpt ?? null,
+    content: item.content,
+    audience: item.audience,
+    authorAccountId: item.authorAccountId,
+    authorNama: item.authorNama ?? "",
+    authorRole: item.authorRole ?? "",
+    isPublished: item.isPublished,
+    publishedAt: item.publishedAt,
+    expiresAt: item.expiresAt,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+    isRead: item.isRead ?? false,
+  };
+}
+
+export async function createNews(actor: Account, data: NewsInput): Promise<{ news: SafeNews }> {
+  data = newsSchema.parse(data);
+  return withTransaction(async (tx) => {
+    const now = new Date();
+    const isPublished = true;
+    const publishedAt = now;
+
+    const result = await tx
+      .insert(news)
+      .values({
+        title: data.title,
+        excerpt: data.excerpt ?? null,
+        content: data.content,
+        audience: data.audience,
+        authorAccountId: actor.id,
+        isPublished,
+        publishedAt,
+        expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+
+    const created = result[0];
+    await createAuditLogInTransaction(tx, actor, "NEWS_CREATED", "news", created.id, {});
+
+    return { news: toSafeNews({ ...created, authorNama: actor.nama, authorRole: actor.role, isRead: false }) };
+  });
+}
+
+export async function updateNews(
+  actor: Account,
+  newsId: string,
+  data: Partial<NewsInput>
+): Promise<SafeNews> {
+  return withTransaction(async (tx) => {
+    const existing = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Berita tidak ditemukan.");
+
+    const updates: Partial<NewNews> = { updatedAt: new Date() };
+    const changedFields: string[] = [];
+
+    if (data.title !== undefined && data.title !== existing[0].title) {
+      updates.title = data.title;
+      changedFields.push("title");
+    }
+    if (data.excerpt !== undefined && data.excerpt !== existing[0].excerpt) {
+      updates.excerpt = data.excerpt ?? null;
+      changedFields.push("excerpt");
+    }
+    if (data.content !== undefined && data.content !== existing[0].content) {
+      updates.content = data.content;
+      changedFields.push("content");
+    }
+    if (data.audience !== undefined && data.audience !== existing[0].audience) {
+      updates.audience = data.audience;
+      changedFields.push("audience");
+    }
+    if (data.expiresAt !== undefined) {
+      updates.expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
+      changedFields.push("expiresAt");
+    }
+
+    if (changedFields.length > 0) {
+      await tx.update(news).set(updates).where(eq(news.id, newsId));
+      await createAuditLogInTransaction(tx, actor, "NEWS_UPDATED", "news", newsId, {
+        changedFields,
+      });
+    }
+
+    const updated = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
+    return toSafeNews({ ...updated[0], authorNama: actor.nama, authorRole: actor.role, isRead: false });
+  });
+}
+
+export async function deleteNews(actor: Account, newsId: string): Promise<void> {
+  await withTransaction(async (tx) => {
+    const existing = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Berita tidak ditemukan.");
+
+    await tx.delete(newsReads).where(eq(newsReads.newsId, newsId));
+    await tx.delete(news).where(eq(news.id, newsId));
+
+    await createAuditLogInTransaction(tx, actor, "NEWS_DELETED", "news", newsId, {});
+  });
+}
+
+export async function setNewsPublished(actor: Account, newsId: string, isPublished: boolean): Promise<SafeNews> {
+  return withTransaction(async (tx) => {
+    const existing = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
+    if (existing.length === 0) throw new Error("NOT_FOUND:Berita tidak ditemukan.");
+
+    const updates: Partial<NewNews> = { isPublished, updatedAt: new Date() };
+    if (isPublished && !existing[0].isPublished) {
+      updates.publishedAt = new Date();
+    } else if (!isPublished) {
+      updates.publishedAt = null;
+    }
+
+    await tx.update(news).set(updates).where(eq(news.id, newsId));
+    await createAuditLogInTransaction(tx, actor, isPublished ? "NEWS_PUBLISHED" : "NEWS_UNPUBLISHED", "news", newsId, {});
+
+    const updated = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
+    return toSafeNews({ ...updated[0], authorNama: actor.nama, authorRole: actor.role, isRead: false });
+  });
+}
+
+export function isAdminRole(viewerRole?: string): boolean {
+  return viewerRole === "SUPER_ADMIN" || viewerRole === "KOMANDAN";
+}
+
+export async function getNewsList(
+  filters: {
+    search?: string;
+    audience?: "SEMUA" | "PRAJURIT" | "ADMIN" | "ALL";
+    published?: "published" | "unpublished" | "all";
+    page?: number;
+    pageSize?: number;
+    viewerAccountId?: string;
+    viewerRole?: string;
+  } = {}
+): Promise<{ data: SafeNews[]; total: number }> {
+  const {
+    search,
+    audience = "ALL",
+    published = "published",
+    page = 1,
+    pageSize = 25,
+    viewerAccountId,
+    viewerRole,
+  } = filters;
+  const db = getDb();
+
+  const conditions = [or(isNull(news.expiresAt), gte(news.expiresAt, new Date()))];
+
+  if (search) {
+    conditions.push(or(ilike(news.title, `%${search}%`), ilike(news.content, `%${search}%`))!);
+  }
+  if (audience !== "ALL") {
+    conditions.push(eq(news.audience, audience));
+  } else if (!isAdminRole(viewerRole)) {
+    conditions.push(ne(news.audience, "ADMIN"));
+  }
+  if (published === "published") conditions.push(eq(news.isPublished, true));
+  else if (published === "unpublished") conditions.push(eq(news.isPublished, false));
+
+  const whereClause = and(...conditions);
+
+  const totalResult = await db.select({ count: count() }).from(news).where(whereClause);
+  const total = totalResult[0]?.count ?? 0;
+
+  const rows = await db
+    .select({
+      id: news.id,
+      title: news.title,
+      excerpt: news.excerpt,
+      content: news.content,
+      audience: news.audience,
+      authorAccountId: news.authorAccountId,
+      isPublished: news.isPublished,
+      publishedAt: news.publishedAt,
+      expiresAt: news.expiresAt,
+      createdAt: news.createdAt,
+      updatedAt: news.updatedAt,
+      authorNama: accounts.nama,
+      authorRole: accounts.role,
+    })
+    .from(news)
+    .leftJoin(accounts, eq(news.authorAccountId, accounts.id))
+    .where(whereClause)
+    .orderBy(desc(news.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
+
+  let readNewsIds: string[] = [];
+  if (viewerAccountId) {
+    const readRows = await db
+      .select({ newsId: newsReads.newsId })
+      .from(newsReads)
+      .where(eq(newsReads.accountId, viewerAccountId));
+    readNewsIds = readRows.map(r => r.newsId);
+  }
+  const readSet = new Set(readNewsIds);
+
+  const data = rows.map(r => toSafeNews({
+    ...r,
+    authorNama: r.authorNama ?? "",
+    authorRole: r.authorRole ?? "",
+    isRead: readSet.has(r.id),
+  }));
+
+  return { data, total };
+}
+
+export async function getNewsById(
+  id: string,
+  viewerAccountId?: string,
+  viewerRole?: string
+): Promise<SafeNews | null> {
+  const db = getDb();
+  const result = await db
+    .select({
+      id: news.id,
+      title: news.title,
+      excerpt: news.excerpt,
+      content: news.content,
+      audience: news.audience,
+      authorAccountId: news.authorAccountId,
+      isPublished: news.isPublished,
+      publishedAt: news.publishedAt,
+      expiresAt: news.expiresAt,
+      createdAt: news.createdAt,
+      updatedAt: news.updatedAt,
+      authorNama: accounts.nama,
+      authorRole: accounts.role,
+    })
+    .from(news)
+    .leftJoin(accounts, eq(news.authorAccountId, accounts.id))
+    .where(eq(news.id, id))
+    .limit(1);
+
+  if (result.length === 0) return null;
+  const item = result[0];
+
+  const isAdmin = isAdminRole(viewerRole);
+  const isAuthor = !!viewerAccountId && viewerAccountId === item.authorAccountId;
+  const audienceOk = isAdmin || item.audience !== "ADMIN";
+  const canSeeContent = item.isPublished || isAdmin || isAuthor;
+  if (!canSeeContent || !audienceOk) return null;
+
+  let isRead = false;
+  if (viewerAccountId) {
+    const read = await db.select({ id: newsReads.id }).from(newsReads).where(and(eq(newsReads.newsId, id), eq(newsReads.accountId, viewerAccountId))).limit(1);
+    isRead = read.length > 0;
+  }
+
+  return toSafeNews({ ...item, authorNama: item.authorNama ?? "", authorRole: item.authorRole ?? "", isRead });
+}
+
+export async function markNewsRead(accountId: string, newsId: string): Promise<void> {
+  return withTransaction(async (tx) => {
+    await tx.insert(newsReads).values({ newsId, accountId }).onConflictDoNothing();
+  });
+}
+
+export async function getUnreadNewsCount(
+  accountId: string,
+  audienceFilter: "SEMUA" | "PRAJURIT" | "ADMIN" | "ALL" = "ALL",
+  viewerRole?: string
+): Promise<number> {
+  const db = getDb();
+  const conditions = [
+    eq(news.isPublished, true),
+    or(isNull(news.expiresAt), gte(news.expiresAt, new Date())),
+  ];
+  if (audienceFilter !== "ALL") {
+    conditions.push(eq(news.audience, audienceFilter));
+  } else if (!isAdminRole(viewerRole)) {
+    conditions.push(ne(news.audience, "ADMIN"));
+  }
+
+  const unread = await db
+    .select({ count: count() })
+    .from(news)
+    .leftJoin(newsReads, and(eq(newsReads.newsId, news.id), eq(newsReads.accountId, accountId)))
+    .where(and(...conditions, isNull(newsReads.id)));
+
+  return unread[0]?.count ?? 0;
+}

@@ -15,6 +15,7 @@ import {
   Activity,
   ShieldCheck,
   SlidersHorizontal,
+  Newspaper,
 } from "lucide-react";
 
 export const iconMap: Record<string, React.ReactNode> = {
@@ -33,4 +34,5 @@ export const iconMap: Record<string, React.ReactNode> = {
   Activity: <Activity className="h-5 w-5" aria-hidden="true" />,
   ShieldCheck: <ShieldCheck className="h-5 w-5" aria-hidden="true" />,
   SlidersHorizontal: <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />,
+  Newspaper: <Newspaper className="h-5 w-5" aria-hidden="true" />,
 };

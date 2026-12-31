@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { formatDateTime } from "@/lib/format";
 import jsQR from "jsqr";
 import { cn } from "@/lib/utils";
-import { QrCode, MapPin, Clock, AlertCircle, CheckCircle, XCircle, Loader2, ArrowLeft, Camera } from "lucide-react";
+import { QrCode, MapPin, Clock, Loader2, ArrowLeft } from "lucide-react";
 import { getCurrentActivityAction } from "@/app/actions/activity";
 
 interface ScanPageProps {
@@ -27,7 +27,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
   const [formData, setFormData] = React.useState({ tujuan: "", keperluan: "" });
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
   const [scanError, setScanError] = React.useState("");
-  const [cameraStream, setCameraStream] = React.useState<MediaStream | null>(null);
+  const cameraStreamRef = React.useRef<MediaStream | null>(null);
   const [showCamera, setShowCamera] = React.useState(false);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const scanIntervalRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -87,24 +87,25 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       });
-      setCameraStream(stream);
+      cameraStreamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         startQrScanning();
       }
-    } catch (err) {
+    } catch {
       setScanError("Gagal membuka kamera. Periksa izin kamera.");
       setShowCamera(false);
       setScanStep("form");
     }
   };
 
-  const stopCamera = () => {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-      setCameraStream(null);
+  const stopCamera = React.useCallback(() => {
+    const stream = cameraStreamRef.current;
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
     }
+    cameraStreamRef.current = null;
     if (scanIntervalRef.current) {
       clearTimeout(scanIntervalRef.current);
       scanIntervalRef.current = null;
@@ -113,7 +114,7 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     scanCtxRef.current = null;
     lastScanTimeRef.current = 0;
     setShowCamera(false);
-  };
+  }, []);
 
   const startQrScanning = () => {
     if (!videoRef.current) return;
@@ -253,11 +254,9 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
 
   React.useEffect(() => {
     return () => {
-      // Kamera hanya aktif selama halaman scan terbuka.
-      // GPS tracking sengaja dibiarkan berjalan lintas halaman.
       stopCamera();
     };
-  }, []);
+  }, [stopCamera]);
 
   const handleBack = () => {
     router.push("/beranda");

@@ -15,6 +15,13 @@
       "when": 1798450000000,
       "tag": "0001_security_constraints_and_append_only_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798733000000,
+      "tag": "0002_news_and_announcements",
+      "breakpoints": true
     }
   ]
 }
