@@ -73,10 +73,16 @@ jobs:
           root = tree.getroot()
           key = '{' + ns + '}name'
           existing = {e.get(key) for e in root.findall('uses-permission')}
-          for name in ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
+          for name in ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK']:
               permission = 'android.permission.' + name
               if permission not in existing:
                   root.insert(0, ET.Element('uses-permission', {key: permission}))
+          # Camera is optional (used only when scanning); declare it non-required
+          # so devices without a camera do not fail installation.
+          for feat in root.findall('uses-feature'):
+              if feat.get(key) == 'android.hardware.camera':
+                  root.remove(feat)
+          root.insert(0, ET.Element('uses-feature', {key: 'android.hardware.camera', 'android:required': 'false'}))
           app = root.find('application')
           # Remove any pre-existing service with the same name to avoid duplicates
           for svc in app.findall('service'):
