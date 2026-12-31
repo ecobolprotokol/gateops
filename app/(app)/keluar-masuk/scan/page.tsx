@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFo
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDateTime } from "@/lib/format";
+import jsQR from "jsqr";
 import { cn } from "@/lib/utils";
 import { QrCode, MapPin, Clock, AlertCircle, CheckCircle, XCircle, Loader2, ArrowLeft, Camera } from "lucide-react";
 import { getCurrentActivityAction } from "@/app/actions/activity";
@@ -113,23 +114,31 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     if (!context) return;
 
     const scan = () => {
-      if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+      if (!videoRef.current || !scanIntervalRef.current) return;
+      if (videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
         canvas.width = videoRef.current.videoWidth;
         canvas.height = videoRef.current.videoHeight;
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
 
-        import("jsqr").then(({ default: jsQR }) => {
+        try {
           const code = jsQR(imageData.data, canvas.width, canvas.height);
           if (code) {
+            // Stop scanning loop before processing
+            if (scanIntervalRef.current) {
+              clearTimeout(scanIntervalRef.current);
+              scanIntervalRef.current = null;
+            }
             processScan(code.data);
             return;
           }
-        }).catch(() => {});
+        } catch {
+          // ignore scan errors, keep scanning
+        }
       }
       scanIntervalRef.current = setTimeout(scan, 100);
     };
-    scan();
+    scanIntervalRef.current = setTimeout(scan, 100);
   };
 
   const stopGpsTracking = React.useCallback(() => {
