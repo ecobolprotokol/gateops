@@ -15,6 +15,49 @@ export default function LoginPage() {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
+  const [deferredPrompt, setDeferredPrompt] = React.useState<Event | null>(null);
+  const [isInstallable, setIsInstallable] = React.useState(false);
+
+  React.useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setIsInstallable(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    if (isStandalone) {
+      setIsInstallable(false);
+      setDeferredPrompt(null);
+    }
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  const handleInstall = async () => {
+    if (!deferredPrompt) return;
+    (deferredPrompt as any).prompt();
+    const { outcome } = await (deferredPrompt as any).userChoice;
+    if (outcome === "accepted") {
+      setDeferredPrompt(null);
+      setIsInstallable(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,6 +160,18 @@ export default function LoginPage() {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Memeriksa akun..." : "Masuk"}
               </Button>
+
+              {isInstallable && !isIOS && deferredPrompt && (
+                <Button type="button" variant="outline" className="w-full" onClick={handleInstall}>
+                  Instal aplikasi GATEOPS
+                </Button>
+              )}
+              {isIOS && isInstallable && (
+                <div className="w-full bg-muted p-3 rounded-lg text-xs text-text-secondary">
+                  Tekan <strong>Bagikan</strong> lalu pilih <strong>Di layar utama</strong> untuk
+                  memasang GATEOPS.
+                </div>
+              )}
             </form>
 
             <div className="mt-5 border-t border-border pt-4">
