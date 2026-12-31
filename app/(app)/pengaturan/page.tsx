@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { getSession } from "@/server/auth/session";
-import { logoutAction } from "@/app/actions/auth";
+import { LogoutButton } from "@/components/logout-button";
 
 export default async function SettingsPage() {
   const session = await getSession();
@@ -57,11 +57,7 @@ export default async function SettingsPage() {
           <CardTitle>Keluar</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={logoutAction}>
-            <Button type="submit" variant="destructive" className="w-full">
-              Keluar dari akun
-            </Button>
-          </form>
+          <LogoutButton />
         </CardContent></Card>
     </div>
   );

@@ -27,8 +27,10 @@ export async function processScan(
   exitInput?: ExitInput
 ): Promise<ScanResult> {
   return withTransaction(async (tx) => {
-    const personnel = await tx.select({ id: accounts.id, role: accounts.role }).from(accounts).where(and(eq(accounts.id, personnelId), inArray(accounts.role, ["PERSONEL", "PERSIT"]))).limit(1);
+    const personnel = await tx.select({ id: accounts.id, role: accounts.role, status: accounts.status, approvalStatus: accounts.approvalStatus }).from(accounts).where(and(eq(accounts.id, personnelId), inArray(accounts.role, ["PERSONEL", "PERSIT"]))).limit(1);
     if (personnel.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    if (personnel[0].status !== "AKTIF") throw new Error("FORBIDDEN:Akun tidak aktif.");
+    if (personnel[0].role === "PERSONEL" && personnel[0].approvalStatus !== "DISETUJUI") throw new Error("FORBIDDEN:Akun personel belum disetujui.");
     if (personnel[0].role === "PERSIT") {
       const link = await tx.select({ status: persitLinks.status }).from(persitLinks)
         .where(eq(persitLinks.persitAccountId, personnelId)).limit(1);
@@ -264,9 +266,9 @@ export async function getDashboardStats(): Promise<{
   persitTotal: number; persitDiDalam: number; persitDiLuar: number; persitPending: number;
 }> {
   const db = getDb();
-  const [personelTotalResult, personelOutsideResult, personelPendingResult, persitTotalResult, persitOutsideResult, persitPendingResult] = await Promise.all([
-    db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))),
-    db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(activities.status, "AKTIF"))),
+    const [personelTotalResult, personelOutsideResult, personelPendingResult, persitTotalResult, persitOutsideResult, persitPendingResult] = await Promise.all([
+      db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))),
+      db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"), eq(activities.status, "AKTIF"))),
     db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "MENUNGGU"))),
     db.select({ count: count() }).from(accounts).where(and(eq(accounts.role, "PERSIT"), eq(accounts.status, "AKTIF"))),
     db.select({ count: count() }).from(activities).innerJoin(accounts, eq(activities.personnelAccountId, accounts.id)).where(and(eq(accounts.role, "PERSIT"), eq(accounts.status, "AKTIF"), eq(activities.status, "AKTIF"))),

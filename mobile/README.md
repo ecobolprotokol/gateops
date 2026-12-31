@@ -1,8 +1,18 @@
 # GateOps Android
 Aplikasi Android WebView untuk https://yonzipur.vercel.app/. Backend Vercel dan Neon tetap terpisah. APK debug hanya untuk pengujian.
 
+## Fitur native
+- **GPS latar belakang:** Foreground service (`GpsForegroundService`) melacak lokasi GPS terus-menerus saat personel status DI LUAR, bahkan ketika aplikasi di-background atau layar mati.
+- **Konektivitas jaringan:** `BroadcastReceiver` memantau perubahan koneksi Wi-Fi/seluler, memuat ulang halaman saat jaringan kembali, dan memberi tahu halaman web melalui `window.onNetworkStatusChanged`.
+- **Penghentian GPS saat logout:** Saat pengguna logout (sidebar, mobile topbar, atau halaman Pengaturan), layanan GPS foreground dihentikan sebelum sesi diakhiri agar lokasi tidak dilacak setelah keluar.
+- **Izin kamera & lokasi:** Diperbolehkan hanya untuk origin `yonzipur.vercel.app` melalui HTTPS.
+
 ## Build lokal
-Node.js 22, JDK 21, Android SDK 35. Gunakan langkah workflow .github/workflows/android-build.yml sebagai sumber utama, termasuk penyalinan MainActivity.java dan deklarasi izin manifest. Perintah Capacitor saja belum menghasilkan integrasi native lengkap.
+Node.js 22, JDK 21, Android SDK 35. Gunakan langkah workflow `.github/workflows/android-build.yml` sebagai sumber utama, termasuk penyalinan `MainActivity.java` dan `GpsForegroundService.java` beserta penambahan izin (`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `WAKE_LOCK`) dan deklarasi service `GpsForegroundService` ke manifest yang dihasilkan Capacitor.
+
+## Struktur file native
+- `mobile/native/MainActivity.java` — WebView activity dengan JavaScript interface `GateOpsAndroid`, pengelolaan izin kamera/lokasi, pemantau konektivitas, dan pengelolaan foreground service.
+- `mobile/native/GpsForegroundService.java` — Foreground service GPS berjalan di latar belakang (location type) yang menyebarkan lokasi ke WebView dan memakai provider GPS dengan fallback jaringan.
 
 ## Checklist pengujian perangkat
 - [ ] Instal APK debug dan buka halaman resmi.
@@ -11,11 +21,9 @@ Node.js 22, JDK 21, Android SDK 35. Gunakan langkah workflow .github/workflows/a
 - [ ] Uji kamera QR dengan izin diberikan, ditolak, dan dicabut.
 - [ ] Uji izin lokasi saat aplikasi terbuka, termasuk lokasi perkiraan.
 - [ ] Uji tampilan saat jaringan terputus dan tersambung kembali.
+- [ ] Uji GPS latar belakang: buka aplikasi, scan keluar, tekan tombol home, buka kembali setelah beberapa menit, periksa lokasi masih diperbarui.
 - [ ] Pastikan tidak ada kredensial atau koordinat dalam log.
 - [ ] Pastikan tidak ada pelaporan lokasi tanpa persetujuan.
-
-## Batasan
-GPS latar belakang belum tersedia. API hanya menyimpan posisi terakhir, bukan riwayat batch. Jangan mengirim ulang posisi lama sebagai posisi terkini.
 
 ## Release
 Selesaikan pengujian perangkat, kunci versi dependensi, dan siapkan signing release dengan kunci milik pengelola. Jangan commit keystore, password, atau token. Verifikasi tanda tangan APK sebelum distribusi. Jangan gunakan APK debug untuk produksi.

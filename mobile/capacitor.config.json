@@ -1,5 +1,34 @@
 {
   "appId": "com.gateops.mobile",
   "appName": "GateOps",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://yonzipur.vercel.app/",
+    "cleartext": false
+  },
+  "android": {
+    "buildOptions": {
+      "release": {
+        "keystorePath": "",
+        "keystorePassword": "",
+        "alias": "",
+        "storePassword": "",
+        "keyPassword": ""
+      },
+      "types": [
+        "apk"
+      ]
+    },
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#f4f6f5",
+    "allowMixedContent": false,
+    "overrideUserAgent": "GateOps/1.0 Android",
+    "appCategory": "Business",
+    "permission": {
+      "camera": "Diperlukan untuk memindai QR Code di gate keluar-masuk",
+      "location": "Diperlukan untuk melacak lokasi GPS saat status DI LUAR",
+      "backgroundLocation": "Diperlukan untuk melacak lokasi GPS di latar belakang saat aplikasi tertutup"
+    }
+  }
 }

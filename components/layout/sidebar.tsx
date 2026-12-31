@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SidebarMenu } from "./sidebar-menu";
 import { logoutAction } from "@/app/actions/auth";
+import { stopNativeGps } from "@/lib/native-gps";
 import { iconMap } from "./navigation-icons";
 import { menuItems, type AppRole, type SidebarMenuItem } from "./navigation-config";
 import { PanelLeftClose } from "lucide-react";
@@ -22,6 +23,7 @@ export function Sidebar({ role, user, onToggle }: SidebarProps) {
   const items = menuItems[role] || [];
 
   const handleLogout = async () => {
+    stopNativeGps();
     await logoutAction();
   };
 

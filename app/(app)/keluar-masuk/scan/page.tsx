@@ -132,6 +132,18 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
     scan();
   };
 
+  const stopGpsTracking = React.useCallback(() => {
+    if (typeof window === "undefined") return;
+    if ((window as any).GateOpsAndroid) {
+      try { (window as any).GateOpsAndroid.stopBackgroundGps(); } catch {}
+    }
+    const interval = (window as any).__gpsTrackingInterval;
+    if (interval) {
+      clearInterval(interval);
+      (window as any).__gpsTrackingInterval = null;
+    }
+  }, []);
+
   const processScan = async (token: string) => {
     stopCamera();
     setScanError("");
@@ -187,15 +199,6 @@ export default function ScanPage({ searchParams: _searchParams }: ScanPageProps)
       window.setTimeout(() => { void startCamera(); }, 150);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const stopGpsTracking = () => {
-    if (typeof window === "undefined") return;
-    const interval = (window as any).__gpsTrackingInterval;
-    if (interval) {
-      clearInterval(interval);
-      (window as any).__gpsTrackingInterval = null;
     }
   };
 

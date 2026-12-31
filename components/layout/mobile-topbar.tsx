@@ -10,6 +10,7 @@ import type { SidebarMenuItem } from "./navigation-config";
 import { menuItems } from "./navigation-config";
 import { iconMap } from "./navigation-icons";
 import { logoutAction } from "@/app/actions/auth";
+import { stopNativeGps } from "@/lib/native-gps";
 import { Menu } from "lucide-react";
 
 interface MobileTopbarProps {
@@ -23,6 +24,7 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
   const items: SidebarMenuItem[] = menuItems[role] || [];
 
   const handleLogout = async () => {
+    stopNativeGps();
     await logoutAction();
   };
 

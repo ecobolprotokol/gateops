@@ -3,6 +3,7 @@ import { requirePermission } from "@/server/auth/authorization";
 import { processScan } from "@/server/domain/activity";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { hashToken } from "@/server/auth/crypto";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const scanSchema = z.object({ token: z.string().min(32).max(256), tujuan: z.string().trim().min(1).max(150).optional(), keperluan: z.string().trim().min(1).max(255).optional() });
@@ -37,6 +38,11 @@ export async function POST(request: Request) {
     const exitInput = tujuan && keperluan ? { gateId: gate.id, tujuan, keperluan } : undefined;
 
     const result = await processScan(session.account, session.account.id, gate.id, exitInput);
+
+    revalidatePath("/beranda");
+    revalidatePath("/komando");
+    revalidatePath("/personel");
+    revalidatePath("/keluarga");
 
     return Response.json({ data: result });
   } catch (error) {

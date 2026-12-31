@@ -26,6 +26,42 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   const [recentActivities, setRecentActivities] = React.useState<any[]>([]);
   const [accountRole, setAccountRole] = React.useState<string | null>(null);
   const [dashboardError, setDashboardError] = React.useState<string | null>(null);
+  const gpsQueueRef = React.useRef<string[]>([]);
+  const isAndroidWebViewRef = React.useRef<boolean>(false);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    isAndroidWebViewRef.current = !!(window as any).GateOpsAndroid;
+    // Define callback for native location updates from Android foreground service.
+    (window as any).onNativeLocationReceived = (lat: number, lng: number) => {
+      setGpsLocation({ lat, lng });
+      setGpsStatus("AKTIF");
+      setGpsError(null);
+      void fetch("/api/gps/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ permissionState: "GRANTED", latitude: lat, longitude: lng }),
+      }).catch(() => {});
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    // On Android WebView, native foreground service handles background GPS;
+    // skip service worker registration to avoid duplicate tracking.
+    if (isAndroidWebViewRef.current) return;
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => {
+        void navigator.serviceWorker.ready.then(reg => {
+          const swReg = reg as ServiceWorkerRegistration & { sync?: { register: (tag: string) => Promise<void> } };
+          if (swReg.sync) {
+            void swReg.sync.register("gps-sync").catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
+  }, []);
 
   React.useEffect(() => {
     getCurrentAccountRoleAction().then(setAccountRole).catch(() => {
@@ -82,12 +118,44 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   }, []);
 
   const startGpsTracking = React.useCallback(() => {
-    if (typeof window === "undefined" || (window as any).__gpsTrackingController) return;
+    if (typeof window === "undefined") return;
+
+    // On Android WebView, delegate background GPS to native foreground service.
+    if (isAndroidWebViewRef.current && (window as any).GateOpsAndroid) {
+      (window as any).GateOpsAndroid.startBackgroundGps();
+      (window as any).__gpsTrackingController = {
+        stop: () => {
+          try { (window as any).GateOpsAndroid.stopBackgroundGps(); } catch {}
+        },
+      };
+      return;
+    }
+
+    if ((window as any).__gpsTrackingController) return;
 
     let watchId: number | null = null;
     let heartbeatId: number | null = null;
     let lastReportAt = 0;
     let inFlight = false;
+
+    const flushQueue = async () => {
+      try {
+        const raw = localStorage.getItem("gateops_gps_queue");
+        const queue = raw ? JSON.parse(raw) : [];
+        if (queue.length === 0) return;
+        const remaining = [];
+        for (const item of queue) {
+          const response = await fetch("/api/gps/report", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item),
+          });
+          if (!response.ok) remaining.push(item);
+        }
+        if (remaining.length === 0) localStorage.removeItem("gateops_gps_queue");
+        else localStorage.setItem("gateops_gps_queue", JSON.stringify(remaining));
+      } catch {}
+    };
 
     const sendLocation = async (latitude: number, longitude: number) => {
       if (inFlight) return;
@@ -98,16 +166,37 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ permissionState: "GRANTED", latitude, longitude }),
         });
-        if (response.ok) { lastReportAt = Date.now(); setGpsError(null); }
-        else {
+        if (response.ok) {
+          lastReportAt = Date.now();
+          setGpsError(null);
+          await flushQueue();
+        } else {
           const payload = await response.json().catch(() => null);
           setGpsError(`Pengiriman GPS gagal (HTTP ${response.status})${payload?.error?.message ? `: ${payload.error.message}` : ""}`);
+          await queueLocation({ permissionState: "GRANTED", latitude, longitude });
         }
       } catch {
-        // A later watch/heartbeat callback retries the report.
+        await queueLocation({ permissionState: "GRANTED", latitude, longitude });
       } finally {
         inFlight = false;
       }
+    };
+
+    const queueLocation = (location: { permissionState: "GRANTED" | "DENIED"; latitude?: number; longitude?: number }) => {
+      try {
+        const raw = localStorage.getItem("gateops_gps_queue");
+        const queue = raw ? JSON.parse(raw) : [];
+        queue.push({ ...location, queuedAt: Date.now() });
+        localStorage.setItem("gateops_gps_queue", JSON.stringify(queue));
+        gpsQueueRef.current = queue;
+        if ("serviceWorker" in navigator) {
+          void (navigator.serviceWorker as any).ready.then((reg: any) => {
+            if (reg.sync) {
+              void reg.sync.register("gps-sync").catch(() => {});
+            }
+          });
+        }
+      } catch {}
     };
 
     const reportDenied = async (reason?: string) => {
@@ -119,10 +208,14 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
           body: JSON.stringify({ permissionState: "DENIED" }),
         });
         if (!response.ok) {
+          await queueLocation({ permissionState: "DENIED" });
           const payload = await response.json().catch(() => null);
           setGpsError(`Server menolak laporan GPS (HTTP ${response.status})${payload?.error?.message ? `: ${payload.error.message}` : ""}`);
         }
-      } catch { setGpsError("Tidak dapat terhubung ke server GPS."); }
+      } catch {
+        await queueLocation({ permissionState: "DENIED" });
+        setGpsError("Tidak dapat terhubung ke server GPS.");
+      }
     };
 
     const requestCurrentPosition = () => {
@@ -138,7 +231,10 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
     };
 
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") requestCurrentPosition();
+      if (document.visibilityState === "visible") {
+        void requestCurrentPosition();
+        void flushQueue();
+      }
     };
 
     if (!navigator.geolocation) {
@@ -146,15 +242,16 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       return;
     }
 
-    // Watch for movement; the heartbeat also refreshes a stationary device's location.
+    // Watch keeps running even when page is backgrounded.
     watchId = navigator.geolocation.watchPosition(
       position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
       error => { void reportDenied(`GPS perangkat gagal (kode ${error.code}): ${error.message}`); },
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
     );
     requestCurrentPosition();
+    // Heartbeat keeps polling even when backgrounded so a stationary device still reports.
     heartbeatId = window.setInterval(() => {
-      if (document.visibilityState === "visible" && Date.now() - lastReportAt >= 45000) {
+      if (Date.now() - lastReportAt >= 45000) {
         requestCurrentPosition();
       }
     }, 30000);
@@ -171,6 +268,9 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
 
   const stopGpsTracking = React.useCallback(() => {
     if (typeof window === "undefined") return;
+    if (isAndroidWebViewRef.current && (window as any).GateOpsAndroid) {
+      try { (window as any).GateOpsAndroid.stopBackgroundGps(); } catch {}
+    }
     const controller = (window as any).__gpsTrackingController;
     if (controller?.stop) controller.stop();
     (window as any).__gpsTrackingController = null;
