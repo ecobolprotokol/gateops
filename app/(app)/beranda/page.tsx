@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { QrCode, MapPin, Clock, History } from "lucide-react";
+import { QrCode, MapPin, Clock, History, Activity, User, Phone, ArrowRight } from "lucide-react";
 import { getCurrentActivityAction } from "@/app/actions/activity";
 import { getRecentActivitiesAction, getCurrentAccountRoleAction } from "@/app/actions/activity";
 
@@ -32,7 +33,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     isAndroidWebViewRef.current = !!(window as any).GateOpsAndroid;
-    // Define callback for native location updates from Android foreground service.
     (window as any).onNativeLocationReceived = (lat: number, lng: number) => {
       setGpsLocation({ lat, lng });
       setGpsStatus("AKTIF");
@@ -47,8 +47,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
 
   React.useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-    // On Android WebView, native foreground service handles background GPS;
-    // skip service worker registration to avoid duplicate tracking.
     if (isAndroidWebViewRef.current) return;
     navigator.serviceWorker
       .register("/sw.js")
@@ -76,7 +74,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
         getRecentActivitiesAction(),
       ]);
 
-      // Check for error object
       const hasActivityError = activityRes && typeof activityRes === 'object' && 'error' in activityRes;
       const hasRecentError = recentRes && typeof recentRes === 'object' && 'error' in recentRes;
 
@@ -89,7 +86,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       if (!hasActivityError && activityRes && activityRes !== null) {
         const act = activityRes;
         setPresence("DI LUAR");
-        // Normalize DB relation fields to the shape used by the dashboard UI.
         setActivity({
           ...act,
           gateName: act.exitGate?.name ?? "Gate",
@@ -119,8 +115,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
 
   const startGpsTracking = React.useCallback(() => {
     if (typeof window === "undefined") return;
-
-    // On Android WebView, delegate background GPS to native foreground service.
     if (isAndroidWebViewRef.current && (window as any).GateOpsAndroid) {
       (window as any).GateOpsAndroid.startBackgroundGps();
       (window as any).__gpsTrackingController = {
@@ -130,7 +124,6 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       };
       return;
     }
-
     if ((window as any).__gpsTrackingController) return;
 
     let watchId: number | null = null;
@@ -230,38 +223,39 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       );
     };
 
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void requestCurrentPosition();
-        void flushQueue();
-      }
-    };
-
     if (!navigator.geolocation) {
       void reportDenied();
       return;
     }
 
-    // Watch keeps running even when page is backgrounded.
     watchId = navigator.geolocation.watchPosition(
       position => { void sendLocation(position.coords.latitude, position.coords.longitude); },
       error => { void reportDenied(`GPS perangkat gagal (kode ${error.code}): ${error.message}`); },
       { enableHighAccuracy: true, timeout: 30000, maximumAge: 30000 }
     );
     requestCurrentPosition();
-    // Heartbeat keeps polling even when backgrounded so a stationary device still reports.
     heartbeatId = window.setInterval(() => {
       if (Date.now() - lastReportAt >= 45000) {
         requestCurrentPosition();
       }
     }, 30000);
-    document.addEventListener("visibilitychange", handleVisibility);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        void requestCurrentPosition();
+        void flushQueue();
+      }
+    });
 
     (window as any).__gpsTrackingController = {
       stop: () => {
         if (watchId !== null) navigator.geolocation.clearWatch(watchId);
         if (heartbeatId !== null) window.clearInterval(heartbeatId);
-        document.removeEventListener("visibilitychange", handleVisibility);
+        document.removeEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            void requestCurrentPosition();
+            void flushQueue();
+          }
+        });
       },
     };
   }, []);
@@ -336,60 +330,67 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
   };
 
   return (
-    <div className="space-y-2">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">Beranda</h1>
-        <p className="text-sm text-text-secondary mt-0.5">Status kehadiran dan akses cepat</p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-page-title font-semibold tracking-tight">Beranda</h1>
+        <p className="text-sm text-text-secondary">Status kehadiran dan akses cepat</p>
       </div>
+
       {dashboardError && (
         <div role="status" className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-text-primary">
           {dashboardError}
         </div>
       )}
 
-      <Card className="p-3">
-        <CardContent className="pt-0">
-          <div className="text-center py-2">
-            <div className="inline-flex items-center gap-2 mb-1">
+      <Card className="p-4 sm:p-6">
+        <CardContent className="pt-0 pb-0">
+          <div className="text-center py-4 sm:py-6">
+            <div className="inline-flex items-center gap-3 mb-2">
+              <div className={cn(
+                "w-12 h-12 rounded-full flex items-center justify-center",
+                presence === "DI LUAR" ? "bg-warning/10 text-warning border border-warning/20" : "bg-success/10 text-success border border-success/20"
+              )}>
+                {presence === "DI LUAR" ? <User className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
+              </div>
               <span className={cn(
-                "text-xl sm:text-2xl font-bold",
+                "text-2xl sm:text-3xl font-bold tracking-tight",
                 presence === "DI LUAR" ? "text-warning" : "text-success"
               )}>
                 {presence}
               </span>
             </div>
             {presence === "DI LUAR" && activity && (
-              <div className="space-y-2 text-left max-w-md mx-auto text-sm">
+              <div className="space-y-3 text-left max-w-md mx-auto text-sm">
                 <div className="flex items-center gap-2 text-text-secondary">
                   <MapPin className="h-4 w-4" />
-                  <span>{activity.gateName}</span>
+                  <span className="font-medium">{activity.gateName}</span>
                 </div>
                 <div className="flex items-center gap-2 text-text-secondary">
-                  <span className="font-medium">Tujuan:</span> {activity.tujuan}
+                  <span className="font-medium text-text-primary">Tujuan:</span> {activity.tujuan}
                 </div>
                 <div className="flex items-center gap-2 text-text-secondary">
-                  <span className="font-medium">Keperluan:</span> {activity.keperluan}
+                  <span className="font-medium text-text-primary">Keperluan:</span> {activity.keperluan}
                 </div>
                 <div className="flex items-center gap-2 text-text-secondary">
                   <Clock className="h-4 w-4" />
-                  <span>Keluar: {formatDateTime(activity.occurredAt)}</span>
+                  <span className="font-medium">Keluar:</span> {formatDateTime(activity.occurredAt)}
                 </div>
                 <div className="flex items-center gap-2 text-text-secondary">
                   <Clock className="h-5 w-5" />
-                  <span>Durasi: {formatDurationDisplay(duration)}</span>
+                  <span className="font-medium">Durasi:</span> {formatDurationDisplay(duration)}
                 </div>
                 {(accountRole === "PERSONEL" || accountRole === "PERSIT") && (
                   <>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg border">
                       <Badge variant={
                         gpsStatus === "AKTIF" ? "accent" :
                         gpsStatus === "OFFLINE" ? "warning" : "neutral"
-                      }>
+                      } className="h-8">
                         GPS: {gpsStatus}
                       </Badge>
                       <span className="text-label-sm text-text-secondary">{getGpsStatusLabel(gpsStatus)}</span>
-                      {gpsError && <p role="status" className="text-sm text-destructive mt-1">{gpsError}</p>}
                     </div>
+                    {gpsError && <p role="status" className="text-sm text-destructive">{gpsError}</p>}
                     {gpsLocation && (
                       <div className="flex items-center gap-2 text-text-secondary">
                         <MapPin className="h-5 w-5" />
@@ -400,60 +401,72 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
                 )}
               </div>
             )}
+            {presence === "DI DALAM" && (
+              <div className="mt-4 flex items-center justify-center gap-2 text-xs text-text-secondary">
+                <Activity className="h-4 w-4" />
+                <span>Anda berada di dalam. Siap untuk scan keluar.</span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button
           size="lg"
-          className="h-11 px-2 text-xs sm:text-sm"
+          className="h-12 flex-col items-center gap-1 px-3"
           onClick={() => router.push("/keluar-masuk/scan")}
         >
-          {presence === "DI DALAM" ? (
-            <>
-              <QrCode className="h-4 w-4 mr-1.5" />
-              Scan QR untuk Keluar
-            </>
-          ) : (
-            <>
-              <QrCode className="h-6 w-6 mr-2" />
-              Scan QR untuk Kembali
-            </>
-          )}
+          <QrCode className="h-5 w-5 mb-1" />
+          <span className="text-sm font-medium">
+            {presence === "DI DALAM" ? "Scan QR Keluar" : "Scan QR Kembali"}
+          </span>
         </Button>
-        <Button size="lg" variant="outline" className="h-14 px-2 text-xs sm:text-sm" onClick={() => router.push("/keluar-masuk/riwayat")}>
-          <History className="h-4 w-4 mr-1.5" />
-          Riwayat Saya
+        <Button
+          size="lg"
+          variant="outline"
+          className="h-12 flex-col items-center gap-1 px-3"
+          onClick={() => router.push("/keluar-masuk/riwayat")}
+        >
+          <History className="h-5 w-5 mb-1" />
+          <span className="text-sm font-medium">Riwayat Saya</span>
         </Button>
       </div>
 
-      <Card className="p-3">
-        <CardContent className="pt-0">
-          <h2 className="mb-2 text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
+      <Card className="p-4 sm:p-6">
+        <CardContent className="pt-0 pb-0">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-text-primary">Aktivitas Terbaru</h2>
+            <Button size="sm" asChild variant="ghost">
+              <Link href="/keluar-masuk/riwayat">Lihat Semua <ArrowRight className="ml-1 h-3 w-3" /></Link>
+            </Button>
+          </div>
           {recentActivities.length === 0 ? (
-            <p className="text-sm text-text-secondary text-center py-4">Belum ada aktivitas.</p>
+            <div className="flex flex-col items-center justify-center py-6 text-center">
+              <Activity className="h-8 w-8 text-text-tertiary mb-2" />
+              <p className="text-sm text-text-secondary">Belum ada aktivitas.</p>
+            </div>
           ) : (
             <div className="space-y-3">
               {recentActivities.slice(0, 3).map(act => (
-                <div key={act.id} className="p-2.5 rounded-[10px] bg-background/50">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">{act.type === "KELUAR" ? "Keluar" : "Kembali"}</p>
-                      <p className="text-label-sm text-text-secondary">{act.gateName} &bull; {formatDateTime(act.occurredAt)}</p>
+                <div key={act.id} className="p-3 rounded-lg border border-border bg-background/50">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant={act.type === "KELUAR" ? "warning" : "neutral"} className="h-7">
+                        {act.type === "KELUAR" ? "KELUAR" : "KEMBALI"}
+                      </Badge>
+                      <span className="text-xs font-medium text-text-primary">{act.gateName}</span>
                     </div>
-                    <Badge variant={act.type === "KELUAR" ? "warning" : "neutral"}>
-                      {act.type === "KELUAR" ? "KELUAR" : "KEMBALI"}
-                    </Badge>
+                    <span className="text-[11px] text-text-tertiary">{formatDateTime(act.occurredAt)}</span>
                   </div>
                   {act.type === "KELUAR" && (
-                    <div className="mt-2 text-label-sm text-text-secondary">
+                    <div className="mt-1 text-label-sm text-text-secondary">
                       Tujuan: {act.tujuan} &bull; Keperluan: {act.keperluan}
                     </div>
                   )}
                   {act.type === "KEMBALI" && act.durationSeconds && (
-                    <div className="mt-2 text-label-sm text-text-secondary">
-                      Durasi: {formatDurationDisplay(act.durationSeconds)}
+                    <div className="mt-1 text-label-sm text-text-secondary">
+                      Durasi di luar: {formatDurationDisplay(act.durationSeconds)}
                     </div>
                   )}
                 </div>

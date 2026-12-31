@@ -1,26 +1,72 @@
-import { getPersonnelListAction } from "@/app/actions/personnel";
+"use client";
+
+import { getPersonnelListAction, deletePersonnelAction } from "@/app/actions/personnel";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { QueryParamInput, QueryParamSelect } from "@/components/ui/query-filter";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import Link from "next/link";
+import * as React from "react";
 
 interface PersonnelPageProps {
-  searchParams: Promise<{ search?: string; status?: string; page?: string }>;
+  searchParams: { search?: string; status?: string; page?: string };
 }
 
-export default async function PersonnelPage({ searchParams }: PersonnelPageProps) {
-  const params = await searchParams;
-  const search = params.search || "";
-  const status = params.status === "AKTIF" || params.status === "NONAKTIF" || params.status === "MENUNGGU" ? params.status : "ALL";
-  const page = Math.max(1, parseInt(params.page || "1", 10) || 1);
+export default function PersonnelPage({ searchParams }: PersonnelPageProps) {
+  const search = searchParams.search || "";
+  const status = searchParams.status === "AKTIF" || searchParams.status === "NONAKTIF" || searchParams.status === "MENUNGGU" ? searchParams.status : "ALL";
+  const page = Math.max(1, parseInt(searchParams.page || "1", 10) || 1);
 
-  const result = await getPersonnelListAction({ search, status, page, pageSize: 25 });
-  const data = "data" in result ? result.data : [];
-  const total = "data" in result ? result.total : 0;
+  const [data, setData] = React.useState<any[]>([]);
+  const [total, setTotal] = React.useState(0);
+  const [error, setError] = React.useState("");
+  const [deleteLoading, setDeleteLoading] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<{ id: string; nama: string } | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
+
   const totalPages = Math.ceil(total / 25);
+
+  React.useEffect(() => {
+    let active = true;
+    getPersonnelListAction({ search, status, page, pageSize: 25 })
+      .then(result => {
+        if (!active) return;
+        if ("data" in result) {
+          setData(result.data);
+          setTotal(result.total);
+        } else {
+          setError(result.error || "Gagal memuat data personel.");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setError("Gagal memuat data personel.");
+      });
+    return () => { active = false; };
+  }, [search, status, page]);
+
+  const handleDelete = async (_formData: FormData) => {
+    if (!deleteTarget) return;
+    setDeleteLoading(true);
+    try {
+      const result = await deletePersonnelAction(deleteTarget.id);
+      if ("error" in result) {
+        setError(String(result.error ?? ""));
+      } else {
+        setData(data.filter(p => p.id !== deleteTarget.id));
+        setTotal(prev => Math.max(0, prev - 1));
+        setShowDeleteConfirm(false);
+        setDeleteTarget(null);
+      }
+    } catch {
+      setError("Gagal menghapus personel.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-5">
@@ -33,6 +79,10 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
           <Link href="/personel/baru">Tambah Personel</Link>
         </Button>
       </div>
+
+      {error && (
+        <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 text-sm text-destructive">{error}</div>
+      )}
 
       <Card>
         <CardHeader className="gap-1 pb-3">
@@ -88,6 +138,7 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="sm" asChild><Link href={`/personel/${personnel.id}/edit`}>Ubah</Link></Button>
                           <Button variant="ghost" size="sm" asChild><Link href={`/personel/${personnel.id}`}>Detail</Link></Button>
+                          <Button variant="destructive" size="sm" onClick={() => { setDeleteTarget({ id: personnel.id, nama: personnel.nama }); setShowDeleteConfirm(true); }}>Hapus</Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -123,12 +174,32 @@ export default async function PersonnelPage({ searchParams }: PersonnelPageProps
                 <div className="mt-4 flex gap-2 border-t border-border pt-3">
                   <Button variant="outline" size="sm" className="flex-1" asChild><Link href={`/personel/${personnel.id}`}>Detail</Link></Button>
                   <Button size="sm" className="flex-1" asChild><Link href={`/personel/${personnel.id}/edit`}>Ubah</Link></Button>
+                  <Button variant="destructive" size="sm" className="flex-1" onClick={() => { setDeleteTarget({ id: personnel.id, nama: personnel.nama }); setShowDeleteConfirm(true); }}>Hapus</Button>
                 </div>
               </div>
             ))}
           </div>
 
           {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} baseUrl="/personel" searchParams={{ search, status }} />}
+
+          <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Hapus Personel</DialogTitle>
+                <DialogDescription>
+                  Seluruh data {deleteTarget?.nama ?? "personel ini"} akan dihapus permanen, termasuk riwayat aktivitas dan lokasi GPS. Tindakan ini tidak dapat dibatalkan.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowDeleteConfirm(false)}>Batal</Button>
+                <form action={handleDelete}>
+                  <Button variant="destructive" disabled={deleteLoading}>
+                    {deleteLoading ? "Menghapus..." : "Hapus Permanen"}
+                  </Button>
+                </form>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </CardContent>
       </Card>
     </div>

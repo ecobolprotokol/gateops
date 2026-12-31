@@ -1,6 +1,7 @@
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
 import { getAccountById, updateAccount } from "@/server/domain/account";
+import { deletePersonnel } from "@/server/domain/personnel";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { z } from "zod";
 
@@ -51,6 +52,20 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const account = await updateAccount(session.account, id, parsed.data);
     const { passwordHash: _passwordHash, failedLoginCount: _failedLoginCount, lockedUntil: _lockedUntil, ...safeAccount } = account;
     return Response.json({ account: safeAccount });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const session = await getSession();
+    if (!session) return errorResponse(new Error("UNAUTHENTICATED"));
+    requirePermission(session.account, "personnel:delete");
+    const { id } = await context.params;
+    if (!idSchema.safeParse(id).success) return Response.json({ error: { code: ERROR_CODES.VALIDATION_FAILED, message: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) } }, { status: 400 });
+    await deletePersonnel(session.account, id);
+    return Response.json({ success: true });
   } catch (error) {
     return errorResponse(error);
   }
