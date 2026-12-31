@@ -46,11 +46,13 @@ public class MainActivity extends Activity {
     private static final int REQ_CAMERA = 41;
     private static final int REQ_LOCATION = 42;
     private static final int REQ_BACKGROUND_LOCATION = 43;
+    private static final int REQ_GPS_LOCATION = 45;
     private static final String HOME = "https://yonzipur.vercel.app/";
 
-    private boolean backgroundGpsStarted = false;
+    private static boolean backgroundGpsStarted = false;
     private boolean isOnline = true;
     private BroadcastReceiver connectivityReceiver;
+    private boolean pendingStartGps = false;
 
     private void showLoadError(String url) {
         retryUrl = allowed(Uri.parse(url == null ? "" : url)) ? url : HOME;
@@ -265,6 +267,16 @@ public class MainActivity extends Activity {
             pendingLocation.invoke(pendingOrigin, locOk, false);
             pendingLocation = null;
         }
+        if (code == REQ_GPS_LOCATION && pendingStartGps) {
+            pendingStartGps = false;
+            boolean locOk = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    || granted(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+            if (locOk) {
+                startGpsService();
+                requestBackgroundLocationIfNeeded();
+            }
+            // If denied, the web layer can retry; do not start without location.
+        }
         if (code == REQ_BACKGROUND_LOCATION) {
             // Background location result handled by caller
         }
@@ -299,6 +311,14 @@ public class MainActivity extends Activity {
         clearPending();
         // Clear service callback to avoid leaking a destroyed WebView reference
         GpsForegroundService.setCallback(null);
+        // Stop the foreground GPS service when the activity is truly finishing
+        // (logout / exit / swipe-away). Do NOT stop on configuration changes
+        // (rotation), which would otherwise kill background tracking mid-session.
+        if (isFinishing() && backgroundGpsStarted) {
+            backgroundGpsStarted = false;
+            Intent svc = new Intent(this, GpsForegroundService.class);
+            stopService(svc);
+        }
         if (connectivityReceiver != null) {
             try { unregisterReceiver(connectivityReceiver); } catch (IllegalArgumentException e) { /* already unregistered */ }
         }
@@ -312,6 +332,25 @@ public class MainActivity extends Activity {
             "yonzipur.vercel.app".equals(uri.getHost()) &&
             (uri.getPort() == -1 || uri.getPort() == 443) &&
             uri.getUserInfo() == null;
+    }
+
+    private void requestBackgroundLocationIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && !granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+            ActivityCompat.requestPermissions(this,
+                new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION},
+                REQ_BACKGROUND_LOCATION);
+        }
+    }
+
+    private void startGpsService() {
+        backgroundGpsStarted = true;
+        Intent svc = new Intent(this, GpsForegroundService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(svc);
+        } else {
+            startService(svc);
+        }
     }
 
     /**
@@ -338,21 +377,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void startBackgroundGps() {
             if (backgroundGpsStarted) return;
-            backgroundGpsStarted = true;
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                if (ContextCompat.checkSelfPermission(activity, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                        != PackageManager.PERMISSION_GRANTED) {
+            // The foreground service needs foreground location permission
+            // (fine/coarse) to receive fixes. The WebView does not request
+            // geolocation on Android, so ensure it here before/while starting.
+            boolean hasForegroundLocation = granted(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    || granted(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && !granted(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+                // On Android 10+ background location is a separate, dialog-based
+                // permission that must be granted while the app is foreground.
+                if (hasForegroundLocation) {
+                    // Foreground location already available: start the service now
+                    // and request background location asynchronously (best-effort).
+                    startGpsService();
+                    requestBackgroundLocationIfNeeded();
+                } else {
+                    pendingStartGps = true;
                     ActivityCompat.requestPermissions(activity,
-                        new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, REQ_BACKGROUND_LOCATION);
+                        new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION},
+                        REQ_GPS_LOCATION);
                 }
-            }
-
-            Intent svc = new Intent(activity, GpsForegroundService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                activity.startForegroundService(svc);
+            } else if (hasForegroundLocation) {
+                startGpsService();
             } else {
-                activity.startService(svc);
+                pendingStartGps = true;
+                ActivityCompat.requestPermissions(activity,
+                    new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION},
+                    REQ_GPS_LOCATION);
             }
         }
 

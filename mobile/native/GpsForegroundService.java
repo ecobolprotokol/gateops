@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -67,7 +68,13 @@ public class GpsForegroundService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         // Service is already started via startForegroundService from MainActivity.
         // Do NOT call startForegroundService here; it would re-trigger onStartCommand.
-        startForeground(NOTIFICATION_ID, buildNotification());
+        // On Android 14+ (targetSdk 34+) startForeground must include the foreground
+        // service type, otherwise the app crashes with MissingForegroundServiceTypeException.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification());
+        }
 
         if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED
@@ -107,6 +114,20 @@ public class GpsForegroundService extends Service {
                 } catch (SecurityException | IllegalArgumentException ex) {
                     // Both providers unavailable
                 }
+            }
+
+            // Also register the network provider as a fallback for indoor/low-GPS
+            // scenarios; duplicate callbacks simply overwrite the same position.
+            try {
+                locationManager.requestLocationUpdates(
+                    LocationManager.NETWORK_PROVIDER,
+                    MIN_TIME_MS,
+                    MIN_DISTANCE_M,
+                    locationListener,
+                    Looper.getMainLooper()
+                );
+            } catch (SecurityException | IllegalArgumentException ignored) {
+                // Network provider unavailable; GPS updates still active
             }
         }
 
