@@ -14,6 +14,10 @@ export default defineConfig({
   ],
   test: {
     globals: true,
+    // Integration tests share a single Postgres database and clean tables in
+    // beforeEach, so running files in parallel would cause flaky cross-test
+    // contention. Serialize file execution to keep the suite reliable.
+    fileParallelism: false,
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
