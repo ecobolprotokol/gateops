@@ -40,11 +40,9 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
       setGpsLocation({ lat, lng });
       setGpsStatus("AKTIF");
       setGpsError(null);
-      void fetch("/api/gps/report", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ permissionState: "GRANTED", latitude: lat, longitude: lng }),
-      }).catch(() => {});
+      // Pelaporan ke server dijalankan oleh native foreground service
+      // (GpsForegroundService), sehingga tracking berlanjut di latar belakang
+      // meskipun WebView tidak aktif. Di sini hanya update UI real-time.
     };
   }, []);
 
@@ -125,6 +123,9 @@ export default function BerandaPage({ searchParams: _searchParams }: BerandaPage
           try { (window as any).GateOpsAndroid.stopBackgroundGps(); } catch {}
         },
       };
+      // Native (GpsForegroundService) menangani pelacakan background + pelaporan
+      // ke server secara real-time. Browser geolocation tidak dipakai di Android
+      // agar akurasi dan tracking latar belakang tetap berjalan di aplikasi.
       return;
     }
     if ((window as any).__gpsTrackingController) return;
