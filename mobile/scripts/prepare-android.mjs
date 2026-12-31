@@ -74,7 +74,60 @@ if (existsSync(buildGradlePath)) {
     console.log("[prepare] archivesBaseName already configured");
   }
 
-  // --- 4. Add proguard config for release builds --------------------------
+  // --- 4a. Add release signing config + overridable version ------------------
+  if (!gradle.includes("signingConfigs")) {
+    gradle = gradle.replace(
+      /archivesBaseName\s*=\s*"gateops"/,
+      `archivesBaseName = "gateops"
+
+    signingConfigs {
+        release {
+            storeFile file(project.hasProperty('RELEASE_STORE_FILE') ? project.property('RELEASE_STORE_FILE') : new File(rootDir, '../release-keystore.jks'))
+            storePassword project.hasProperty('RELEASE_STORE_PASSWORD') ? project.property('RELEASE_STORE_PASSWORD') : ''
+            keyAlias project.hasProperty('RELEASE_KEY_ALIAS') ? project.property('RELEASE_KEY_ALIAS') : 'gateops'
+            keyPassword project.hasProperty('RELEASE_KEY_PASSWORD') ? project.property('RELEASE_KEY_PASSWORD') : ''
+        }
+    }`,
+      1,
+    );
+    console.log("[prepare] added release signingConfigs to build.gradle");
+  } else {
+    console.log("[prepare] signingConfigs already present in build.gradle");
+  }
+
+  // Make versionCode / versionName overridable via gradle properties (e.g.
+  // -PAPP_VERSION_CODE=2 -PAPP_VERSION_NAME="1.1") so each release APK carries a
+  // higher versionCode than the previous one. Required for clean APK updates.
+  if (!gradle.includes("APP_VERSION_CODE")) {
+    gradle = gradle.replace(
+      "versionCode 1",
+      "versionCode project.hasProperty('APP_VERSION_CODE') ? project.property('APP_VERSION_CODE').toInteger() : 1",
+      1,
+    );
+    gradle = gradle.replace(
+      "versionName \"1.0\"",
+      "versionName project.hasProperty('APP_VERSION_NAME') ? project.property('APP_VERSION_NAME') : '1.0'",
+      1,
+    );
+    console.log("[prepare] made versionCode/versionName overridable");
+  } else {
+    console.log("[prepare] versionCode/versionName already overridable");
+  }
+
+  // Wire signingConfig into the release buildType so every release APK is signed
+  // with the same certificate (required for silent APK updates without conflict).
+  if (!gradle.includes("signingConfig signingConfigs.release")) {
+    gradle = gradle.replace(
+      "minifyEnabled false\n            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'",
+      "minifyEnabled false\n            signingConfig signingConfigs.release\n            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'",
+      1,
+    );
+    console.log("[prepare] wired signingConfig into release build type");
+  } else {
+    console.log("[prepare] release signingConfig already wired");
+  }
+
+  // --- 4b. Add proguard config for release builds --------------------------
   if (!gradle.includes('proguardFiles')) {
     // Add proguardFiles inside the release buildType block
     gradle = gradle.replace(

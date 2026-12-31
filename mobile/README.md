@@ -62,5 +62,31 @@ cd android && ./gradlew assembleDebug
 - [ ] Pastikan tidak ada kredensial atau koordinat dalam log.
 - [ ] Pastikan tidak ada pelaporan lokasi tanpa persetujuan.
 
-## Release
-Selesaikan pengujian perangkat, kunci versi dependensi, dan siapkan signing release dengan kunci milik pengelola. Jangan commit keystore, password, atau token. Verifikasi tanda tangan APK sebelum distribusi. Jangan gunakan APK debug untuk produksi.
+## Release & update APK secara mulus
+
+Untuk APK baru bisa memperbarui APK yang sudah terinstal tanpa konflik/install ulang, diperlukan tiga hal:
+1. **Paket aplikasi sama** (`com.gateops.mobile`) — sudah tetap.
+2. **Sertifikat signing sama** — setiap rilis harus ditandatangani dengan keystore yang sama. Android menolak update yang ditandatangani dengan sertifikat berbeda.
+3. **versionCode naik** — setiap rilis harus memiliki `versionCode` lebih tinggi dari versi yang terpasang.
+
+### Menghasilkan keystore release (satu kali)
+```bash
+keytool -genkeypair -v -keystore release-keystore.jks -alias gateops -keyalg RSA -keysize 2048 -validity 10000
+```
+Simpan `release-keystore.jks` di luar repositori (jangan commit). Isi `release-keystore.properties` (salin dari `release-keystore.properties.example`) dengan path dan password yang sesuai.
+
+### Build release APK
+```bash
+cd mobile
+cp release-keystore.properties.example release-keystore.properties
+# edit release-keystore.properties sesuai keystore yang dihasilkan
+./gradlew assembleRelease -PAPP_VERSION_CODE=2 -PAPP_VERSION_NAME="1.1"
+```
+Hasil: `mobile/android/app/build/outputs/apk/release/gateops-release.apk`
+
+### Memperbarui APK lama dengan APK baru
+- Pastikan APK baru ditandatangani dengan **keystore yang sama** seperti APK lama.
+- Pastikan `-PAPP_VERSION_CODE` lebih besar dari versi terpasang.
+- Instal APK baru di atas versi lama (`adb install -r gateops-release.apk`); data dan sesi pengguna dipertahankan.
+
+Jangan commit keystore, password, atau token. APK debug (`assembleDebug`) menggunakan debug keystore per-mesin dan **tidak cocok** untuk update rilis — gunakan hanya untuk pengujian.
