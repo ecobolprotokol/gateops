@@ -12,6 +12,7 @@ import {
   markNewsRead,
   getUnreadNewsCount,
   isAdminRole,
+  newsSchema,
   type NewsInput,
 } from "@/server/domain/news";
 import { revalidatePath } from "next/cache";
@@ -23,6 +24,7 @@ export async function createNewsAction(formData: FormData) {
   requirePermission(session.account, "news:create");
 
   const data: NewsInput = {
+    isPublished: formData.get("isPublished") !== "false",
     title: formData.get("title") as string,
     excerpt: (formData.get("excerpt") as string) || undefined,
     content: formData.get("content") as string,
@@ -30,12 +32,15 @@ export async function createNewsAction(formData: FormData) {
     expiresAt: (formData.get("expiresAt") as string) || undefined,
   };
 
-  const result = await createNews(session.account, data);
+  const parsed = newsSchema.safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await createNews(session.account, parsed.data);
   if ("error" in result) return { error: result.error };
 
   revalidatePath("/berita");
   revalidatePath("/pengelolaan/berita");
   revalidatePath("/komando");
+  revalidatePath("/beranda");
   return { success: true };
 }
 
@@ -52,12 +57,15 @@ export async function updateNewsAction(newsId: string, formData: FormData) {
     expiresAt: (formData.get("expiresAt") as string) || null,
   };
 
-  const result = await updateNews(session.account, newsId, data);
+  const parsed = newsSchema.partial().safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const result = await updateNews(session.account, newsId, parsed.data);
   if ("error" in result) return { error: result.error };
 
   revalidatePath("/berita");
   revalidatePath("/pengelolaan/berita");
   revalidatePath("/komando");
+  revalidatePath("/beranda");
   return { success: true };
 }
 
@@ -71,6 +79,7 @@ export async function deleteNewsAction(newsId: string) {
   revalidatePath("/berita");
   revalidatePath("/pengelolaan/berita");
   revalidatePath("/komando");
+  revalidatePath("/beranda");
   return { success: true };
 }
 
@@ -84,6 +93,7 @@ export async function publishNewsAction(newsId: string, isPublished: boolean) {
   revalidatePath("/berita");
   revalidatePath("/pengelolaan/berita");
   revalidatePath("/komando");
+  revalidatePath("/beranda");
   return { success: true };
 }
 
