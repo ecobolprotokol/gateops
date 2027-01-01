@@ -9,6 +9,7 @@ import { redirectAfterPasskeyLogin } from "@/app/actions/auth";
 
 export default function LoginPage() {
   const [supported, setSupported] = React.useState(false);
+  const [nativeAndroid, setNativeAndroid] = React.useState(false);
   const [error, setError] = React.useState("");
   const [username, setUsername] = React.useState("");
   const [legacyLogin, setLegacyLogin] = React.useState(false);
@@ -18,6 +19,8 @@ export default function LoginPage() {
 
   React.useEffect(() => {
     setSupported(browserSupportsWebAuthn());
+    const bridge = (window as Window & { GateOpsAndroid?: { isAndroid?: () => boolean } }).GateOpsAndroid;
+    setNativeAndroid(bridge?.isAndroid?.() === true);
     const before = (e: Event) => { e.preventDefault(); setDeferredPrompt(e); setInstallable(true); };
     const installed = () => { setDeferredPrompt(null); setInstallable(false); };
     window.addEventListener("beforeinstallprompt", before);
@@ -67,7 +70,7 @@ export default function LoginPage() {
     }
   }
 
-  return <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+  return <main className="flex min-h-dvh items-start justify-center bg-background px-4 pb-8 pt-20 sm:pt-24 lg:items-center lg:py-16">
     <div className="w-full max-w-md">
       <header className="mb-6 text-center">
         <p className="text-sm font-semibold tracking-[0.18em] text-accent">GATEOPS</p>
@@ -103,12 +106,12 @@ export default function LoginPage() {
           <button type="button" disabled={loading} className="mt-3 w-full text-center text-xs text-accent" onClick={() => { setLegacyLogin(!legacyLogin); setError(""); }}>{legacyLogin ? "Masuk tanpa username" : "Passkey tidak muncul? Gunakan username"}</button>
           {!supported && <p className="mt-3 text-center text-xs text-text-secondary">Browser ini belum mendukung Passkey. Gunakan browser modern pada perangkat Anda.</p>}
           <p className="mt-3 text-center text-xs text-text-secondary">Tidak bisa mengakses Passkey? Hubungi Super Admin untuk pemulihan akun.</p>
-          <div className="mt-5 space-y-3 border-t border-border pt-4">
+          {!nativeAndroid && <div className="mt-5 space-y-3 border-t border-border pt-4">
             <p className="text-xs font-medium text-text-secondary">Pasang aplikasi</p>
             {installable && !isIOS && deferredPrompt && <Button type="button" variant="outline" className="w-full" onClick={install}>Instal PWA (Chrome/Edge)</Button>}
             {isIOS && !standalone && <div className="w-full rounded-lg bg-muted p-3 text-xs text-text-secondary">Tekan <strong>Bagikan</strong> lalu pilih <strong>Di layar utama</strong> untuk memasang GATEOPS.</div>}
             <a href="https://github.com/ecobolprotokol/gateops/releases/latest/download/gateops-release.apk" className="block w-full rounded-lg border border-border px-4 py-2 text-center text-sm font-medium text-accent hover:bg-muted">Unduh aplikasi Android (APK)</a>
-          </div>
+          </div>}
           <div className="mt-5 border-t border-border pt-4">
             <Link href="/registrasi-keluarga" className="text-sm font-medium text-accent hover:underline">Daftar akun keluarga</Link>
             <p className="mt-2 text-xs leading-relaxed text-text-secondary">Untuk pendaftaran akun personel, hubungi Super Admin.</p>
