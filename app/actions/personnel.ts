@@ -17,7 +17,7 @@ export async function createPersonnelAction(formData: FormData) {
     nama: formData.get("nama") as string,
     pangkat: formData.get("pangkat") as string,
     jabatan: formData.get("jabatan") as string,
-    username: formData.get("username") as string,
+    username: (formData.get("username") as string | null) || undefined,
   };
 
   const parsed = personnelSchema.safeParse(data);
@@ -54,7 +54,7 @@ export async function updatePersonnelAction(personnelId: string, formData: FormD
     nama: formData.get("nama") as string,
     pangkat: formData.get("pangkat") as string,
     jabatan: formData.get("jabatan") as string,
-    username: formData.get("username") as string,
+    username: (formData.get("username") as string | null) || undefined,
   };
 
   const result = await updatePersonnel(session.account, personnelId, data);
