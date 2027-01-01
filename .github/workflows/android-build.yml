@@ -60,7 +60,12 @@ jobs:
           fi
           mkdir -p "$HOME/.android"
           printf '%s' "$GATEOPS_DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey
+          if ! KEYTOOL_OUTPUT=$(keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey 2>&1); then
+            echo "::error::GATEOPS_DEBUG_KEYSTORE_BASE64 is not a keystore accepted with store password 'android' and alias 'androiddebugkey'. Update the secret with the base64 of ~/.android/debug.keystore."
+            printf '%s\n' "$KEYTOOL_OUTPUT"
+            exit 1
+          fi
+          printf '%s\n' "$KEYTOOL_OUTPUT"
       - run: bash gradlew assembleDebug
         working-directory: mobile/android
       - name: Verify APK signing certificate
