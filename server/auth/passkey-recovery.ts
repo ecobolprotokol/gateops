@@ -24,7 +24,7 @@ export async function beginPasskeyRecoveryRegistration(token: string) {
   const config = getPasskeyConfig();
   const options = await generateRegistrationOptions({
     rpName: config.rpName, rpID: config.rpID,
-    userID: passkeyUserHandle(grant.account.id), userName: grant.account.username,
+    userID: passkeyUserHandle(grant.account.id), userName: grant.account.nama, userDisplayName: grant.account.nama,
     attestationType: "none",
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
     excludeCredentials: [],
