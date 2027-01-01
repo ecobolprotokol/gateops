@@ -1,6 +1,6 @@
 // import "server-only"; // Temporarily disabled for test compatibility
 
-import { eq, and, or, ilike, desc, count, isNull, gte, ne } from "drizzle-orm";
+import { eq, and, or, ilike, desc, count, isNull, gte, ne, inArray } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, news, newsReads, type Account, type NewNews, type News } from "../db/schema";
 import { createAuditLogInTransaction } from "../audit";
@@ -22,6 +22,7 @@ export type SafeNews = Omit<NewNews, never> & {
   authorNama: string;
   authorRole: string;
   isRead: boolean;
+  readerCount?: number;
 };
 
 function toSafeNews(item: News & { authorNama?: string; authorRole?: string; isRead?: boolean }): SafeNews {
@@ -237,11 +238,11 @@ export async function getNewsList(
     .offset((page - 1) * pageSize);
 
   let readNewsIds: string[] = [];
-  if (viewerAccountId) {
+  if (viewerAccountId && rows.length > 0) {
     const readRows = await db
       .select({ newsId: newsReads.newsId })
       .from(newsReads)
-      .where(eq(newsReads.accountId, viewerAccountId));
+      .where(and(eq(newsReads.accountId, viewerAccountId), inArray(newsReads.newsId, rows.map(r => r.id))));
     readNewsIds = readRows.map(r => r.newsId);
   }
   const readSet = new Set(readNewsIds);
@@ -253,6 +254,14 @@ export async function getNewsList(
     isRead: readSet.has(r.id),
   }));
 
+  if (isAdminRole(viewerRole) && rows.length > 0) {
+    const counts = await db.select({ newsId: newsReads.newsId, total: count() })
+      .from(newsReads)
+      .where(inArray(newsReads.newsId, rows.map(r => r.id)))
+      .groupBy(newsReads.newsId);
+    const byId = new Map(counts.map(r => [r.newsId, r.total]));
+    for (const item of data) item.readerCount = byId.get(item.id) ?? 0;
+  }
   return { data, total };
 }
 
