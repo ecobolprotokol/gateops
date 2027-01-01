@@ -20,7 +20,7 @@ export async function beginPasskeyRecoveryRegistration(token: string) {
       eq(accounts.status, "AKTIF"),
       eq(accounts.approvalStatus, "DISETUJUI"),
     )).limit(1);
-  if (!grant || grant.account.role === "SUPER_ADMIN") return null;
+  if (!grant || (grant.account.role === "SUPER_ADMIN" && grant.grant.createdBy !== grant.account.id)) return null;
   const config = getPasskeyConfig();
   const options = await generateRegistrationOptions({
     rpName: config.rpName, rpID: config.rpID,
@@ -45,7 +45,7 @@ export async function finishPasskeyRecoveryRegistration(token: string, challenge
       eq(accounts.status, "AKTIF"),
       eq(accounts.approvalStatus, "DISETUJUI"),
     )).limit(1);
-  if (!grant || grant.account.role === "SUPER_ADMIN") return false;
+  if (!grant || (grant.account.role === "SUPER_ADMIN" && grant.grant.createdBy !== grant.account.id)) return false;
   const challenge = await consumePasskeyChallenge(challengeId, "registration", token, grant.account.id);
   if (!challenge) return false;
   const config = getPasskeyConfig();
