@@ -59,7 +59,8 @@ test("passkey login requests a discoverable credential", async ({ page }) => {
 test("registers and authenticates a passkey using a virtual authenticator", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "Requires Chromium CDP");
   test.setTimeout(120000);
-  const { getDb, accounts, passkeys } = await import("../../server/db");
+  const { getDb } = await import("../../server/db/client");
+  const { accounts, passkeys } = await import("../../server/db/schema");
   const { hashPassword } = await import("../../server/auth/crypto");
   const { eq } = await import("drizzle-orm");
   const db = getDb();
