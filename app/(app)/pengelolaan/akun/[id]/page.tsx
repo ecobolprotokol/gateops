@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AccountRecoveryButton } from "@/components/account-recovery-button";
+import { PasskeyPolicyControl } from "@/components/passkey-policy-control";
+import { getDb, passkeys } from "@/server/db";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { ArrowLeft, User, Shield, Calendar } from "lucide-react";
 
 interface AccountDetailPageProps {
@@ -31,6 +34,9 @@ export default async function AccountDetailPage({ params }: AccountDetailPagePro
   const account = result;
 
   const isCurrentUser = account.id === session.account.id;
+  const verifiedPasskeys = await getDb().select({ id: passkeys.id }).from(passkeys)
+    .where(and(eq(passkeys.accountId, account.id), isNotNull(passkeys.lastUsedAt))).limit(1);
+  const canManagePasskeyPolicy = session.account.role === "SUPER_ADMIN" && !isCurrentUser && account.role !== "SUPER_ADMIN";
 
   return (
     <div className="space-y-6">
