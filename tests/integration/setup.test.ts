@@ -54,11 +54,11 @@ describe("Initial Super Admin setup integration", () => {
       code: "FORBIDDEN",
     });
     expect(await hasActiveSuperAdmin()).toBe(true);
+    const db = getDb();
     const bootstrapGrants = await db.select().from(passkeyRecoveryTokens);
     expect(bootstrapGrants).toHaveLength(1);
     expect(bootstrapGrants[0].createdBy).toBe(bootstrapGrants[0].accountId);
 
-    const db = getDb();
     const admins = await db.select().from(accounts);
     expect(admins.filter((account) => account.role === "SUPER_ADMIN" && account.status === "AKTIF")).toHaveLength(1);
   });
