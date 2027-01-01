@@ -15,7 +15,6 @@ export async function createAccountAction(formData: FormData) {
   const data = {
     nama: formData.get("nama") as string,
     username: formData.get("username") as string,
-    password: formData.get("password") as string,
     role: formData.get("role") as "SUPER_ADMIN" | "KOMANDAN",
     nrp: formData.get("nrp") as string | undefined,
     pangkat: formData.get("pangkat") as string | undefined,
