@@ -41,8 +41,7 @@ describe("Passkey revocation database protection", () => {
     expect(await getDb().select().from(auditLogs).where(eq(auditLogs.actorAccountId, account.id))).toHaveLength(0);
   });
   it("protects the last tested credential when password login is disabled", async () => {
-    vi.stubEnv("PASSKEY_ONLY_ENROLLED", "true");
-    [account] = await getDb().update(accounts).set({ role: "PERSONEL" }).where(eq(accounts.id, account.id)).returning();
+    [account] = await getDb().update(accounts).set({ role: "PERSONEL", passkeyRequired: true }).where(eq(accounts.id, account.id)).returning();
     mocks.getSession.mockResolvedValue({ account });
     await addKey("revoke-test-a");
     await addKey("revoke-test-b");
