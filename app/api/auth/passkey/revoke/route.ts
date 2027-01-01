@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb, passkeys, auditLogs, accounts } from "@/server/db";
 import { getSession, checkRateLimit } from "@/server/auth/session";
 import { verifyPassword } from "@/server/auth/crypto";
@@ -30,6 +30,11 @@ export async function POST(request: Request) {
       if (!account) return "denied" as const;
       const keys = await tx.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.accountId, account.id)).limit(2);
       if (keys.length === 1 && keys[0].id === body.id) return "last" as const;
+      // Do not silently restore password login by removing the last tested credential.
+      if (process.env.PASSKEY_ONLY_ENROLLED === "true" && current.account.role !== "SUPER_ADMIN") {
+        const verified = await tx.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.accountId, account.id), isNotNull(passkeys.lastUsedAt))).limit(2);
+        if (verified.length === 1 && verified[0].id === body.id) return "lastVerified" as const;
+      }
       const rows = await tx.delete(passkeys).where(and(eq(passkeys.id, body.id), eq(passkeys.accountId, current.account.id))).returning({ id: passkeys.id });
       if (rows.length) {
         await tx.insert(auditLogs).values({
@@ -45,6 +50,7 @@ export async function POST(request: Request) {
       return rows;
     });
     if (removed === "denied") return reply({ error: "Akses ditolak." }, 403);
+    if (removed === "lastVerified") return reply({ error: "Gunakan Passkey tambahan untuk login sebelum mencabut Passkey terverifikasi terakhir." }, 409);
     if (removed === "last") return reply({ error: "Passkey terakhir tidak dapat dicabut. Daftarkan Passkey tambahan terlebih dahulu." }, 409);
     return removed.length ? reply({ revoked: true }) : reply({ error: "Passkey tidak ditemukan." }, 404);
   } catch {
