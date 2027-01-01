@@ -223,7 +223,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                 </TableHeader>
                 <TableBody>
                   {data.length === 0 ? (
-                    <TableRow><TableCell colSpan={7} className="py-10 text-center text-text-secondary">Tidak ada berita yang cocok.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={6} className="py-10 text-center text-text-secondary">Tidak ada berita yang cocok.</TableCell></TableRow>
                   ) : data.map(item => (
                     <TableRow key={item.id}>
                       <TableCell>
@@ -248,7 +248,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                       <TableCell>
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="sm" onClick={() => {
-                            setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ?? "" });
+                            setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "" });
                             setEditTarget({ id: item.id, title: item.title });
                             setOpenEdit(true);
                           }}>Ubah</Button>
@@ -262,10 +262,19 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
             </div>
           </div>
 
+          <div className="grid gap-3 md:hidden">
+            {data.length === 0 && <p className="py-8 text-center text-text-secondary">Tidak ada berita yang cocok.</p>}
+            {data.map(item => <Card key={item.id}><CardContent className="space-y-3 p-4">
+              <p className="font-semibold break-words">{item.title}</p>
+              <p className="text-sm text-text-secondary break-words">{item.excerpt}</p>
+              <div className="flex flex-wrap gap-2"><Badge variant="neutral">{audienceLabel(item.audience)}</Badge><Badge variant="neutral">{item.expiresAt && new Date(item.expiresAt) < new Date() ? "Kedaluwarsa" : item.isPublished ? "Terbit" : "Draft"}</Badge></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={publishLoading[item.id]} onClick={() => togglePublish(item.id, item.isPublished)}>{item.isPublished ? "Tarik" : "Terbitkan"}</Button><Button size="sm" variant="outline" onClick={() => { setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0,16) : "" }); setEditTarget({ id: item.id, title: item.title }); setOpenEdit(true); }}>Ubah</Button><Button size="sm" variant="destructive" onClick={() => { setDeleteTarget({ id: item.id, title: item.title }); setShowDeleteConfirm(true); }}>Hapus</Button></div>
+            </CardContent></Card>)}
+          </div>
           {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} baseUrl="/pengelolaan/berita" searchParams={{ search, ...(audience !== "ALL" ? { audience } : {}) }} />}
 
           <Dialog open={openCreate} onOpenChange={setOpenCreate}>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Terbitkan Berita Baru</DialogTitle>
                 <DialogDescription>Tulis berita atau pengumuman yang akan diterima prajurit dan admin.</DialogDescription>
@@ -282,7 +291,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="news-content">Konten</Label>
-                  <textarea id="news-content" className="h-48 font-mono text-sm border border-input rounded-md bg-background px-3 py-2 focus:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50" value={createForm.content} onChange={e => setCreateForm(prev => ({ ...prev, content: e.target.value }))} />
+                  <textarea id="news-content" className="w-full h-48 font-mono text-sm border border-input rounded-md bg-background px-3 py-2 focus:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50" value={createForm.content} onChange={e => setCreateForm(prev => ({ ...prev, content: e.target.value }))} />
                 </div>
                 {createErrors.content && <p className="text-sm text-destructive">{createErrors.content}</p>}
                 <div className="space-y-1.5">
@@ -306,7 +315,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
           </Dialog>
 
           <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-            <DialogContent className="max-w-2xl">
+            <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Ubah Berita</DialogTitle>
                 <DialogDescription>Mengubah {editTarget?.title ?? "berita ini"}.</DialogDescription>
@@ -323,7 +332,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-news-content">Konten</Label>
-                  <textarea id="edit-news-content" className="h-48 font-mono text-sm border border-input rounded-md bg-background px-3 py-2 focus:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" value={editForm.content} onChange={e => setEditForm(prev => ({ ...prev, content: e.target.value }))} />
+                  <textarea id="edit-news-content" className="w-full h-48 font-mono text-sm border border-input rounded-md bg-background px-3 py-2 focus:border-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" value={editForm.content} onChange={e => setEditForm(prev => ({ ...prev, content: e.target.value }))} />
                 </div>
                 {editErrors.content && <p className="text-sm text-destructive">{editErrors.content}</p>}
                 <div className="space-y-1.5">
@@ -334,6 +343,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                     <option value="ADMIN">Admin</option>
                   </select>
                 </div>
+                <div className="space-y-1.5"><Label htmlFor="edit-news-expires">Kedaluwarsa (opsional)</Label><Input id="edit-news-expires" type="datetime-local" value={editForm.expiresAt} onChange={e => setEditForm(prev => ({ ...prev, expiresAt: e.target.value }))} /></div>
                 <DialogFooter>
                   <Button variant="outline" type="button" onClick={() => setOpenEdit(false)}>Batal</Button>
                   <Button type="submit">Simpan</Button>
