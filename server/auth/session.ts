@@ -3,7 +3,7 @@
 import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
-import { sessions, accounts, rateLimits, passkeys, type Session, type Account } from "../db/schema";
+import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
 import { hashToken, generateSessionToken, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
@@ -121,79 +121,9 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete("gateops_session");
 }
 
-export async function verifyLogin(username: string, password: string, ip?: string): Promise<{ account: Account; error?: string } | null> {
-  const normalizedUsername = username.toLowerCase().trim();
-  const db = getDb();
-
-  const result = await db.select().from(accounts).where(eq(accounts.username, normalizedUsername)).limit(1);
-  const account = result[0];
-
-  if (ip) {
-    const rateLimit = await checkRateLimit(ip);
-    if (!rateLimit.allowed) {
-      return { account, error: `Terlalu banyak percobaan dari IP ini. Coba lagi dalam ${rateLimit.retryAfter} detik.` };
-    }
-  }
-
-  if (account && account.lockedUntil && account.lockedUntil > new Date()) {
-    return { account, error: "Terlalu banyak percobaan gagal. Coba lagi dalam 2 menit." };
-  }
-
-  const dummyHash = "$argon2id$v=19$m=65536,t=3,p=4$dummy$somesalt";
-  let passwordValid = false;
-
-  if (account) {
-    passwordValid = await verifyPassword(password, account.passwordHash);
-  } else {
-    await verifyPassword(password, dummyHash);
-  }
-
-  if (!passwordValid) {
-    // Super Admin accounts are exempt from account-level lockout by policy.
-    // IP-level rate limiting remains available at the login boundary.
-    if (account && account.role !== "SUPER_ADMIN") {
-      await handleFailedLogin(account.id);
-    }
-    return { account: account!, error: "Username atau password salah." };
-  }
-
-  if (!account) {
-    return { account: null as any, error: "Username atau password salah." };
-  }
-
-  if (account.status !== "AKTIF") {
-    return { account, error: "Akun tidak aktif. Hubungi Super Admin." };
-  }
-
-  if (account.approvalStatus !== "DISETUJUI") {
-    return { account, error: "Pendaftaran Anda menunggu persetujuan Super Admin." };
-  }
-
-  // Enforce Passkey only for accounts explicitly enrolled by a Super Admin.
-  if (account.passkeyRequired && !account.mustChangePassword && account.role !== "SUPER_ADMIN") {
-    const [usedKey] = await db.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.accountId, account.id), sql`${passkeys.lastUsedAt} IS NOT NULL`)).limit(1);
-    if (usedKey) return { account, error: "Gunakan Passkey untuk masuk. Hubungi Super Admin jika kehilangan akses." };
-  }
-
-  await db.update(accounts).set({ failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(accounts.id, account.id));
-
-  return { account, error: undefined };
+// Password authentication is retired. All sign-in must use the Passkey endpoints.
+export async function verifyLogin(_username: string, _password: string, _ip?: string): Promise<null> {
+  return null;
 }
 
-async function handleFailedLogin(accountId: string): Promise<void> {
-  const db = getDb();
-  const now = new Date();
-  const lockUntil = new Date(now.getTime() + LOCKOUT_DURATION_MS);
-
-  // Increment and lock decision are evaluated by PostgreSQL in one UPDATE.
-  await db.update(accounts).set({
-    failedLoginCount: sql`CASE WHEN ${accounts.lockedUntil} IS NOT NULL AND ${accounts.lockedUntil} <= ${now} THEN 1 ELSE ${accounts.failedLoginCount} + 1 END`,
-    lockedUntil: sql`CASE
-      WHEN ${accounts.lockedUntil} IS NOT NULL AND ${accounts.lockedUntil} <= ${now} THEN NULL
-      WHEN ${accounts.failedLoginCount} + 1 >= ${MAX_FAILED_ATTEMPTS} THEN ${lockUntil}
-      ELSE ${accounts.lockedUntil}
-    END`,
-    updatedAt: now,
-  }).where(eq(accounts.id, accountId));
-}
 
