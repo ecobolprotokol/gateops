@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     if (!result.ok) {
       return Response.json({ error: { code: result.code, message: result.message } }, { status: result.status });
     }
-    return Response.json({ success: true });
+    return Response.json({ success: true, token: result.token }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return Response.json({ error: { code: ERROR_CODES.INTERNAL_ERROR, message: getErrorMessage(ERROR_CODES.INTERNAL_ERROR) } }, { status: 500 });
   }
