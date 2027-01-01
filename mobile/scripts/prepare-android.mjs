@@ -323,5 +323,21 @@ if (!xml.includes('android:hardwareAccelerated="true"')) {
   console.log("[prepare] hardwareAccelerated already present");
 }
 
+// Verified App Links for the GateOps production domain.
+if (!xml.includes('android:host="yonzipur.vercel.app"')) {
+  const activity = /<activity\b[^>]*android:name="(?:\.MainActivity|com\.gateops\.mobile\.MainActivity)"[^>]*>[\s\S]*?<\/activity>/;
+  if (!activity.test(xml)) throw new Error("MainActivity not found in manifest");
+  xml = xml.replace(activity, (block) => block.replace("</activity>", `    <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="yonzipur.vercel.app" />
+            </intent-filter>
+        </activity>`));
+  console.log("[prepare] added GateOps verified App Links");
+}
+
 writeFileSync(manifestPath, xml);
 console.log("[prepare] manifest updated");
