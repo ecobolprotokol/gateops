@@ -17,7 +17,6 @@ export default function CreatePersonnelPage() {
     pangkat: "",
     jabatan: "",
     username: "",
-    password: "",
   });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false);
@@ -44,10 +43,6 @@ export default function CreatePersonnelPage() {
       case "username":
         if (!value) return "Username wajib diisi";
         if (!/^[a-z][a-z0-9._]{2,31}$/.test(value)) return "Username tidak valid";
-        return "";
-      case "password":
-        if (!value) return "Password wajib diisi";
-        if (value.length > 256) return "Password maksimal 256 karakter";
         return "";
       default:
         return "";
@@ -177,21 +172,6 @@ export default function CreatePersonnelPage() {
                 disabled={loading}
               />
               {errors.username && <p className="text-sm text-danger">{errors.username}</p>}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Password"
-                error={errors.password}
-                disabled={loading}
-              />
-              {errors.password && <p className="text-sm text-danger">{errors.password}</p>}
             </div>
 
             <div className="flex gap-2 pt-4">
