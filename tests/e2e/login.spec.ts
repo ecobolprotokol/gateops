@@ -25,7 +25,7 @@ test("Passkey login requests credentials for the entered username", async ({ pag
   const request = page.waitForRequest(req => req.url().endsWith("/api/auth/passkey/login") && req.method() === "POST");
   await button.click();
   await request;
-  await expect(page.getByRole("alert")).toHaveText("Passkey unavailable");
+  await expect(page.getByRole("alert").filter({ hasText: /^Passkey unavailable$/ })).toBeVisible();
   await expect(button).toBeEnabled();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
