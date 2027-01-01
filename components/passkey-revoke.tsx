@@ -40,7 +40,7 @@ export function PasskeyRevoke({ credentialId }: { credentialId: string }) {
   return <form onSubmit={revoke} className="space-y-2">
     <p>Passkey ini tidak dapat digunakan lagi untuk login. Pastikan Anda masih memiliki Passkey lain yang dapat digunakan.</p>
     <p>Konfirmasi menggunakan Passkey terdaftar.</p>
-    <Button type="submit" disabled={busy || !password}>Konfirmasi pencabutan</Button>
+    <Button type="submit" disabled={busy}>Konfirmasi pencabutan</Button>
     <Button type="button" variant="outline" disabled={busy} onClick={() => { setOpen(false); setError(""); }}>Batal</Button>
     {error && <p role="alert">{error}</p>}
   </form>;
