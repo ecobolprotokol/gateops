@@ -2,7 +2,7 @@
 
 import { eq, and, or, ilike, desc, asc, count, ne } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
-import { accounts, activities, sessions, type Account, type NewAccount } from "../db/schema";
+import { accounts, activities, sessions, passkeys, authChallenges, type Account, type NewAccount } from "../db/schema";
 import { hashPassword, verifyPassword, generateTempPassword } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
@@ -133,6 +133,7 @@ export async function changeAccountStatus(actor: Account, accountId: string, sta
 }
 
 export async function resetAccountPassword(actor: Account, accountId: string): Promise<{ tempPassword: string }> {
+  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword) throw new Error("FORBIDDEN");
   return withTransaction(async (tx) => {
     const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
@@ -149,7 +150,9 @@ export async function resetAccountPassword(actor: Account, accountId: string): P
       updatedAt: now,
     }).where(eq(accounts.id, accountId));
     await tx.update(sessions).set({ revokedAt: now }).where(eq(sessions.accountId, accountId));
-    await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, {});
+    const revokedPasskeys = await tx.delete(passkeys).where(eq(passkeys.accountId, accountId)).returning({ id: passkeys.id });
+    await tx.delete(authChallenges).where(eq(authChallenges.accountId, accountId));
+    await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, { revokedPasskeyCount: revokedPasskeys.length });
 
     return { tempPassword };
   });
