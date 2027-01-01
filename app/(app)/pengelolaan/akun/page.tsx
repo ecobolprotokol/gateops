@@ -90,9 +90,11 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" asChild>
-                          <Link href={`/pengelolaan/akun/${account.id}/edit`}>Ubah</Link>
-                        </Button>
+                        {(account.role === "SUPER_ADMIN" || account.role === "KOMANDAN") && (
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href={`/pengelolaan/akun/${account.id}/edit`}>Ubah</Link>
+                          </Button>
+                        )}
                         <Button variant="ghost" size="sm" asChild>
                           <Link href={`/pengelolaan/akun/${account.id}`}>Detail</Link>
                         </Button>
