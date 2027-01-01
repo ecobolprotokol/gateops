@@ -6,11 +6,12 @@ import { accounts, persitLinks, activities, type Account, type PersitLink } from
 import { hashPassword, generateRegistrationToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 
 export const persitRegistrationSchema = z.object({
   nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka"),
   nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
-  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
+  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid").optional(),
 });
 
 export type PersitRegistrationInput = z.infer<typeof persitRegistrationSchema>;
@@ -21,7 +22,7 @@ export async function registerPersit(data: PersitRegistrationInput): Promise<{ a
     const personnel = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.nrp, data.nrp), eq(accounts.role, "PERSONEL"), eq(accounts.approvalStatus, "DISETUJUI"))).limit(1);
     if (personnel.length === 0) throw new Error("NOT_FOUND:NRP tidak terdaftar pada data personel.");
 
-    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
+    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username?.toLowerCase() ?? "")).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
 
     const passwordHash = await hashPassword(generateRegistrationToken());
@@ -31,7 +32,7 @@ export async function registerPersit(data: PersitRegistrationInput): Promise<{ a
       .insert(accounts)
       .values({
         role: "PERSIT",
-        username: data.username.toLowerCase(),
+        username: data.username?.toLowerCase() ?? ("u" + randomBytes(15).toString("hex")),
         passwordHash,
         nama: data.nama,
         nrp: null,
