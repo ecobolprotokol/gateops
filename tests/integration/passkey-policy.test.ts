@@ -35,6 +35,7 @@ describe("Gradual passkey-only policy", () => {
     expect((await login())?.error).toBeUndefined();
   });
   it("rejects password login after successful passkey use", async () => {
+    await getDb().update(accounts).set({ passkeyRequired: true }).where(eq(accounts.id, account.id));
     await addKey(true);
     expect((await login())?.error).toContain("Gunakan Passkey");
     await getDb().update(accounts).set({ passkeyRequired: false }).where(eq(accounts.id, account.id));
