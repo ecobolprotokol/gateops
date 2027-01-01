@@ -14,7 +14,7 @@ export async function beginPasskeyRegistration(password: string) {
   const current = await getSession();
   if (!current || current.account.mustChangePassword) return null;
   const { account } = current;
-  const limit = await checkRateLimit("passkey-enroll:" + account.id);
+  const limit = await checkRateLimit("passkey-enroll:" + account.id, 5);
   if (!limit.allowed || !(await verifyPassword(password, account.passwordHash))) return null;
   return registrationOptions(current);
 }
@@ -22,7 +22,7 @@ export async function beginPasskeyRegistration(password: string) {
 export async function beginRegistrationReauthentication() {
   const current = await getSession();
   if (!current || current.account.mustChangePassword) return null;
-  if (!(await checkRateLimit("passkey-enroll:" + current.account.id)).allowed) return null;
+  if (!(await checkRateLimit("passkey-enroll:" + current.account.id, 5)).allowed) return null;
   return beginPasskeyReauthentication(current.session.id, current.account.id, "register");
 }
 
