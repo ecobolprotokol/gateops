@@ -10,7 +10,6 @@ import { z } from "zod";
 export const accountSchema = z.object({
   nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
   username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
-  password: z.string().min(1, "Password wajib diisi").max(256, "Password maksimal 256 karakter"),
   role: z.enum(["SUPER_ADMIN", "KOMANDAN"]),
   nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka").optional(),
   pangkat: z.string().max(100, "Pangkat maksimal 100 karakter").optional(),
@@ -31,7 +30,8 @@ export async function createAccount(actor: Account, data: AccountInput): Promise
       if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");
     }
 
-    const passwordHash = await hashPassword(data.password);
+    // Legacy non-null column only; this random value is never used for authentication.
+    const passwordHash = await hashPassword(generateRegistrationToken());
     const now = new Date();
 
     const result = await tx
