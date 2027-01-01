@@ -3,7 +3,7 @@
 import { eq, and, desc, asc, count, inArray, ilike, or } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, persitLinks, activities, type Account, type PersitLink } from "../db/schema";
-import { hashPassword } from "../auth/crypto";
+import { hashPassword, generateRegistrationToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
 
@@ -11,7 +11,6 @@ export const persitRegistrationSchema = z.object({
   nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka"),
   nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
   username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
-  password: z.string().min(1, "Password wajib diisi").max(256, "Password maksimal 256 karakter"),
 });
 
 export type PersitRegistrationInput = z.infer<typeof persitRegistrationSchema>;
@@ -25,7 +24,7 @@ export async function registerPersit(data: PersitRegistrationInput): Promise<{ a
     const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
 
-    const passwordHash = await hashPassword(data.password);
+    const passwordHash = await hashPassword(generateRegistrationToken());
     const now = new Date();
 
     const accountResult = await tx
