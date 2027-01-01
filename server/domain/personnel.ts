@@ -6,13 +6,14 @@ import { accounts, activities, gates, persitLinks, type Account, type NewAccount
 import { hashPassword, generateRegistrationToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 
 export const personnelSchema = z.object({
   nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka"),
   nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
   pangkat: z.string().min(1, "Pangkat wajib diisi").max(100, "Pangkat maksimal 100 karakter"),
   jabatan: z.string().min(1, "Jabatan wajib diisi").max(100, "Jabatan maksimal 100 karakter"),
-  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
+  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid").optional(),
 });
 
 export type PersonnelInput = z.infer<typeof personnelSchema>;
@@ -33,7 +34,7 @@ export async function createPersonnel(
     const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, data.nrp)).limit(1);
     if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");
 
-    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
+    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username?.toLowerCase() ?? "")).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
 
     const passwordHash = await hashPassword(generateRegistrationToken());
@@ -43,7 +44,7 @@ export async function createPersonnel(
       .insert(accounts)
       .values({
         role: "PERSONEL",
-        username: data.username.toLowerCase(),
+        username: data.username?.toLowerCase() ?? ("u" + randomBytes(15).toString("hex")),
         passwordHash,
         nama: data.nama,
         nrp: data.nrp,
@@ -86,7 +87,7 @@ export async function createPersonnelFromCsv(
         const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, row.nrp)).limit(1);
         if (existingNrp.length > 0) throw new Error("NRP sudah terdaftar.");
 
-        const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, row.username.toLowerCase())).limit(1);
+        const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, row.username?.toLowerCase() ?? "")).limit(1);
         if (existingUsername.length > 0) throw new Error("Username sudah digunakan.");
 
         const passwordHash = await hashPassword(generateRegistrationToken());
@@ -94,7 +95,7 @@ export async function createPersonnelFromCsv(
 
         await tx.insert(accounts).values({
           role: "PERSONEL",
-          username: row.username.toLowerCase(),
+          username: row.username?.toLowerCase() ?? ("u" + randomBytes(15).toString("hex")),
           passwordHash,
           nama: row.nama,
           nrp: row.nrp,
@@ -304,7 +305,7 @@ export async function registerPersonnel(
     const existingNrp = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.nrp, data.nrp)).limit(1);
     if (existingNrp.length > 0) throw new Error("CONFLICT:NRP sudah terdaftar.");
 
-    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
+    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username?.toLowerCase() ?? "")).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
 
     const passwordHash = await hashPassword(generateRegistrationToken());
@@ -314,7 +315,7 @@ export async function registerPersonnel(
       .insert(accounts)
       .values({
         role: "PERSONEL",
-        username: data.username.toLowerCase(),
+        username: data.username?.toLowerCase() ?? ("u" + randomBytes(15).toString("hex")),
         passwordHash,
         nama: data.nama,
         nrp: data.nrp,
