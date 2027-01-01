@@ -14,7 +14,7 @@ export async function createAccountAction(formData: FormData) {
 
   const data = {
     nama: formData.get("nama") as string,
-    username: formData.get("username") as string,
+    username: (formData.get("username") as string | null) || undefined,
     role: formData.get("role") as "SUPER_ADMIN" | "KOMANDAN",
     nrp: formData.get("nrp") as string | undefined,
     pangkat: formData.get("pangkat") as string | undefined,
@@ -45,7 +45,7 @@ export async function updateAccountAction(accountId: string, formData: FormData)
 
   const data = {
     nama: formData.get("nama") as string,
-    username: formData.get("username") as string,
+    username: (formData.get("username") as string | null) || undefined,
     pangkat: formData.get("pangkat") as string | undefined,
     jabatan: formData.get("jabatan") as string | undefined,
   };
