@@ -20,10 +20,11 @@ export async function POST(request: Request) {
     const body = JSON.parse(raw);
     const jar = await cookies();
     const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (body?.action === "options") {
+    if (body?.action === "options" && typeof body.username === "string") {
       if (!(await checkRateLimit("passkey-options:" + ip)).allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
       const binding = randomBytes(32).toString("base64url");
-      const result = await beginPasskeyAuthentication(binding);
+      const result = await beginPasskeyAuthentication(binding, body.username);
+      if (!result) return reply({ error: "Akun tidak ditemukan, belum memiliki Passkey, atau belum dapat digunakan." }, 401);
       jar.set(COOKIE, binding, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/api/auth/passkey/login", maxAge: 300 });
       return reply(result);
     }
