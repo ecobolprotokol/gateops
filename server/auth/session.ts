@@ -9,7 +9,7 @@ import { hashToken, generateSessionToken, verifyPassword, hashPassword, generate
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
-const RATE_LIMIT_MAX_ATTEMPTS = 5;
+const RATE_LIMIT_MAX_ATTEMPTS = 300;
 
 export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
   const db = getDb();
@@ -136,7 +136,7 @@ export async function verifyLogin(username: string, password: string, ip?: strin
   }
 
   if (account && account.lockedUntil && account.lockedUntil > new Date()) {
-    return { account, error: "Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit." };
+    return { account, error: "Terlalu banyak percobaan gagal. Coba lagi dalam 2 menit." };
   }
 
   const dummyHash = "$argon2id$v=19$m=65536,t=3,p=4$dummy$somesalt";
