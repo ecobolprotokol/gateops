@@ -47,6 +47,8 @@ export type AuditObjectType =
 
 export interface AuditMetadata {
   revokedPasskeyCount?: number;
+  required?: boolean;
+  previous?: boolean;
   changedFields?: string[];
   statusBefore?: string;
   statusAfter?: string;
