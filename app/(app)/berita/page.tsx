@@ -15,6 +15,8 @@ interface BeritaPageProps {
 
 export default function BeritaPage({ searchParams: _searchParams }: BeritaPageProps) {
   const [data, setData] = React.useState<any[]>([]);
+  const [page, setPage] = React.useState(1);
+  const [search, setSearch] = React.useState("");
   const [total, setTotal] = React.useState(0);
   const [unreadCount, setUnreadCount] = React.useState(0);
   const [error, setError] = React.useState("");
@@ -26,9 +28,10 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
 
   const load = async () => {
     setLoading(true);
+    setError("");
     try {
       const [listRes, countRes] = await Promise.all([
-        getNewsListAction({ page: 1, pageSize: 50, published: "published" }),
+        getNewsListAction({ page, search, pageSize: 12, published: "published" }),
         getUnreadNewsCountAction(),
       ]);
       if ("data" in listRes) {
@@ -48,7 +51,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
 
   React.useEffect(() => {
     load();
-  }, []);
+  }, [page, search]);
 
 
 
@@ -60,10 +63,13 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
     }
     setDetail(result);
     setOpenDetail(true);
-    void markNewsReadAction(id).then(() => {
-      setUnreadCount(prev => Math.max(0, prev - 1));
-      setData(data.map(d => d.id === id ? { ...d, isRead: true } : d));
-    });
+    try {
+      const marked = await markNewsReadAction(id);
+      if ("error" in marked) { setError(String(marked.error)); return; }
+      setData(prev => prev.map(d => d.id === id ? { ...d, isRead: true } : d));
+      const count = await getUnreadNewsCountAction();
+      if ("count" in count && typeof count.count === "number") setUnreadCount(count.count);
+    } catch { setError("Gagal memperbarui status bacaan."); }
   };
 
   const audienceLabel = (a: string) => {
@@ -75,7 +81,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
     }
   };
 
-  if (loading) return (
+  if (loading && data.length === 0 && !search) return (
     <div className="mx-auto w-full max-w-[1200px] p-4 py-12 text-center text-text-secondary">Memuat berita...</div>
   );
 
@@ -93,6 +99,10 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
         </div>
       </div>
 
+      <form onSubmit={e => { e.preventDefault(); setPage(1); setSearch(String(new FormData(e.currentTarget).get("search") || "")); }} className="flex gap-2">
+        <input name="search" defaultValue={search} aria-label="Cari berita" placeholder="Cari berita..." className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+        <Button type="submit">Cari</Button>
+      </form>
       {error && (
         <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 text-sm text-destructive">{error}</div>
       )}
@@ -134,8 +144,13 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
         ))}
       </div>
 
+      <div className="flex items-center justify-between gap-2">
+        <Button variant="outline" disabled={page <= 1 || loading} onClick={() => setPage(p => p - 1)}>Sebelumnya</Button>
+        <span className="text-sm">{page} / {Math.max(1, Math.ceil(total / 12))}</span>
+        <Button variant="outline" disabled={page * 12 >= total || loading} onClick={() => setPage(p => p + 1)}>Berikutnya</Button>
+      </div>
       <Dialog open={openDetail} onOpenChange={setOpenDetail}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{detail?.title}</DialogTitle>
             <div className="mt-2 flex items-center gap-2 text-xs text-text-secondary">
