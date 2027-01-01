@@ -307,3 +307,23 @@ export type News = typeof news.$inferSelect;
 export type NewNews = typeof news.$inferInsert;
 export type NewsRead = typeof newsReads.$inferSelect;
 export type NewNewsRead = typeof newsReads.$inferInsert;
+export const passkeys = pgTable("passkeys", {
+  id: text("id").primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  publicKey: text("public_key").notNull(),
+  counter: bigint("counter", { mode: "number" }).notNull().default(0),
+  transports: text("transports").array().notNull().default(sql`ARRAY[]::text[]`),
+  deviceType: text("device_type").notNull(),
+  backedUp: boolean("backed_up").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+}, t => ({ accountIdx: index("passkeys_account_idx").on(t.accountId) }));
+
+export const authChallenges = pgTable("auth_challenges", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  challenge: text("challenge").notNull(),
+  purpose: text("purpose", { enum: ["registration", "authentication"] }).notNull(),
+  accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
+  bindingHash: text("binding_hash").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, t => ({ expiryIdx: index("auth_challenges_expiry_idx").on(t.expiresAt) }));
