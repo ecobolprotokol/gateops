@@ -101,7 +101,7 @@ export async function setAccountPasskeyPolicyAction(accountId: string, required:
 
 export async function getAccountListAction(filters: {
   search?: string;
-  role?: "SUPER_ADMIN" | "KOMANDAN" | "ALL";
+  role?: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT" | "ALL";
   status?: "AKTIF" | "NONAKTIF" | "ALL";
   page?: number;
   pageSize?: number;
