@@ -10,7 +10,7 @@ import { registerPersitAction } from "@/app/actions/persit";
 
 export default function RegisterKeluargaPage() {
   const router = useRouter();
-  const [formData, setFormData] = React.useState({ nrp: "", nama: "", username: "" });
+  const [formData, setFormData] = React.useState({ nrp: "", nama: "" });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -24,10 +24,6 @@ export default function RegisterKeluargaPage() {
       case "nama":
         if (!value) return "Nama wajib diisi";
         if (value.length < 3 || value.length > 100) return "Nama 3-100 karakter";
-        return "";
-      case "username":
-        if (!value) return "Username wajib diisi";
-        if (!/^[a-z][a-z0-9._]{2,31}$/.test(value)) return "Username tidak valid";
         return "";
       default:
         return "";
@@ -58,7 +54,6 @@ export default function RegisterKeluargaPage() {
       const fd = new FormData();
       fd.append("nrp", formData.nrp);
       fd.append("nama", formData.nama);
-      fd.append("username", formData.username);
       const result = await registerPersitAction(fd);
       if ("error" in result) {
         setError(result.error);
@@ -92,11 +87,6 @@ export default function RegisterKeluargaPage() {
               <Label htmlFor="nama">Nama</Label>
               <Input id="nama" name="nama" value={formData.nama} onChange={handleChange} placeholder="Nama lengkap" error={errors.nama} disabled={loading} />
               {errors.nama && <p className="text-sm text-danger">{errors.nama}</p>}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="username">Username</Label>
-              <Input id="username" name="username" value={formData.username} onChange={handleChange} placeholder="username" error={errors.username} disabled={loading} />
-              {errors.username && <p className="text-sm text-danger">{errors.username}</p>}
             </div>
             <p className="text-xs text-text-secondary">Setelah akun diverifikasi, hubungi Super Admin untuk mengaktifkan Passkey.</p>
             <Button type="submit" className="w-full" disabled={loading}>
