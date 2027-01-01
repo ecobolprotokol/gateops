@@ -1,9 +1,8 @@
 import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, withTransaction } from "../db";
-import { accounts } from "../db/schema";
-import { hashPassword, generateRegistrationToken } from "../auth/crypto";
-import { createSession } from "../auth/session";
+import { accounts, passkeyRecoveryTokens } from "../db/schema";
+import { hashPassword, generateRegistrationToken, hashToken } from "../auth/crypto";
 
 const setupSchema = z.object({
   code: z.string().min(1),
@@ -20,9 +19,9 @@ export async function hasActiveSuperAdmin(): Promise<boolean> {
 
 export async function createInitialSuperAdmin(
   input: unknown,
-  establishSession: (accountId: string) => Promise<unknown> = createSession,
+  _establishSession?: (accountId: string) => Promise<unknown>,
 ): Promise<
-  { ok: true } | { ok: false; status: number; code: string; message: string }
+  { ok: true; token: string } | { ok: false; status: number; code: string; message: string }
 > {
   const parsed = setupSchema.safeParse(input);
   if (!parsed.success) {
@@ -36,6 +35,8 @@ export async function createInitialSuperAdmin(
 
   const normalizedUsername = parsed.data.username.toLowerCase();
   const passwordHash = await hashPassword(generateRegistrationToken());
+  const recoveryToken = generateRegistrationToken();
+  const recoveryExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
   try {
     const accountId = await withTransaction(async (tx) => {
@@ -62,12 +63,18 @@ export async function createInitialSuperAdmin(
         updatedAt: new Date(),
       }).returning({ id: accounts.id });
 
+      await tx.insert(passkeyRecoveryTokens).values({
+        accountId: account.id,
+        tokenHash: hashToken(recoveryToken),
+        createdBy: account.id,
+        createdAt: new Date(),
+        expiresAt: recoveryExpiresAt,
+      });
       return account.id;
     });
 
-    // Create the session only after the account transaction commits.
-    await establishSession(accountId);
-    return { ok: true };
+    // Bootstrap Super Admin receives a one-time recovery grant to enroll the first Passkey.
+    return { ok: true, token: recoveryToken };
   } catch (error) {
     if (error instanceof Error && error.message === "SETUP_ALREADY_COMPLETED") {
       return { ok: false, status: 403, code: "FORBIDDEN", message: "Super Admin sudah ada." };
