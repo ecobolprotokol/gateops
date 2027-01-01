@@ -43,5 +43,5 @@ export function generateTempPassword(length = 12): string {
 
 export const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
 export const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
-export const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
-export const MAX_FAILED_ATTEMPTS = 5;
+export const LOCKOUT_DURATION_MS = 2 * 60 * 1000;
+export const MAX_FAILED_ATTEMPTS = 20;
