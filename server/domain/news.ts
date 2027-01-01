@@ -178,6 +178,7 @@ export function isAdminRole(viewerRole?: string): boolean {
 
 export async function getNewsList(
   filters: {
+    category?: "BERITA" | "PENGUMUMAN" | "ALL";
     search?: string;
     audience?: "SEMUA" | "PRAJURIT" | "ADMIN" | "ALL";
     published?: "published" | "unpublished" | "all";
@@ -206,6 +207,7 @@ export async function getNewsList(
     conditions.push(ne(news.audience, "ADMIN"), eq(news.isPublished, true));
   }
 
+  if (filters.category === "BERITA" || filters.category === "PENGUMUMAN") conditions.push(eq(news.category, filters.category));
   if (search) {
     conditions.push(or(ilike(news.title, `%${search}%`), ilike(news.content, `%${search}%`))!);
   }

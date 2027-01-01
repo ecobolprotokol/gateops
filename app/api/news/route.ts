@@ -11,6 +11,7 @@ import { z } from "zod";
 const listQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   pageSize: z.coerce.number().min(1).max(100).default(25),
+  category: z.enum(["BERITA", "PENGUMUMAN", "ALL"]).default("ALL"),
   search: z.string().trim().optional(),
   audience: z.enum(["SEMUA", "PRAJURIT", "ADMIN", "ALL"]).default("ALL"),
   published: z.enum(["published", "unpublished", "all"]).default("published"),
@@ -35,8 +36,9 @@ export async function GET(request: Request) {
 
     const url = new URL(request.url);
     const parsed = listQuerySchema.safeParse({
-      page: url.searchParams.get("page"),
-      pageSize: url.searchParams.get("pageSize"),
+      page: url.searchParams.get("page") ?? undefined,
+      pageSize: url.searchParams.get("pageSize") ?? undefined,
+      category: url.searchParams.get("category") ?? undefined,
       search: url.searchParams.get("search") ?? undefined,
       audience: url.searchParams.get("audience") ?? "ALL",
       published: url.searchParams.get("published") ?? "published",
@@ -47,6 +49,7 @@ export async function GET(request: Request) {
 
     const { page, pageSize, search, audience, published } = parsed.data;
     const result = await getNewsList({
+      category: parsed.data.category,
       page,
       pageSize,
       search,

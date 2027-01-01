@@ -15,6 +15,7 @@ interface BeritaPageProps {
 
 export default function BeritaPage({ searchParams: _searchParams }: BeritaPageProps) {
   const [data, setData] = React.useState<any[]>([]);
+  const [category, setCategory] = React.useState<"ALL" | "BERITA" | "PENGUMUMAN">("ALL");
   const [page, setPage] = React.useState(1);
   const [search, setSearch] = React.useState("");
   const [total, setTotal] = React.useState(0);
@@ -31,7 +32,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
     setError("");
     try {
       const [listRes, countRes] = await Promise.all([
-        getNewsListAction({ page, search, pageSize: 12, published: "published" }),
+        getNewsListAction({ page, search, category, pageSize: 12, published: "published" }),
         getUnreadNewsCountAction(),
       ]);
       if ("data" in listRes) {
@@ -51,7 +52,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
 
   React.useEffect(() => {
     load();
-  }, [page, search]);
+  }, [page, search, category]);
 
 
 
@@ -103,6 +104,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
         <input name="search" defaultValue={search} aria-label="Cari berita" placeholder="Cari berita..." className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm" />
         <Button type="submit">Cari</Button>
       </form>
+      <div className="flex flex-wrap gap-2" aria-label="Filter kategori">{(["ALL", "BERITA", "PENGUMUMAN"] as const).map(c => <Button key={c} variant={category === c ? "default" : "outline"} aria-pressed={category === c} onClick={() => { setPage(1); setCategory(c); }}>{c === "ALL" ? "Semua" : c === "BERITA" ? "Berita" : "Pengumuman"}</Button>)}</div>
       {error && (
         <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 text-sm text-destructive">{error}</div>
       )}
@@ -161,7 +163,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
               {detail?.createdAt && <span>{formatDateTime(detail?.createdAt)}</span>}
             </div>
           </DialogHeader>
-          <DialogDescription>
+          <DialogDescription asChild>
             <div className="prose prose-sm max-w-none text-text-secondary whitespace-pre-wrap break-words">
               {detail?.content}
             </div>

@@ -102,6 +102,7 @@ export async function publishNewsAction(newsId: string, isPublished: boolean) {
 }
 
 export async function getNewsListAction(filters: {
+  category?: "BERITA" | "PENGUMUMAN" | "ALL";
   search?: string;
   audience?: "SEMUA" | "PRAJURIT" | "ADMIN" | "ALL";
   published?: "published" | "unpublished" | "all";
