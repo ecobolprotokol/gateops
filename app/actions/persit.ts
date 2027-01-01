@@ -11,7 +11,7 @@ export async function registerPersitAction(formData: FormData): Promise<{ error:
   const data = {
     nrp: formData.get("nrp") as string,
     nama: formData.get("nama") as string,
-    username: formData.get("username") as string,
+    username: (formData.get("username") as string | null) || undefined,
   };
 
   const result = await registerPersit(data as PersitRegistrationInput);
