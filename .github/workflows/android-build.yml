@@ -5,6 +5,9 @@ on:
     branches: [main, fix/mobile-ci-main]
     paths:
       - 'mobile/**'
+      - 'app/(publik)/login/**'
+      - 'app/api/auth/passkey/**'
+      - 'server/auth/passkey-*.ts'
       - '.github/workflows/android-build.yml'
 permissions:
   contents: read
