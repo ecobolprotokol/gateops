@@ -29,7 +29,7 @@ async function registrationOptions(current: NonNullable<Awaited<ReturnType<typeo
   const existing = await getDb().select().from(passkeys).where(eq(passkeys.accountId, account.id));
   const options = await generateRegistrationOptions({
     rpName: config.rpName, rpID: config.rpID,
-    userID: passkeyUserHandle(account.id), userName: account.username,
+    userID: passkeyUserHandle(account.id), userName: account.nama, userDisplayName: account.nama,
     attestationType: "none",
     authenticatorSelection: { residentKey: "required", userVerification: "required" },
     excludeCredentials: existing.map(key => ({
