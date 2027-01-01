@@ -20,6 +20,7 @@ describe("Passkey revocation database protection", () => {
     mocks.getSession.mockResolvedValue({ account });
   });
   afterEach(async () => {
+    vi.unstubAllEnvs();
     if (!account) return;
     // Audit logs are append-only; retain the test event, scoped by unique account ID.
     await getDb().delete(accounts).where(eq(accounts.id, account.id));
@@ -38,6 +39,17 @@ describe("Passkey revocation database protection", () => {
     expect((await revoke("revoke-test-a")).status).toBe(409);
     expect(await getDb().select().from(passkeys).where(eq(passkeys.accountId, account.id))).toHaveLength(1);
     expect(await getDb().select().from(auditLogs).where(eq(auditLogs.actorAccountId, account.id))).toHaveLength(0);
+  });
+  it("protects the last tested credential when password login is disabled", async () => {
+    vi.stubEnv("PASSKEY_ONLY_ENROLLED", "true");
+    [account] = await getDb().update(accounts).set({ role: "PERSONEL" }).where(eq(accounts.id, account.id)).returning();
+    mocks.getSession.mockResolvedValue({ account });
+    await addKey("revoke-test-a");
+    await addKey("revoke-test-b");
+    await getDb().update(passkeys).set({ lastUsedAt: new Date() }).where(eq(passkeys.id, "revoke-test-a"));
+    expect((await revoke("revoke-test-a")).status).toBe(409);
+    await getDb().update(passkeys).set({ lastUsedAt: new Date() }).where(eq(passkeys.id, "revoke-test-b"));
+    expect((await revoke("revoke-test-a")).status).toBe(200);
   });
   it("serializes concurrent revocations and records only the successful removal", async () => {
     await addKey("revoke-test-a");
