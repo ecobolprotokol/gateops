@@ -34,7 +34,8 @@ import android.widget.LinearLayout.LayoutParams;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
-import androidx.webkit.WebSettingsCompat;\nimport androidx.webkit.WebViewFeature;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewFeature;
 
 public class MainActivity extends Activity {
     private WebView web;
