@@ -72,7 +72,7 @@ export default async function SettingsPage() {
                 {keys.length > 1 ? <PasskeyRevoke credentialId={key.id} /> : <p className="text-text-secondary">Passkey terakhir dilindungi. Daftarkan Passkey tambahan sebelum mencabutnya.</p>}
               </div>
             ))}
-            <PasskeyEnrollment />
+            <PasskeyEnrollment hasPasskey={keys.length > 0} />
           </CardContent>
         </Card>
       )}
