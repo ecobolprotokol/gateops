@@ -1,6 +1,8 @@
 import "server-only";
 import { generateRegistrationOptions, verifyRegistrationResponse } from "@simplewebauthn/server";
 import type { RegistrationResponseJSON, AuthenticatorTransportFuture } from "@simplewebauthn/server";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
+import { beginPasskeyReauthentication, finishPasskeyReauthentication } from "./passkey-authentication";
 import { eq } from "drizzle-orm";
 import { getDb, passkeys } from "../db";
 import { getSession, checkRateLimit } from "./session";
@@ -11,9 +13,28 @@ import { storePasskeyChallenge, consumePasskeyChallenge } from "./passkey-challe
 export async function beginPasskeyRegistration(password: string) {
   const current = await getSession();
   if (!current || current.account.mustChangePassword) return null;
-  const { account, session } = current;
+  const { account } = current;
   const limit = await checkRateLimit("passkey-enroll:" + account.id);
   if (!limit.allowed || !(await verifyPassword(password, account.passwordHash))) return null;
+  return registrationOptions(current);
+}
+
+export async function beginRegistrationReauthentication() {
+  const current = await getSession();
+  if (!current || current.account.mustChangePassword) return null;
+  if (!(await checkRateLimit("passkey-enroll:" + current.account.id)).allowed) return null;
+  return beginPasskeyReauthentication(current.session.id, current.account.id, "register");
+}
+
+export async function authorizeRegistrationWithPasskey(challengeId: string, response: AuthenticationResponseJSON) {
+  const current = await getSession();
+  if (!current || current.account.mustChangePassword) return null;
+  if (!(await finishPasskeyReauthentication(current.session.id, current.account.id, "register", challengeId, response))) return null;
+  return registrationOptions(current);
+}
+
+async function registrationOptions(current: NonNullable<Awaited<ReturnType<typeof getSession>>>) {
+  const { account, session } = current;
   const config = getPasskeyConfig();
   const existing = await getDb().select().from(passkeys).where(eq(passkeys.accountId, account.id));
   const options = await generateRegistrationOptions({
