@@ -26,7 +26,7 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
     nama: "",
     pangkat: "",
     jabatan: "",
-    username: "",
+
   });
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
   const [submitError, setSubmitError] = React.useState("");
@@ -52,8 +52,8 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
     else if (formData.pangkat.length > 100) errors.pangkat = "Pangkat maksimal 100 karakter";
     if (!formData.jabatan.trim()) errors.jabatan = "Jabatan wajib diisi";
     else if (formData.jabatan.length > 100) errors.jabatan = "Jabatan maksimal 100 karakter";
-    if (!formData.username.trim()) errors.username = "Username wajib diisi";
-    else if (!/^[a-z][a-z0-9._]{2,31}$/.test(formData.username)) errors.username = "Username tidak valid (huruf kecil, 3-32 karakter, boleh titik/underscore)";
+
+
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -70,14 +70,14 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
         nama: formData.nama.trim(),
         pangkat: formData.pangkat.trim(),
         jabatan: formData.jabatan.trim(),
-        username: formData.username.trim().toLowerCase(),
+
       });
 
       if ("error" in result) {
         const errorMsg = String(result.error);
         if (errorMsg.includes("CONFLICT")) {
           if (errorMsg.includes("NRP")) setFormErrors({ nrp: "NRP sudah terdaftar" });
-          else if (errorMsg.includes("Username")) setFormErrors({ username: "Username sudah digunakan" });
+
         } else {
           setSubmitError(errorMsg);
         }
@@ -221,19 +221,6 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
                 {formErrors.jabatan && <p className="text-sm text-danger">{formErrors.jabatan}</p>}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="username">Username *</Label>
-                <Input
-                  id="username"
-                  value={formData.username}
-                  onChange={e => setFormData(prev => ({ ...prev, username: e.target.value.toLowerCase() }))}
-                  placeholder="Masukkan username"
-                  error={formErrors.username}
-                  disabled={formLoading}
-                />
-                {formErrors.username && <p className="text-sm text-danger">{formErrors.username}</p>}
-                <p className="text-label-sm text-text-tertiary">Huruf kecil, 3-32 karakter, boleh titik/underscore</p>
-              </div>
 
               <Button type="submit" className="w-full" disabled={formLoading}>
                 {formLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : "Daftar"}
