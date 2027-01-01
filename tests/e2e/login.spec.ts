@@ -5,22 +5,20 @@ test("login exposes only Passkey authentication", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Masuk ke GATEOPS" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Masuk dengan Passkey" })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await expect(page.locator('input[name="username"]')).toBeVisible();
-  await expect(page.getByRole("button", { name: "Masuk dengan Passkey" })).toBeDisabled();
+  await expect(page.locator('input[name="username"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Masuk dengan Passkey" })).toBeEnabled();
   await expect(page.getByText("Hubungi Super Admin untuk pemulihan akun.")).toBeVisible();
 });
 
-test("Passkey login requests credentials for the entered username", async ({ page }) => {
+test("Passkey login requests discoverable credentials without username", async ({ page }) => {
   await page.route("**/api/auth/passkey/login", async route => {
     expect(route.request().method()).toBe("POST");
-    expect(route.request().postDataJSON()).toEqual({ action: "options", username: "test.user" });
+    expect(route.request().postDataJSON()).toEqual({ action: "options" });
     await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Passkey unavailable" }) });
   });
   await page.goto("/login");
   const button = page.getByRole("button", { name: "Masuk dengan Passkey" });
   await expect(button).toBeVisible();
-  await expect(button).toBeDisabled();
-  await page.getByLabel("Username akun").fill("test.user");
   await expect(button).toBeEnabled();
   const request = page.waitForRequest(req => req.url().endsWith("/api/auth/passkey/login") && req.method() === "POST");
   await button.click();
