@@ -8,6 +8,10 @@ import { generateSessionToken, hashToken } from "../../server/auth/crypto";
 const TEST_DB_URL = "postgresql://gateops:gateops@localhost:5432/gateops";
 
 describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
+  it("uses the agreed relaxed thresholds", () => {
+    expect(MAX_FAILED_ATTEMPTS).toBe(20);
+    expect(LOCKOUT_DURATION_MS).toBe(2 * 60 * 1000);
+  });
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DB_URL;
   });
@@ -107,7 +111,7 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
     expect(result!.error).toBe("Pendaftaran Anda menunggu persetujuan Super Admin.");
   });
 
-  it("S-03: Lockout setelah 5 kegagalan untuk non-Super Admin", async () => {
+  it("S-03: Lockout setelah 20 kegagalan untuk non-Super Admin", async () => {
     const db = getDb();
     const passwordHash = await hashPassword("password123");
     await db.insert(accounts).values({
@@ -122,20 +126,20 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
       status: "AKTIF",
     });
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
       const result = await verifyLogin("lockoutuser", "wrongpassword");
       expect(result!.error).toBe("Username atau password salah.");
     }
 
     const result = await verifyLogin("lockoutuser", "wrongpassword");
-    expect(result!.error).toBe("Terlalu banyak percobaan gagal. Coba lagi dalam 15 menit.");
+    expect(result!.error).toBe("Terlalu banyak percobaan gagal. Coba lagi dalam 2 menit.");
 
     const account = await db.select().from(accounts).where(eq(accounts.username, "lockoutuser")).limit(1);
     expect(account[0].lockedUntil).not.toBeNull();
-    expect(account[0].failedLoginCount).toBe(5);
+    expect(account[0].failedLoginCount).toBe(MAX_FAILED_ATTEMPTS);
   });
 
-  it("S-03: Super Admin tidak terkunci setelah 5 kegagalan", async () => {
+  it("S-03: Super Admin tidak terkunci setelah 20 kegagalan", async () => {
     const db = getDb();
     const passwordHash = await hashPassword("password123");
     await db.insert(accounts).values({
@@ -147,7 +151,7 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
       status: "AKTIF",
     });
 
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < MAX_FAILED_ATTEMPTS + 1; i++) {
       const result = await verifyLogin("superadmin", "wrongpassword");
       expect(result!.error).toBe("Username atau password salah.");
     }
@@ -161,7 +165,7 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
     expect(account[0].failedLoginCount).toBe(0);
   });
 
-  it("S-03: Lockout otomatis berakhir setelah 15 menit", async () => {
+  it("S-03: Lockout otomatis berakhir setelah 2 menit", async () => {
     const db = getDb();
     const passwordHash = await hashPassword("password123");
     await db.insert(accounts).values({
@@ -175,7 +179,7 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
       approvalStatus: "DISETUJUI",
       status: "AKTIF",
       lockedUntil: new Date(Date.now() - 1000),
-      failedLoginCount: 5,
+      failedLoginCount: MAX_FAILED_ATTEMPTS,
     });
 
     const result = await verifyLogin("lockoutuser2", "password123");
@@ -185,7 +189,7 @@ describe("Auth Integration Tests (S-02, S-03, S-04)", () => {
   it("S-04: Rate limit per IP untuk Super Admin login", async () => {
     const ip = "192.168.1.100";
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 300; i++) {
       const result = await checkRateLimit(ip);
       expect(result.allowed).toBe(true);
     }
