@@ -14,7 +14,6 @@ export default function CreateAccountPage() {
   const [formData, setFormData] = React.useState({
     nama: "",
     username: "",
-    password: "",
     role: "KOMANDAN" as "SUPER_ADMIN" | "KOMANDAN",
     nrp: "",
     pangkat: "",
@@ -33,10 +32,6 @@ export default function CreateAccountPage() {
       case "username":
         if (!value) return "Username wajib diisi";
         if (!/^[a-z][a-z0-9._]{2,31}$/.test(value)) return "Username tidak valid";
-        return "";
-      case "password":
-        if (!value) return "Password wajib diisi";
-        if (value.length > 256) return "Password maksimal 256 karakter";
         return "";
       case "nrp":
         if (formData.role === "KOMANDAN") {
@@ -83,7 +78,6 @@ export default function CreateAccountPage() {
       const res = await createAccountActionDirect({
         nama: formData.nama,
         username: formData.username,
-        password: formData.password,
         role: formData.role,
         nrp: formData.nrp || undefined,
         pangkat: formData.pangkat || undefined,
@@ -146,21 +140,6 @@ export default function CreateAccountPage() {
                 disabled={loading}
               />
               {errors.username && <p className="text-sm text-danger">{errors.username}</p>}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Password"
-                error={errors.password}
-                disabled={loading}
-              />
-              {errors.password && <p className="text-sm text-danger">{errors.password}</p>}
             </div>
 
             <div className="space-y-1.5">
