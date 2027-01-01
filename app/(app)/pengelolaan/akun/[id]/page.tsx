@@ -122,6 +122,21 @@ export default async function AccountDetailPage({ params }: AccountDetailPagePro
           </CardContent>
         </Card>
 
+        {canManagePasskeyPolicy && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Kebijakan Keamanan Passkey</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PasskeyPolicyControl
+                accountId={account.id}
+                required={account.passkeyRequired}
+                canEnable={verifiedPasskeys.length > 0 && account.status === "AKTIF" && !account.mustChangePassword}
+              />
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Aksi</CardTitle>
