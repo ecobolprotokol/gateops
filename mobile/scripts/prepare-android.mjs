@@ -88,13 +88,19 @@ if (existsSync(buildGradlePath)) {
     console.log("[prepare] archivesBaseName already configured");
   }
 
-  // --- 4a. Add release signing config + overridable version ------------------
+  // --- 4a. Add signing configs + overridable version ------------------
   if (!gradle.includes("signingConfigs")) {
     gradle = gradle.replace(
       /archivesBaseName\s*=\s*"gateops"/,
       `archivesBaseName = "gateops"
 
     signingConfigs {
+        debug {
+            storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
         release {
             storeFile file(project.hasProperty('RELEASE_STORE_FILE') ? project.property('RELEASE_STORE_FILE') : new File(rootDir, '../release-keystore.jks'))
             storePassword project.hasProperty('RELEASE_STORE_PASSWORD') ? project.property('RELEASE_STORE_PASSWORD') : ''
@@ -104,9 +110,28 @@ if (existsSync(buildGradlePath)) {
     }`,
       1,
     );
-    console.log("[prepare] added release signingConfigs to build.gradle");
+    console.log("[prepare] added signingConfigs to build.gradle");
+  } else if (!gradle.includes("signingConfigs.debug")) {
+    gradle = gradle.replace(
+      "signingConfigs {",
+      "signingConfigs {\n        debug {\n            storeFile file(System.getProperty(\"user.home\") + \"/.android/debug.keystore\")\n            storePassword \"android\"\n            keyAlias \"androiddebugkey\"\n            keyPassword \"android\"\n        }",
+      1,
+    );
+    console.log("[prepare] added debug signingConfig to build.gradle");
   } else {
     console.log("[prepare] signingConfigs already present in build.gradle");
+  }
+
+  // Wire debug signingConfig into the debug build type
+  if (!gradle.includes("signingConfig signingConfigs.debug")) {
+    gradle = gradle.replace(
+      "buildTypes {",
+      "buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }",
+      1,
+    );
+    console.log("[prepare] wired debug signingConfig into debug build type");
+  } else {
+    console.log("[prepare] debug signingConfig already wired");
   }
 
   // Make versionCode / versionName overridable via gradle properties (e.g.
