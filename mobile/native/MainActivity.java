@@ -274,6 +274,9 @@ public class MainActivity extends Activity {
         // Status bar & navigation bar color to match app theme
         getWindow().setStatusBarColor(0xFFF4F6F5);
         getWindow().setNavigationBarColor(0xFFF4F6F5);
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        );
 
         // Keep screen on while app is open (field operations: users scan QR codes)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
