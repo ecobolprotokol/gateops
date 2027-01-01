@@ -28,9 +28,9 @@ export function Sidebar({ role, user, onToggle }: SidebarProps) {
   };
 
   return (
-    <aside className="fixed left-0 top-0 z-40 hidden h-full w-[260px] flex-col border-r border-border bg-surface/80 backdrop-blur-[20px] transition-transform duration-200 md:flex">
+    <aside className="fixed left-0 top-0 z-40 hidden h-full w-[260px] flex-col border-r border-border bg-white transition-transform duration-200 md:flex">
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
-        <Link href="/" className="text-page-title font-semibold tracking-tight">Yonzipur 9/LLB</Link>
+        <Link href="/" className="text-base font-semibold tracking-tight">Yonzipur 9/LLB</Link>
         <Button variant="ghost" size="icon" onClick={onToggle} aria-label="Tutup menu samping" title="Tutup menu">
           <PanelLeftClose className="h-5 w-5" />
         </Button>
@@ -40,8 +40,8 @@ export function Sidebar({ role, user, onToggle }: SidebarProps) {
       </nav>
       <div className="hidden border-t border-border p-4 lg:block">
         <div className="flex items-center gap-3 px-2 py-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10">
-            <span className="text-sm font-medium text-accent">{user.nama.charAt(0).toUpperCase()}</span>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F2F2F7]">
+            <span className="text-sm font-medium text-text-primary">{user.nama.charAt(0).toUpperCase()}</span>
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-text-primary">{user.nama}</p>
