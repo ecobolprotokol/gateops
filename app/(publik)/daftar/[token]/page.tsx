@@ -27,8 +27,6 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
     pangkat: "",
     jabatan: "",
     username: "",
-    password: "",
-    confirmPassword: "",
   });
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
   const [submitError, setSubmitError] = React.useState("");
@@ -56,10 +54,6 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
     else if (formData.jabatan.length > 100) errors.jabatan = "Jabatan maksimal 100 karakter";
     if (!formData.username.trim()) errors.username = "Username wajib diisi";
     else if (!/^[a-z][a-z0-9._]{2,31}$/.test(formData.username)) errors.username = "Username tidak valid (huruf kecil, 3-32 karakter, boleh titik/underscore)";
-    if (!formData.password) errors.password = "Password wajib diisi";
-    else if (formData.password.length < 8) errors.password = "Password minimal 8 karakter";
-    else if (formData.password.length > 256) errors.password = "Password maksimal 256 karakter";
-    if (formData.password !== formData.confirmPassword) errors.confirmPassword = "Konfirmasi password tidak cocok";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -77,7 +71,6 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
         pangkat: formData.pangkat.trim(),
         jabatan: formData.jabatan.trim(),
         username: formData.username.trim().toLowerCase(),
-        password: formData.password,
       });
 
       if ("error" in result) {
@@ -240,35 +233,6 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
                 />
                 {formErrors.username && <p className="text-sm text-danger">{formErrors.username}</p>}
                 <p className="text-label-sm text-text-tertiary">Huruf kecil, 3-32 karakter, boleh titik/underscore</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="password">Password *</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={e => setFormData(prev => ({ ...prev, password: e.target.value }))}
-                  placeholder="Masukkan password"
-                  error={formErrors.password}
-                  disabled={formLoading}
-                />
-                {formErrors.password && <p className="text-sm text-danger">{formErrors.password}</p>}
-                <p className="text-label-sm text-text-tertiary">Minimal 8 karakter</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword">Konfirmasi Password *</Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  value={formData.confirmPassword}
-                  onChange={e => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                  placeholder="Ulangi password"
-                  error={formErrors.confirmPassword}
-                  disabled={formLoading}
-                />
-                {formErrors.confirmPassword && <p className="text-sm text-danger">{formErrors.confirmPassword}</p>}
               </div>
 
               <Button type="submit" className="w-full" disabled={formLoading}>
