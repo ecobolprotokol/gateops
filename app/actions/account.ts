@@ -2,7 +2,7 @@
 
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { createAccount, updateAccount, changeAccountStatus, resetAccountPassword, getAccountList, getAccountById, setAccountPasskeyPolicy } from "@/server/domain/account";
+import { createAccount, updateAccount, changeAccountStatus, getAccountList, getAccountById, setAccountPasskeyPolicy } from "@/server/domain/account";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { type AccountInput } from "@/server/domain/account";
@@ -66,18 +66,6 @@ export async function changeAccountStatusAction(accountId: string, status: "AKTI
 
   revalidatePath("/pengelolaan/akun");
   return { success: true };
-}
-
-export async function resetAccountPasswordAction(accountId: string) {
-  const session = await getSession();
-  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
-  requirePermission(session.account, "account:reset_password");
-
-  const result = await resetAccountPassword(session.account, accountId);
-  if ("error" in result) return { error: result.error };
-
-  revalidatePath("/pengelolaan/akun");
-  return { tempPassword: result.tempPassword };
 }
 
 export async function setAccountPasskeyPolicyAction(accountId: string, required: boolean) {
