@@ -2,14 +2,13 @@ import { and, count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, withTransaction } from "../db";
 import { accounts } from "../db/schema";
-import { hashPassword } from "../auth/crypto";
+import { hashPassword, generateRegistrationToken } from "../auth/crypto";
 import { createSession } from "../auth/session";
 
 const setupSchema = z.object({
   code: z.string().min(1),
   nama: z.string().trim().min(3).max(100),
   username: z.string().trim().regex(/^[a-z][a-z0-9._]{2,31}$/),
-  password: z.string().min(1).max(256),
 });
 
 export async function hasActiveSuperAdmin(): Promise<boolean> {
@@ -36,7 +35,7 @@ export async function createInitialSuperAdmin(
   }
 
   const normalizedUsername = parsed.data.username.toLowerCase();
-  const passwordHash = await hashPassword(parsed.data.password);
+  const passwordHash = await hashPassword(generateRegistrationToken());
 
   try {
     const accountId = await withTransaction(async (tx) => {
