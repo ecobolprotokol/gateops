@@ -187,7 +187,7 @@ export async function setAccountPasskeyPolicy(actor: Account, accountId: string,
 export async function getAccountList(
   filters: {
     search?: string;
-    role?: "SUPER_ADMIN" | "KOMANDAN" | "ALL";
+    role?: "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT" | "ALL";
     status?: "AKTIF" | "NONAKTIF" | "ALL";
     page?: number;
     pageSize?: number;
@@ -196,7 +196,7 @@ export async function getAccountList(
   const { search, role = "ALL", status = "ALL", page = 1, pageSize = 25 } = filters;
   const db = getDb();
 
-  const conditions = [ne(accounts.role, "PERSONEL"), ne(accounts.role, "PERSIT")];
+  const conditions = [];
   if (search) {
     conditions.push(or(ilike(accounts.nama, `%${search}%`), ilike(accounts.username, `%${search}%`), ilike(accounts.nrp, `%${search}%`))!);
   }
