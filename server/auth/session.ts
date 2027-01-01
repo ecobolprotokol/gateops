@@ -3,7 +3,7 @@
 import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
-import { sessions, accounts, rateLimits, type Session, type Account } from "../db/schema";
+import { sessions, accounts, rateLimits, passkeys, type Session, type Account } from "../db/schema";
 import { hashToken, generateSessionToken, verifyPassword, hashPassword, generateTempPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
@@ -167,6 +167,12 @@ export async function verifyLogin(username: string, password: string, ip?: strin
 
   if (account.approvalStatus !== "DISETUJUI") {
     return { account, error: "Pendaftaran Anda menunggu persetujuan Super Admin." };
+  }
+
+  // Opt-in rollout: retain recovery and unenrolled account access.
+  if (process.env.PASSKEY_ONLY_ENROLLED === "true" && !account.mustChangePassword && account.role !== "SUPER_ADMIN") {
+    const [usedKey] = await db.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.accountId, account.id), sql`${passkeys.lastUsedAt} IS NOT NULL`)).limit(1);
+    if (usedKey) return { account, error: "Gunakan Passkey untuk masuk. Hubungi Super Admin jika kehilangan akses." };
   }
 
   await db.update(accounts).set({ failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() }).where(eq(accounts.id, account.id));
