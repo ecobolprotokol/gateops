@@ -11,6 +11,7 @@ import {
   getNewsById,
   markNewsRead,
   getUnreadNewsCount,
+  isAdminRole,
   type NewsInput,
 } from "@/server/domain/news";
 import { revalidatePath } from "next/cache";
@@ -45,10 +46,10 @@ export async function updateNewsAction(newsId: string, formData: FormData) {
 
   const data: Partial<NewsInput> = {
     title: formData.get("title") as string,
-    excerpt: (formData.get("excerpt") as string) || undefined,
+    excerpt: (formData.get("excerpt") as string) || null,
     content: formData.get("content") as string,
     audience: (formData.get("audience") as "SEMUA" | "PRAJURIT" | "ADMIN") || undefined,
-    expiresAt: (formData.get("expiresAt") as string) || undefined,
+    expiresAt: (formData.get("expiresAt") as string) || null,
   };
 
   const result = await updateNews(session.account, newsId, data);
@@ -99,6 +100,7 @@ export async function getNewsListAction(filters: {
 
   return getNewsList({
     ...filters,
+    published: isAdminRole(session.account.role) ? filters.published : "published",
     viewerAccountId: session.account.id,
     viewerRole: session.account.role,
   });
@@ -117,6 +119,8 @@ export async function markNewsReadAction(newsId: string) {
   if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
   requirePermission(session.account, "news:read");
 
+  const item = await getNewsById(newsId, session.account.id, session.account.role);
+  if (!item || !item.isPublished || (item.expiresAt && new Date(item.expiresAt) < new Date())) return { error: "Berita tidak tersedia." };
   await markNewsRead(session.account.id, newsId);
   return { success: true };
 }
