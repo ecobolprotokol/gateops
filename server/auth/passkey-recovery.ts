@@ -50,7 +50,7 @@ export async function finishPasskeyRecoveryRegistration(token: string, challenge
   if (!challenge) return false;
   const config = getPasskeyConfig();
   const verified = await verifyRegistrationResponse({
-    response, expectedChallenge: challenge, expectedOrigin: config.origin,
+    response, expectedChallenge: challenge, expectedOrigin: config.expectedOrigins,
     expectedRPID: config.rpID, requireUserVerification: true,
   });
   if (!verified.verified || !verified.registrationInfo) return false;

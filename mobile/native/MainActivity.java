@@ -34,6 +34,7 @@ import android.widget.LinearLayout.LayoutParams;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.WebSettingsCompat;\nimport androidx.webkit.WebViewFeature;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -121,6 +122,16 @@ public class MainActivity extends Activity {
         web.getSettings().setSupportMultipleWindows(false);
         web.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setGeolocationEnabled(true);
+
+        // Bridge WebAuthn requests from this first-party WebView to Android
+        // Credential Manager. The relying-party domain must publish
+        // /.well-known/assetlinks.json for this APK signing certificate.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            WebSettingsCompat.setWebAuthenticationSupport(
+                web.getSettings(),
+                WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
+            );
+        }
 
         // Enable WebView caching for faster subsequent loads and offline resilience
         web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);

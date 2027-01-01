@@ -90,3 +90,16 @@ Hasil: `mobile/android/app/build/outputs/apk/release/gateops-release.apk`
 - Instal APK baru di atas versi lama (`adb install -r gateops-release.apk`); data dan sesi pengguna dipertahankan.
 
 Jangan commit keystore, password, atau token. APK debug (`assembleDebug`) menggunakan debug keystore per-mesin dan **tidak cocok** untuk update rilis — gunakan hanya untuk pengujian.
+
+## Passkey Android WebView
+
+Android WebView memakai Android Credential Manager melalui AndroidX WebKit (WebAuthn WebView support). Kode mengaktifkan fitur ini hanya jika WebView provider perangkat mendukung `WEB_AUTHENTICATION`; pada perangkat lama tombol Passkey akan tetap memerlukan Chrome/PWA.
+
+**Wajib sebelum Passkey dapat dipakai di APK:**
+1. Gunakan sertifikat signing release yang sama untuk semua pembaruan APK.
+2. Ambil SHA-256 fingerprint sertifikat APK release (format `AA:BB:...`) dari ringkasan job GitHub Actions **Android release APK**; workflow release sekarang menampilkan fingerprint signing di Step Summary.
+3. Tambahkan fingerprint tersebut ke environment Vercel `PASSKEY_ANDROID_CERT_SHA256`. Jika ada beberapa sertifikat (misalnya key lama dan key baru saat rotasi), pisahkan dengan koma.
+4. Pastikan `PASSKEY_ORIGIN=https://yonzipur.vercel.app`.
+5. Verifikasi `https://yonzipur.vercel.app/.well-known/assetlinks.json` menampilkan package `com.gateops.mobile` dan fingerprint release yang tepat.
+
+Server akan menerima origin WebAuthn Android hanya jika hash sertifikatnya tercantum di `PASSKEY_ANDROID_CERT_SHA256`. Jangan memasukkan fingerprint debug/sertifikat yang tidak dipercaya ke konfigurasi produksi. Passkey yang dibuat di Chrome/PWA dan APK akan berbagi RP ID yang sama setelah Digital Asset Links terpasang.

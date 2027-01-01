@@ -51,7 +51,7 @@ async function verifyPasskeyAssertion(challengeId: string, binding: string, resp
   if ((accountId === null || response.response.userHandle != null) && response.response.userHandle !== Buffer.from(passkeyUserHandle(account.id)).toString("base64url")) return false;
   const config = getPasskeyConfig();
   const result = await verifyAuthenticationResponse({
-    response, expectedChallenge: challenge, expectedOrigin: config.origin,
+    response, expectedChallenge: challenge, expectedOrigin: config.expectedOrigins,
     expectedRPID: config.rpID, requireUserVerification: true,
     credential: {
       id: key.id, publicKey: new Uint8Array(Buffer.from(key.publicKey, "base64url")),

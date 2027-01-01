@@ -48,7 +48,7 @@ export async function finishPasskeyRegistration(challengeId: string, response: R
   if (!challenge) return false;
   const config = getPasskeyConfig();
   const result = await verifyRegistrationResponse({
-    response, expectedChallenge: challenge, expectedOrigin: config.origin,
+    response, expectedChallenge: challenge, expectedOrigin: config.expectedOrigins,
     expectedRPID: config.rpID, requireUserVerification: true,
   });
   if (!result.verified || !result.registrationInfo) return false;

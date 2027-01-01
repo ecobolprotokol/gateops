@@ -62,6 +62,20 @@ if (existsSync(buildGradlePath)) {
     console.log("[prepare] androidx.core already present in build.gradle");
   }
 
+  // --- 2b. Enable Android WebAuthn in WebView via Credential Manager -------
+  const webAuthnDependencies = [
+    'implementation "androidx.webkit:webkit:1.14.0"',
+    'implementation "androidx.credentials:credentials:1.6.0"',
+    'implementation "androidx.credentials:credentials-play-services-auth:1.6.0"',
+  ];
+  for (const dependency of webAuthnDependencies) {
+    const coordinate = dependency.match(/"([^"]+)"/)[1];
+    if (!gradle.includes(coordinate)) {
+      gradle = gradle.replace("dependencies {", `dependencies {\n            ${dependency}`, 1);
+      console.log(`[prepare] added ${coordinate}`);
+    }
+  }
+
   // --- 3. Rename output APK to "gateops" ----------------------------------
   if (!gradle.includes('archivesBaseName')) {
     gradle = gradle.replace(

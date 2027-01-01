@@ -47,10 +47,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           ls -la android/app/release.keystore
-          keytool -list -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" 2>&1 | head -5
+          FINGERPRINT=$(keytool -list -v -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F': ' '/SHA256:/{print $2; exit}')
+          echo "Release signing SHA-256: `$FINGERPRINT`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release certificate fingerprint recorded in workflow summary."
       - name: Build release APK
         working-directory: mobile/android
         env:
