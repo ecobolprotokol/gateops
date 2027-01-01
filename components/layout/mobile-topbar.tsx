@@ -30,7 +30,7 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/80 px-4 backdrop-blur-[20px] md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-white px-4 md:hidden">
         <Link href="/" className="text-base font-semibold tracking-tight">
           Yonzipur 9/LLB
         </Link>
