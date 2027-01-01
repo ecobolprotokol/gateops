@@ -85,6 +85,7 @@ export async function updateNews(
   newsId: string,
   data: Partial<NewsInput>
 ): Promise<SafeNews> {
+  data = newsSchema.partial().parse(data);
   return withTransaction(async (tx) => {
     const existing = await tx.select().from(news).where(eq(news.id, newsId)).limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Berita tidak ditemukan.");
@@ -187,7 +188,11 @@ export async function getNewsList(
   } = filters;
   const db = getDb();
 
-  const conditions = [or(isNull(news.expiresAt), gte(news.expiresAt, new Date()))];
+  const conditions = [];
+  if (!isAdminRole(viewerRole) || published === "published") conditions.push(or(isNull(news.expiresAt), gte(news.expiresAt, new Date())));
+  if (!isAdminRole(viewerRole)) {
+    conditions.push(ne(news.audience, "ADMIN"), eq(news.isPublished, true));
+  }
 
   if (search) {
     conditions.push(or(ilike(news.title, `%${search}%`), ilike(news.content, `%${search}%`))!);
@@ -282,7 +287,7 @@ export async function getNewsById(
   const isAuthor = !!viewerAccountId && viewerAccountId === item.authorAccountId;
   const audienceOk = isAdmin || item.audience !== "ADMIN";
   const canSeeContent = item.isPublished || isAdmin || isAuthor;
-  if (!canSeeContent || !audienceOk) return null;
+  if (!canSeeContent || !audienceOk || (!isAdmin && item.expiresAt && item.expiresAt < new Date())) return null;
 
   let isRead = false;
   if (viewerAccountId) {
@@ -309,6 +314,7 @@ export async function getUnreadNewsCount(
     eq(news.isPublished, true),
     or(isNull(news.expiresAt), gte(news.expiresAt, new Date())),
   ];
+  if (!isAdminRole(viewerRole)) conditions.push(ne(news.audience, "ADMIN"));
   if (audienceFilter !== "ALL") {
     conditions.push(eq(news.audience, audienceFilter));
   } else if (!isAdminRole(viewerRole)) {
