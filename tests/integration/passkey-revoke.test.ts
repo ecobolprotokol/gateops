@@ -21,7 +21,7 @@ describe("Passkey revocation database protection", () => {
   });
   afterEach(async () => {
     if (!account) return;
-    await getDb().delete(auditLogs).where(eq(auditLogs.actorAccountId, account.id));
+    // Audit logs are append-only; retain the test event, scoped by unique account ID.
     await getDb().delete(accounts).where(eq(accounts.id, account.id));
   });
   async function addKey(id: string) {
