@@ -10,6 +10,7 @@ import { redirectAfterPasskeyLogin } from "@/app/actions/auth";
 export default function LoginPage() {
   const [supported, setSupported] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [username, setUsername] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [deferredPrompt, setDeferredPrompt] = React.useState<Event | null>(null);
   const [installable, setInstallable] = React.useState(false);
@@ -55,7 +56,7 @@ export default function LoginPage() {
         if (!res.ok) throw new Error(data.error || "Login Passkey gagal.");
         return data;
       };
-      const { options, challengeId } = await post({ action: "options" });
+      const { options, challengeId } = await post({ action: "options", username });
       const response = await startAuthentication({ optionsJSON: options });
       await post({ action: "verify", challengeId, response });
       await redirectAfterPasskeyLogin();
@@ -78,7 +79,22 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           {error && <div className="mb-4 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger" role="alert">{error}</div>}
-          <Button type="button" className="w-full" disabled={!supported || loading} onClick={login}>
+          <label htmlFor="passkey-username" className="mb-2 block text-sm font-medium">Username akun</label>
+          <input
+            id="passkey-username"
+            name="username"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+            placeholder="Masukkan username"
+            className="mb-3 h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-accent"
+            required
+            maxLength={32}
+          />
+          <Button type="button" className="w-full" disabled={!supported || loading || !/^[a-z][a-z0-9._]{2,31}$/i.test(username.trim())} onClick={login}>
             {loading ? "Memverifikasi Passkey..." : "Masuk dengan Passkey"}
           </Button>
           {!supported && <p className="mt-3 text-center text-xs text-text-secondary">Browser ini belum mendukung Passkey. Gunakan browser modern pada perangkat Anda.</p>}
