@@ -7,10 +7,25 @@ import { createSession } from "./session";
 import { getPasskeyConfig, passkeyUserHandle } from "./passkey-config";
 import { storePasskeyChallenge, consumePasskeyChallenge } from "./passkey-challenges";
 
-export async function beginPasskeyAuthentication(binding: string) {
+export async function beginPasskeyAuthentication(binding: string, username: string) {
+  const normalizedUsername = username.trim().toLowerCase();
+  if (!/^[a-z][a-z0-9._]{2,31}$/.test(normalizedUsername)) return null;
+  const db = getDb();
+  const [account] = await db.select({
+    id: accounts.id, status: accounts.status, approvalStatus: accounts.approvalStatus,
+    mustChangePassword: accounts.mustChangePassword,
+  }).from(accounts).where(eq(accounts.username, normalizedUsername)).limit(1);
+  if (!account || account.status !== "AKTIF" || account.approvalStatus !== "DISETUJUI" || account.mustChangePassword) return null;
+  const keys = await db.select({
+    id: passkeys.id, transports: passkeys.transports,
+  }).from(passkeys).where(eq(passkeys.accountId, account.id));
+  if (!keys.length) return null;
   const config = getPasskeyConfig();
   const options = await generateAuthenticationOptions({
     rpID: config.rpID, userVerification: "required",
+    allowCredentials: keys.map(key => ({
+      id: key.id, transports: key.transports as AuthenticatorTransportFuture[],
+    })),
   });
   const challengeId = await storePasskeyChallenge(options.challenge, "authentication", binding, null);
   return { challengeId, options };
