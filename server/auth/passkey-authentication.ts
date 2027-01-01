@@ -19,7 +19,26 @@ export async function beginPasskeyAuthentication(binding: string) {
 export async function finishPasskeyAuthentication(
   challengeId: string, binding: string, response: AuthenticationResponseJSON,
 ) {
-  const challenge = await consumePasskeyChallenge(challengeId, "authentication", binding, null);
+  return verifyPasskeyAssertion(challengeId, binding, response, null);
+}
+
+export async function beginPasskeyReauthentication(sessionId: string, accountId: string, operation: string) {
+  const keys = await getDb().select().from(passkeys).where(eq(passkeys.accountId, accountId));
+  if (!keys.length) return null;
+  const options = await generateAuthenticationOptions({
+    rpID: getPasskeyConfig().rpID, userVerification: "required",
+    allowCredentials: keys.map(key => ({ id: key.id, transports: key.transports as AuthenticatorTransportFuture[] })),
+  });
+  const challengeId = await storePasskeyChallenge(options.challenge, "authentication", JSON.stringify([sessionId, operation]), accountId);
+  return { challengeId, options };
+}
+
+export async function finishPasskeyReauthentication(sessionId: string, accountId: string, operation: string, challengeId: string, response: AuthenticationResponseJSON) {
+  return verifyPasskeyAssertion(challengeId, JSON.stringify([sessionId, operation]), response, accountId);
+}
+
+async function verifyPasskeyAssertion(challengeId: string, binding: string, response: AuthenticationResponseJSON, accountId: string | null) {
+  const challenge = await consumePasskeyChallenge(challengeId, "authentication", binding, accountId);
   if (!challenge) return false;
   const db = getDb();
   const [row] = await db.select({ key: passkeys, account: accounts }).from(passkeys)
@@ -27,8 +46,9 @@ export async function finishPasskeyAuthentication(
     .where(eq(passkeys.id, response.id)).limit(1);
   if (!row) return false;
   const { key, account } = row;
+  if (accountId !== null && account.id !== accountId) return false;
   if (account.status !== "AKTIF" || account.approvalStatus !== "DISETUJUI" || account.mustChangePassword) return false;
-  if (response.response.userHandle !== Buffer.from(passkeyUserHandle(account.id)).toString("base64url")) return false;
+  if ((accountId === null || response.response.userHandle != null) && response.response.userHandle !== Buffer.from(passkeyUserHandle(account.id)).toString("base64url")) return false;
   const config = getPasskeyConfig();
   const result = await verifyAuthenticationResponse({
     response, expectedChallenge: challenge, expectedOrigin: config.origin,
@@ -51,6 +71,6 @@ export async function finishPasskeyAuthentication(
     eq(accounts.approvalStatus, "DISETUJUI"), eq(accounts.mustChangePassword, false),
   )).limit(1);
   if (!active) return false;
-  await createSession(account.id);
+  if (accountId === null) await createSession(account.id);
   return true;
 }
