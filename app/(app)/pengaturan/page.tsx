@@ -69,7 +69,7 @@ export default async function SettingsPage() {
                 <p>{key.deviceType === "multiDevice" ? "Multi-perangkat" : "Perangkat tunggal"} · {key.backedUp ? "Dicadangkan" : "Belum dicadangkan"}</p>
                 <p>Terdaftar: {formatDateTime(key.createdAt)}</p>
                 <p>Terakhir digunakan: {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "Belum pernah"}</p>
-                <PasskeyRevoke credentialId={key.id} />
+                {keys.length > 1 ? <PasskeyRevoke credentialId={key.id} /> : <p className="text-text-secondary">Passkey terakhir dilindungi. Daftarkan Passkey tambahan sebelum mencabutnya.</p>}
               </div>
             ))}
             <PasskeyEnrollment />
