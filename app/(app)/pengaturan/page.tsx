@@ -2,7 +2,6 @@
 import { eq, desc } from "drizzle-orm";
 import { getDb, passkeys } from "@/server/db";
 import { formatDateTime } from "@/lib/format";
-import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { getSession } from "@/server/auth/session";
 import { PasskeyEnrollment } from "@/components/passkey-enrollment";
@@ -46,16 +45,6 @@ export default async function SettingsPage() {
               </div>
             )}
           </div>
-        </CardContent></Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Ganti Password</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button asChild>
-            <a href="/ganti-password">Ubah Password</a>
-          </Button>
         </CardContent></Card>
 
       {!session.account.mustChangePassword && (

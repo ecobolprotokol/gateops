@@ -4,7 +4,7 @@ import { eq, and, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "../db";
 import { sessions, accounts, rateLimits, passkeys, type Session, type Account } from "../db/schema";
-import { hashToken, generateSessionToken, verifyPassword, hashPassword, generateTempPassword, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
+import { hashToken, generateSessionToken, SESSION_DURATION_MS, IDLE_TIMEOUT_MS, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
 export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto";
 
@@ -197,44 +197,3 @@ async function handleFailedLogin(accountId: string): Promise<void> {
   }).where(eq(accounts.id, accountId));
 }
 
-export async function changePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
-  const db = getDb();
-  const result = await db.select({ passwordHash: accounts.passwordHash }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
-  const account = result[0];
-
-  if (!account) return { success: false, error: "Akun tidak ditemukan." };
-
-  const valid = await verifyPassword(currentPassword, account.passwordHash);
-  if (!valid) return { success: false, error: "Password lama tidak benar." };
-
-  if (currentPassword === newPassword) return { success: false, error: "Password baru harus berbeda dari password lama." };
-
-  const newHash = await hashPassword(newPassword);
-  await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: false, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeOtherSessions(accountId, currentSessionId);
-
-  return { success: true };
-}
-
-export async function forceChangePassword(accountId: string, currentPassword: string, newPassword: string, currentSessionId: string): Promise<{ success: boolean; error?: string }> {
-  const db = getDb();
-  const result = await db.select({ passwordHash: accounts.passwordHash, mustChangePassword: accounts.mustChangePassword }).from(accounts).where(eq(accounts.id, accountId)).limit(1);
-  const account = result[0];
-  if (!account) return { success: false, error: "Akun tidak ditemukan." };
-  if (!account.mustChangePassword) return { success: false, error: "Akun tidak sedang diwajibkan mengganti password." };
-  if (!(await verifyPassword(currentPassword, account.passwordHash))) return { success: false, error: "Password lama tidak benar." };
-  if (currentPassword === newPassword) return { success: false, error: "Password baru harus berbeda dari password lama." };
-  const newHash = await hashPassword(newPassword);
-  await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: false, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeOtherSessions(accountId, currentSessionId);
-  return { success: true };
-}
-
-export async function resetPasswordByAdmin(accountId: string): Promise<{ tempPassword: string }> {
-  const tempPassword = generateTempPassword();
-  const newHash = await hashPassword(tempPassword);
-  const db = getDb();
-  await db.update(accounts).set({ passwordHash: newHash, mustChangePassword: true, updatedAt: new Date() }).where(eq(accounts.id, accountId));
-  await revokeAllSessions(accountId);
-  return { tempPassword };
-}

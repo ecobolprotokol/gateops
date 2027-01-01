@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
-import { beginPasskeyRegistration, finishPasskeyRegistration, beginRegistrationReauthentication, authorizeRegistrationWithPasskey } from "@/server/auth/passkey-registration";
+import { finishPasskeyRegistration, beginRegistrationReauthentication, authorizeRegistrationWithPasskey } from "@/server/auth/passkey-registration";
 
 export const runtime = "nodejs";
 
@@ -28,10 +28,7 @@ export async function POST(request: Request) {
       const result = await authorizeRegistrationWithPasskey(body.challengeId, body.response as AuthenticationResponseJSON);
       return result ? reply(result) : reply({ error: "Autentikasi ulang gagal." }, 403);
     }
-    if (body.action === "options" && typeof body.password === "string" && body.password.length <= 1024) {
-      const result = await beginPasskeyRegistration(body.password);
-      return result ? reply(result) : reply({ error: "Registrasi tidak diizinkan." }, 403);
-    }
+    if (body.action === "options") return reply({ error: "Pendaftaran awal harus melalui pemulihan Passkey oleh Super Admin." }, 403);
     if (body.action === "verify" && typeof body.challengeId === "string" && body.response && typeof body.response === "object") {
       const verified = await finishPasskeyRegistration(body.challengeId, body.response as RegistrationResponseJSON);
       return verified ? reply({ verified: true }) : reply({ error: "Verifikasi passkey gagal." }, 400);

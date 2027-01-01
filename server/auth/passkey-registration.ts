@@ -6,18 +6,8 @@ import { beginPasskeyReauthentication, finishPasskeyReauthentication } from "./p
 import { eq } from "drizzle-orm";
 import { getDb, passkeys } from "../db";
 import { getSession, checkRateLimit } from "./session";
-import { verifyPassword } from "./crypto";
 import { getPasskeyConfig, passkeyUserHandle } from "./passkey-config";
 import { storePasskeyChallenge, consumePasskeyChallenge } from "./passkey-challenges";
-
-export async function beginPasskeyRegistration(password: string) {
-  const current = await getSession();
-  if (!current || current.account.mustChangePassword) return null;
-  const { account } = current;
-  const limit = await checkRateLimit("passkey-enroll:" + account.id, 5);
-  if (!limit.allowed || !(await verifyPassword(password, account.passwordHash))) return null;
-  return registrationOptions(current);
-}
 
 export async function beginRegistrationReauthentication() {
   const current = await getSession();

@@ -57,6 +57,13 @@
       "when": 1798738000000,
       "tag": "0007_passkey_recovery_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798799000000,
+      "tag": "0008_enforce_passkey_only",
+      "breakpoints": true
     }
   ]
 }

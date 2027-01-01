@@ -3,7 +3,7 @@
 import { eq, and, or, ilike, desc, asc, count, ne, isNotNull, isNull } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, activities, sessions, passkeys, authChallenges, passkeyRecoveryTokens, type Account, type NewAccount } from "../db/schema";
-import { hashPassword, verifyPassword, generateTempPassword, generateRegistrationToken, hashToken } from "../auth/crypto";
+import { hashPassword, generateRegistrationToken, hashToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
 
@@ -129,36 +129,6 @@ export async function changeAccountStatus(actor: Account, accountId: string, sta
 
     const updated = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
     return updated[0];
-  });
-}
-
-export async function resetAccountPassword(actor: Account, accountId: string): Promise<{ tempPassword: string }> {
-  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword || actor.id === accountId) throw new Error("FORBIDDEN");
-  return withTransaction(async (tx) => {
-    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("update").limit(1);
-    if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
-    // Account recovery is an assisted flow for non-admin accounts only. Protect
-    // Super Admin credentials from being reset through the ordinary account UI.
-    if (existing[0].role === "SUPER_ADMIN") throw new Error("FORBIDDEN:Pemulihan akun Super Admin harus melalui prosedur darurat terpisah.");
-
-    const tempPassword = generateTempPassword();
-    const passwordHash = await hashPassword(tempPassword);
-    const now = new Date();
-
-    await tx.update(accounts).set({
-      passwordHash,
-      mustChangePassword: true,
-      passkeyRequired: false,
-      failedLoginCount: 0,
-      lockedUntil: null,
-      updatedAt: now,
-    }).where(eq(accounts.id, accountId));
-    await tx.update(sessions).set({ revokedAt: now }).where(eq(sessions.accountId, accountId));
-    const revokedPasskeys = await tx.delete(passkeys).where(eq(passkeys.accountId, accountId)).returning({ id: passkeys.id });
-    await tx.delete(authChallenges).where(eq(authChallenges.accountId, accountId));
-    await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, { revokedPasskeyCount: revokedPasskeys.length });
-
-    return { tempPassword };
   });
 }
 
