@@ -4,7 +4,6 @@ import { NextResponse } from "next/server";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb, passkeys, auditLogs, accounts } from "@/server/db";
 import { getSession, checkRateLimit } from "@/server/auth/session";
-import { verifyPassword } from "@/server/auth/crypto";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
 
 export const runtime = "nodejs";
@@ -26,6 +25,7 @@ export async function POST(request: Request) {
     const limit = await checkRateLimit("passkey-revoke:" + current.account.id, 5);
     if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
     const operation = JSON.stringify(["revoke", body.id]);
+    let reauthenticated = false;
     if (body.action === "reauth-options") {
       const result = await beginPasskeyReauthentication(current.session.id, current.account.id, operation);
       return result ? reply(result) : reply({ error: "Autentikasi ulang tidak diizinkan." }, 403);
@@ -33,13 +33,14 @@ export async function POST(request: Request) {
     if (body.action === "reauth-verify") {
       if (typeof body.challengeId !== "string" || !body.response || typeof body.response !== "object") return reply({ error: "Permintaan tidak valid." }, 400);
       if (!(await finishPasskeyReauthentication(current.session.id, current.account.id, operation, body.challengeId, body.response as AuthenticationResponseJSON))) return reply({ error: "Autentikasi ulang gagal." }, 403);
+      reauthenticated = true;
     } else {
-      if (body.action !== undefined || typeof body.password !== "string" || !body.password || body.password.length > 1024) return reply({ error: "Permintaan tidak valid." }, 400);
-      if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
+      return reply({ error: "Autentikasi ulang dengan Passkey wajib dilakukan." }, 403);
     }
+    if (!reauthenticated) return reply({ error: "Autentikasi ulang wajib dilakukan." }, 403);
     const removed = await getDb().transaction(async (tx) => {
       // Serialize self-revocations for this account before counting credentials.
-      const [account] = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, current.account.id), eq(accounts.passwordHash, current.account.passwordHash), eq(accounts.mustChangePassword, false), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))).for("update");
+      const [account] = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, current.account.id), eq(accounts.mustChangePassword, false), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))).for("update");
       if (!account) return "denied" as const;
       const keys = await tx.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.accountId, account.id)).limit(2);
       if (keys.length === 1 && keys[0].id === body.id) return "last" as const;
