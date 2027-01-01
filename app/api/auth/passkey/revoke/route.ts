@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { getDb, passkeys } from "@/server/db";
+import { getDb, passkeys, auditLogs } from "@/server/db";
 import { getSession, checkRateLimit } from "@/server/auth/session";
 import { verifyPassword } from "@/server/auth/crypto";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
@@ -24,7 +24,21 @@ export async function POST(request: Request) {
     const limit = await checkRateLimit("passkey-revoke:" + current.account.id);
     if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
     if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
-    const removed = await getDb().delete(passkeys).where(and(eq(passkeys.id, body.id), eq(passkeys.accountId, current.account.id))).returning({ id: passkeys.id });
+    const removed = await getDb().transaction(async (tx) => {
+      const rows = await tx.delete(passkeys).where(and(eq(passkeys.id, body.id), eq(passkeys.accountId, current.account.id))).returning({ id: passkeys.id });
+      if (rows.length) {
+        await tx.insert(auditLogs).values({
+          actorAccountId: current.account.id,
+          actorRole: current.account.role,
+          actorUsername: current.account.username,
+          action: "PASSKEY_REVOKED",
+          objectType: "account",
+          objectId: current.account.id,
+          metadata: { revokedPasskeyCount: rows.length },
+        });
+      }
+      return rows;
+    });
     return removed.length ? reply({ revoked: true }) : reply({ error: "Passkey tidak ditemukan." }, 404);
   } catch {
     return reply({ error: "Pencabutan passkey gagal." }, 400);
