@@ -7,7 +7,12 @@ import { createSession } from "./session";
 import { getPasskeyConfig, passkeyUserHandle } from "./passkey-config";
 import { storePasskeyChallenge, consumePasskeyChallenge } from "./passkey-challenges";
 
-export async function beginPasskeyAuthentication(binding: string, username: string) {
+export async function beginPasskeyAuthentication(binding: string, username?: string) {
+  if (username === undefined) {
+    const options = await generateAuthenticationOptions({ rpID: getPasskeyConfig().rpID, userVerification: "required" });
+    const challengeId = await storePasskeyChallenge(options.challenge, "authentication", binding, null);
+    return { challengeId, options };
+  }
   const normalizedUsername = username.trim().toLowerCase();
   if (!/^[a-z][a-z0-9._]{2,31}$/.test(normalizedUsername)) return null;
   const db = getDb();
