@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const body = JSON.parse(raw);
     const jar = await cookies();
     const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    if (body?.action === "options" && typeof body.username === "string") {
+    if (body?.action === "options" && (body.username === undefined || typeof body.username === "string")) {
       if (!(await checkRateLimit("passkey-options:" + ip)).allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
       const binding = randomBytes(32).toString("base64url");
       const result = await beginPasskeyAuthentication(binding, body.username);
