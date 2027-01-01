@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { getSession } from "@/server/auth/session";
+import { PasskeyEnrollment } from "@/components/passkey-enrollment";
 import { LogoutButton } from "@/components/logout-button";
 
 export default async function SettingsPage() {
@@ -51,6 +52,13 @@ export default async function SettingsPage() {
             <a href="/ganti-password">Ubah Password</a>
           </Button>
         </CardContent></Card>
+
+      {!session.account.mustChangePassword && (
+        <Card>
+          <CardHeader><CardTitle>Keamanan Passkey</CardTitle></CardHeader>
+          <CardContent><PasskeyEnrollment /></CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
