@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardDescription, CardContent } from "@/components/ui/card";
-import { loginAction } from "@/app/actions/auth";
+import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import { loginAction, redirectAfterPasskeyLogin } from "@/app/actions/auth";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [passkeySupported, setPasskeySupported] = React.useState(false);
+  React.useEffect(() => { setPasskeySupported(browserSupportsWebAuthn()); }, []);
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState("");
@@ -63,6 +66,29 @@ export default function LoginPage() {
       setDeferredPrompt(null);
       setIsInstallable(false);
     }
+  };
+
+  const handlePasskey = async () => {
+    setError("");
+    setLoading(true);
+    try {
+      const post = async (body: object) => {
+        const res = await fetch("/api/auth/passkey/login", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Login passkey gagal.");
+        return data;
+      };
+      const { options, challengeId } = await post({ action: "options" });
+      const response = await startAuthentication({ optionsJSON: options });
+      await post({ action: "verify", challengeId, response });
+    } catch {
+      setError("Login passkey gagal atau dibatalkan. Coba lagi atau gunakan password.");
+      setLoading(false);
+      return;
+    }
+    await redirectAfterPasskeyLogin();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -167,6 +193,11 @@ export default function LoginPage() {
                 {loading ? "Memeriksa akun..." : "Masuk"}
               </Button>
             </form>
+            {passkeySupported && (
+              <Button type="button" variant="outline" className="mt-3 w-full" disabled={loading} onClick={handlePasskey}>
+                Masuk dengan Passkey
+              </Button>
+            )}
 
             <div className="mt-5 space-y-3 border-t border-border pt-4">
               <p className="text-xs font-medium text-text-secondary">Pasang aplikasi</p>
