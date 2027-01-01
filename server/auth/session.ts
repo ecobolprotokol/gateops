@@ -11,7 +11,7 @@ export { hashPassword, LOCKOUT_DURATION_MS, MAX_FAILED_ATTEMPTS } from "./crypto
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const RATE_LIMIT_MAX_ATTEMPTS = 300;
 
-export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; retryAfter?: number }> {
+export async function checkRateLimit(ip: string, maxAttempts = RATE_LIMIT_MAX_ATTEMPTS): Promise<{ allowed: boolean; retryAfter?: number }> {
   const db = getDb();
   const now = new Date();
   const nextExpiresAt = new Date(now.getTime() + RATE_LIMIT_WINDOW_MS);
@@ -31,7 +31,7 @@ export async function checkRateLimit(ip: string): Promise<{ allowed: boolean; re
     },
   }).returning({ count: rateLimits.count, expiresAt: rateLimits.expiresAt });
 
-  if (entry.count <= RATE_LIMIT_MAX_ATTEMPTS) return { allowed: true };
+  if (entry.count <= maxAttempts) return { allowed: true };
 
   const retryAfter = Math.max(1, Math.ceil((entry.expiresAt.getTime() - now.getTime()) / 1000));
   return { allowed: false, retryAfter };
