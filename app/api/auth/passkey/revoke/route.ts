@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { getDb, passkeys } from "@/server/db";
+import { getSession, checkRateLimit } from "@/server/auth/session";
+import { verifyPassword } from "@/server/auth/crypto";
+import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
+
+export const runtime = "nodejs";
+
+function reply(body: object, status = 200) {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request) {
+  try {
+    if (!isTrustedPasskeyOrigin(request)) return reply({ error: "Origin tidak diizinkan." }, 403);
+    if (!request.headers.get("content-type")?.startsWith("application/json")) return reply({ error: "Format tidak valid." }, 415);
+    const raw = await request.text();
+    if (raw.length > 8192) return reply({ error: "Permintaan terlalu besar." }, 413);
+    const body = JSON.parse(raw);
+    if (!body || typeof body.id !== "string" || !body.id || body.id.length > 2048 || typeof body.password !== "string" || !body.password || body.password.length > 1024) return reply({ error: "Permintaan tidak valid." }, 400);
+    const current = await getSession();
+    if (!current || current.account.mustChangePassword) return reply({ error: "Akses ditolak." }, 403);
+    const limit = await checkRateLimit("passkey-revoke:" + current.account.id);
+    if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
+    if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
+    const removed = await getDb().delete(passkeys).where(and(eq(passkeys.id, body.id), eq(passkeys.accountId, current.account.id))).returning({ id: passkeys.id });
+    return removed.length ? reply({ revoked: true }) : reply({ error: "Passkey tidak ditemukan." }, 404);
+  } catch {
+    return reply({ error: "Pencabutan passkey gagal." }, 400);
+  }
+}
