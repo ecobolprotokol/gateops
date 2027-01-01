@@ -22,7 +22,7 @@ export function PasskeyPolicyControl({ accountId, required, canEnable }: {
     setMessage("");
     try {
       const result = await setAccountPasskeyPolicyAction(accountId, next);
-      if (!result.success) {
+      if (!("success" in result) || !result.success) {
         setMessage(result.error || "Gagal mengubah kebijakan.");
         return;
       }
