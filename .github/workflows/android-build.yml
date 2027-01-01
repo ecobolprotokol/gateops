@@ -66,6 +66,39 @@ jobs:
       - name: Verify APK signing certificate
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/gateops-debug.apk
+      - name: Verify APK certificate against Vercel assetlinks
+        env:
+          EXPECTED_SHA256: "8F:11:81:4C:FC:72:C8:77:EE:A2:20:81:27:BC:D9:5B:57:B9:5E:56:47:2D:E0:A0:C8:21:DB:9B:C6:EA:A9:8C"
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/gateops-debug.apk
+          HEADERS="$(mktemp)"
+          BODY="$(mktemp)"
+          trap 'rm -f "$HEADERS" "$BODY"' EXIT
+          STATUS=$(curl --fail --silent --show-error -D "$HEADERS" -o "$BODY" -w '%{http_code}' \
+            https://yonzipur.vercel.app/.well-known/assetlinks.json)
+          test "$STATUS" = "200"
+          if grep -qi '^location:' "$HEADERS"; then
+            echo "::error::assetlinks.json redirected unexpectedly"
+            exit 1
+          fi
+          jq -e '
+            length > 0 and
+            all(.[];
+              .target.package_name == "com.gateops.mobile" and
+              (.relation | index("delegate_permission/common.handle_all_urls")) and
+              (.relation | index("delegate_permission/common.get_login_creds"))
+            )
+          ' "$BODY" > /dev/null
+          APK_SHA256_HEX="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" \
+            | awk '/certificate SHA-256 digest:/ {print $NF; exit}' \
+            | tr '[:lower:]' '[:upper:]' | tr -d ':')"
+          APK_SHA256="$(printf '%s' "$APK_SHA256_HEX" | sed -E 's/(.{2})/&:/g; s/:$//')"
+          echo "APK SHA-256: $APK_SHA256"
+          test "$APK_SHA256" = "$EXPECTED_SHA256"
+          jq -e --arg fp "$APK_SHA256" \
+            'any(.[]; .target.sha256_cert_fingerprints | index($fp))' "$BODY" > /dev/null
+          echo "APK certificate matches expected fingerprint and Vercel assetlinks"
       - uses: actions/upload-artifact@v4
         with:
           name: gateops-debug-apk
