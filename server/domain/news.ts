@@ -2,7 +2,7 @@
 
 import { eq, and, or, ilike, desc, count, isNull, gte, ne, inArray } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
-import { accounts, news, newsReads, type Account, type NewNews, type News } from "../db/schema";
+import { accounts, news, newsReads, newsMedia, type Account, type NewNews, type News } from "../db/schema";
 import { createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
 
@@ -25,6 +25,8 @@ export type SafeNews = Omit<NewNews, never> & {
   authorRole: string;
   isRead: boolean;
   readerCount?: number;
+  hasCover?: boolean;
+  hasAttachment?: boolean;
 };
 
 function toSafeNews(item: News & { authorNama?: string; authorRole?: string; isRead?: boolean }): SafeNews {
@@ -266,6 +268,13 @@ export async function getNewsList(
     isRead: readSet.has(r.id),
   }));
 
+  if (rows.length) {
+    const media = await db.select({newsId: newsMedia.newsId, kind: newsMedia.kind}).from(newsMedia).where(inArray(newsMedia.newsId, rows.map(r => r.id)));
+    for (const item of data) {
+      item.hasCover = media.some(m => m.newsId === item.id && m.kind === "cover");
+      item.hasAttachment = media.some(m => m.newsId === item.id && m.kind === "attachment");
+    }
+  }
   if (isAdminRole(viewerRole) && rows.length > 0) {
     const counts = await db.select({ newsId: newsReads.newsId, total: count() })
       .from(newsReads)
@@ -320,7 +329,8 @@ export async function getNewsById(
     isRead = read.length > 0;
   }
 
-  return toSafeNews({ ...item, authorNama: item.authorNama ?? "", authorRole: item.authorRole ?? "", isRead });
+  const media = await db.select({kind: newsMedia.kind}).from(newsMedia).where(eq(newsMedia.newsId,id));
+  return {...toSafeNews({ ...item, authorNama: item.authorNama ?? "", authorRole: item.authorRole ?? "", isRead }), hasCover: media.some(m=>m.kind==="cover"), hasAttachment: media.some(m=>m.kind==="attachment")};
 }
 
 export async function markNewsRead(accountId: string, newsId: string): Promise<void> {

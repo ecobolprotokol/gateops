@@ -120,6 +120,7 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.map(item => (
           <Card key={item.id} onClick={() => openDetailNews(item.id)} className="cursor-pointer hover:border-accent transition-colors group">
+            {item.hasCover && <img src={`/api/news/${item.id}/media/cover`} alt="" loading="lazy" className="aspect-video w-full rounded-t-lg object-cover" />}
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -163,11 +164,13 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
               {detail?.createdAt && <span>{formatDateTime(detail?.createdAt)}</span>}
             </div>
           </DialogHeader>
+          {detail?.hasCover && <img src={`/api/news/${detail.id}/media/cover`} alt="Foto berita" className="w-full rounded-lg object-contain" />}
           <DialogDescription asChild>
             <div className="prose prose-sm max-w-none text-text-secondary whitespace-pre-wrap break-words">
               {detail?.content}
             </div>
           </DialogDescription>
+          {detail?.hasAttachment && <a className="underline text-sm" href={`/api/news/${detail.id}/media/attachment`}>Unduh lampiran PDF</a>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenDetail(false)}>Tutup</Button>
           </DialogFooter>

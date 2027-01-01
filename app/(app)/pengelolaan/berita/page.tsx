@@ -120,6 +120,20 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
     await load();
   };
 
+  const [mediaBusy,setMediaBusy] = React.useState(false);
+  const [mediaMessage,setMediaMessage] = React.useState("");
+  const changeMedia = async (kind:string,file?:File) => {
+    if(!editTarget) return;
+    setMediaBusy(true);setMediaMessage("");
+    try {
+      if(file && file.size>2097152) throw new Error("Ukuran maksimal 2 MB.");
+      const res=await fetch(`/api/news/${editTarget.id}/media/${kind}`,file ? {method:"PUT",headers:{"Content-Type":file.type},body:file} : {method:"DELETE"});
+      if(!res.ok) throw new Error("Gagal menyimpan media. Periksa format dan ukuran.");
+      setMediaMessage(file ? "Media tersimpan." : "Media dihapus.");
+      await load();
+    } catch(e){setMediaMessage(e instanceof Error ? e.message : "Gagal mengubah media.");}
+    finally{setMediaBusy(false);}
+  };
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleteLoading(true);
@@ -324,12 +338,20 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
             </DialogContent>
           </Dialog>
 
-          <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+          <Dialog open={openEdit} onOpenChange={v => {if(!mediaBusy){setOpenEdit(v);setMediaMessage("");}}}>
             <DialogContent className="max-w-2xl max-h-[85dvh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Ubah Berita</DialogTitle>
                 <DialogDescription>Mengubah {editTarget?.title ?? "berita ini"}.</DialogDescription>
               </DialogHeader>
+              <div className="space-y-2 rounded border p-3">
+                <p className="text-sm font-medium">Media berita (maksimal 2 MB per file)</p>
+                {(["cover","attachment"] as const).map(kind => <div key={kind} className="space-y-1">
+                  <label className="block text-sm">{kind==="cover"?"Foto sampul":"Lampiran PDF"}<input type="file" disabled={mediaBusy} accept={kind==="cover"?"image/jpeg,image/png,image/webp":"application/pdf"} className="block w-full text-sm" onChange={e=>{const f=e.target.files?.[0];if(f) void changeMedia(kind,f);e.target.value="";}} /></label>
+                  <Button type="button" size="sm" variant="outline" disabled={mediaBusy} onClick={()=>changeMedia(kind)}>Hapus media</Button>
+                </div>)}
+                <p role="status" className="text-sm">{mediaBusy?"Memproses...":mediaMessage}</p>
+              </div>
               <form onSubmit={e => { e.preventDefault(); handleEditSave(); }} className="space-y-4">
                 {editErrors.title && <p className="text-sm text-destructive">{editErrors.title}</p>}
                 <div className="space-y-1.5">
