@@ -110,3 +110,16 @@ export async function resetPasswordByAdminAction(accountId: string) {
   revalidatePath("/pengelolaan/akun");
   return { tempPassword };
 }
+
+export async function redirectAfterPasskeyLogin() {
+  const current = await getSession();
+  if (!current) redirect("/login");
+  if (current.account.mustChangePassword) redirect("/ganti-password");
+  switch (current.account.role) {
+    case "SUPER_ADMIN":
+    case "KOMANDAN": redirect("/komando");
+    case "PERSONEL": redirect("/beranda");
+    case "PERSIT": redirect("/keluarga");
+    default: redirect("/login");
+  }
+}
