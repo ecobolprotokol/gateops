@@ -230,6 +230,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-medium text-text-primary">{item.title}</span>
+                          {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca</p>}
                           {item.excerpt && <p className="mt-0.5 text-xs text-text-secondary line-clamp-2">{item.excerpt}</p>}
                         </div>
                       </TableCell>
@@ -267,6 +268,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
             {data.length === 0 && <p className="py-8 text-center text-text-secondary">Tidak ada berita yang cocok.</p>}
             {data.map(item => <Card key={item.id}><CardContent className="space-y-3 p-4">
               <p className="font-semibold break-words">{item.title}</p>
+              {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca</p>}
               <p className="text-sm text-text-secondary break-words">{item.excerpt}</p>
               <div className="flex flex-wrap gap-2"><Badge variant="neutral">{audienceLabel(item.audience)}</Badge><Badge variant="neutral">{item.expiresAt && new Date(item.expiresAt) < new Date() ? "Kedaluwarsa" : item.isPublished ? "Terbit" : "Draft"}</Badge></div>
               <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={publishLoading[item.id]} onClick={() => togglePublish(item.id, item.isPublished)}>{item.isPublished ? "Tarik" : "Terbitkan"}</Button><Button size="sm" variant="outline" onClick={() => { setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0,16) : "" }); setEditTarget({ id: item.id, title: item.title }); setOpenEdit(true); }}>Ubah</Button><Button size="sm" variant="destructive" onClick={() => { setDeleteTarget({ id: item.id, title: item.title }); setShowDeleteConfirm(true); }}>Hapus</Button></div>
