@@ -31,10 +31,6 @@ export default async function SettingsPage() {
               <p className="font-medium">{session.account.nama}</p>
             </div>
             <div>
-              <p className="text-label-sm text-text-secondary">Username</p>
-              <p className="font-medium">{session.account.username}</p>
-            </div>
-            <div>
               <p className="text-label-sm text-text-secondary">Role</p>
               <p className="font-medium capitalize">{session.account.role === "PERSIT" ? "Keluarga" : session.account.role.toLowerCase().replace("_", " ")}</p>
             </div>
