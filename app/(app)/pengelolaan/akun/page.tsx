@@ -14,7 +14,7 @@ interface AccountPageProps {
 export default async function AccountPage({ searchParams }: AccountPageProps) {
   const params = await searchParams;
   const search = params.search || "";
-  const role = params.role === "SUPER_ADMIN" || params.role === "KOMANDAN" ? params.role : "ALL";
+  const role = params.role === "SUPER_ADMIN" || params.role === "KOMANDAN" || params.role === "PERSONEL" || params.role === "PERSIT" ? params.role : "ALL";
   const status = params.status === "AKTIF" || params.status === "NONAKTIF" ? params.status : "ALL";
   const pageValue = params.page || "1";
   const parsedPage = /^\d+$/.test(pageValue) ? Number(pageValue) : Number.NaN;
@@ -30,7 +30,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-page-title font-semibold tracking-tight">Pengelolaan Akun</h1>
-          <p className="text-text-secondary mt-1">Kelola akun Super Admin dan Komandan</p>
+          <p className="text-text-secondary mt-1">Kelola keamanan dan akses seluruh akun GATEOPS</p>
         </div>
         <Button asChild>
           <Link href="/pengelolaan/akun/baru">Tambah Akun</Link>
@@ -46,7 +46,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
             <div className="flex-1">
               <QueryParamInput name="search" placeholder="Cari nama, username, NRP..." value={search} />
             </div>
-            <QueryParamSelect name="role" value={role} className="w-[180px]" options={[{ value: "ALL", label: "Semua Role" }, { value: "SUPER_ADMIN", label: "Super Admin" }, { value: "KOMANDAN", label: "Komandan" }]} />
+            <QueryParamSelect name="role" value={role} className="w-[180px]" options={[{ value: "ALL", label: "Semua Role" }, { value: "SUPER_ADMIN", label: "Super Admin" }, { value: "KOMANDAN", label: "Komandan" }, { value: "PERSONEL", label: "Personel" }, { value: "PERSIT", label: "Keluarga" }]} />
             <QueryParamSelect name="status" value={status} className="w-[150px]" options={[{ value: "ALL", label: "Semua Status" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }]} />
           </div>
 
