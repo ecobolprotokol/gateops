@@ -27,6 +27,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
     env: {
+      PASSKEY_ORIGIN: "http://localhost:3000",
       DATABASE_URL: "postgresql://gateops:gateops@localhost:5432/gateops",
     },
   },
