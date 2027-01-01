@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ArrowLeft, User, Shield, Calendar, Key } from "lucide-react";
+import { AccountRecoveryButton } from "@/components/account-recovery-button";
+import { ArrowLeft, User, Shield, Calendar } from "lucide-react";
 
 interface AccountDetailPageProps {
   params: Promise<{ id: string }>;
@@ -155,22 +156,8 @@ export default async function AccountDetailPage({ params }: AccountDetailPagePro
                 </Button>
               </form>
             )}
-            {!isCurrentUser && account.role !== "SUPER_ADMIN" && (
-              <form action={async () => {
-                const res = await fetch(`/api/accounts/${account.id}/reset-password`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                });
-                const data = await res.json();
-                if (data.tempPassword) {
-                  alert(`Password sementara: ${data.tempPassword}\n\nSimpan password ini. Akan ditampilkan hanya sekali.`);
-                }
-              }}>
-                <Button variant="outline" className="w-full" type="submit">
-                  <Key className="h-4 w-4 mr-2" />
-                  Reset Password
-                </Button>
-              </form>
+            {!isCurrentUser && account.role !== "SUPER_ADMIN" && session.account.role === "SUPER_ADMIN" && (
+              <AccountRecoveryButton accountId={account.id} />
             )}
             {isCurrentUser && (
               <Link href="/pengaturan">
