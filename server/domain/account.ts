@@ -1,9 +1,9 @@
 // import "server-only"; // Temporarily disabled for test compatibility
 
-import { eq, and, or, ilike, desc, asc, count, ne, isNotNull } from "drizzle-orm";
+import { eq, and, or, ilike, desc, asc, count, ne, isNotNull, isNull } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
-import { accounts, activities, sessions, passkeys, authChallenges, type Account, type NewAccount } from "../db/schema";
-import { hashPassword, verifyPassword, generateTempPassword } from "../auth/crypto";
+import { accounts, activities, sessions, passkeys, authChallenges, passkeyRecoveryTokens, type Account, type NewAccount } from "../db/schema";
+import { hashPassword, verifyPassword, generateTempPassword, generateRegistrationToken, hashToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
 
@@ -159,6 +159,33 @@ export async function resetAccountPassword(actor: Account, accountId: string): P
     await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, { revokedPasskeyCount: revokedPasskeys.length });
 
     return { tempPassword };
+  });
+}
+
+export async function startPasskeyRecovery(actor: Account, accountId: string): Promise<{ token: string; expiresAt: Date }> {
+  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword || actor.id === accountId) throw new Error("FORBIDDEN");
+  return withTransaction(async (tx) => {
+    const [target] = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("update").limit(1);
+    if (!target) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    if (target.role === "SUPER_ADMIN") throw new Error("FORBIDDEN:Pemulihan Super Admin harus melalui prosedur darurat terpisah.");
+    if (target.status !== "AKTIF" || target.approvalStatus !== "DISETUJUI") {
+      throw new Error("VALIDATION_FAILED:Akun harus aktif dan telah disetujui.");
+    }
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000);
+    const token = generateRegistrationToken();
+    await tx.update(passkeyRecoveryTokens).set({ usedAt: now })
+      .where(and(eq(passkeyRecoveryTokens.accountId, accountId), isNull(passkeyRecoveryTokens.usedAt)));
+    await tx.update(sessions).set({ revokedAt: now }).where(eq(sessions.accountId, accountId));
+    const revokedPasskeys = await tx.delete(passkeys).where(eq(passkeys.accountId, accountId)).returning({ id: passkeys.id });
+    await tx.delete(authChallenges).where(eq(authChallenges.accountId, accountId));
+    await tx.insert(passkeyRecoveryTokens).values({
+      accountId, tokenHash: hashToken(token), createdBy: actor.id, createdAt: now, expiresAt,
+    });
+    await createAuditLogInTransaction(tx, actor, "PASSKEY_RECOVERY_STARTED", "account", accountId, {
+      revokedPasskeyCount: revokedPasskeys.length,
+    });
+    return { token, expiresAt };
   });
 }
 

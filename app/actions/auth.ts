@@ -1,7 +1,7 @@
 "use server";
 
 import { getSession, createSession, revokeSession, clearSessionCookie, changePassword, forceChangePassword, verifyLogin } from "@/server/auth/session";
-import { resetAccountPassword } from "@/server/domain/account";
+import { resetAccountPassword, startPasskeyRecovery } from "@/server/domain/account";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { headers } from "next/headers";
@@ -121,5 +121,23 @@ export async function redirectAfterPasskeyLogin() {
     case "PERSONEL": redirect("/beranda");
     case "PERSIT": redirect("/keluarga");
     default: redirect("/login");
+  }
+}
+
+export async function startPasskeyRecoveryAction(accountId: string) {
+  const session = await getSession();
+  if (!session || session.account.role !== "SUPER_ADMIN" || session.account.mustChangePassword) {
+    return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  }
+  try {
+    const result = await startPasskeyRecovery(session.account, accountId);
+    revalidatePath("/pengelolaan/akun");
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.startsWith("FORBIDDEN:")) return { error: message.slice(10) };
+    if (message.startsWith("VALIDATION_FAILED:")) return { error: message.slice(18) };
+    if (message.startsWith("NOT_FOUND:")) return { error: message.slice(10) };
+    return { error: "Pemulihan Passkey gagal." };
   }
 }

@@ -328,3 +328,17 @@ export const authChallenges = pgTable("auth_challenges", {
   bindingHash: text("binding_hash").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, t => ({ expiryIdx: index("auth_challenges_expiry_idx").on(t.expiresAt) }));
+
+
+export const passkeyRecoveryTokens = pgTable("passkey_recovery_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdBy: uuid("created_by").notNull().references(() => accounts.id, { onDelete: "restrict" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+}, t => ({
+  accountIdx: index("passkey_recovery_tokens_account_idx").on(t.accountId),
+  expiryIdx: index("passkey_recovery_tokens_expiry_idx").on(t.expiresAt),
+}));

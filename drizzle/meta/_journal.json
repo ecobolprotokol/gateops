@@ -50,6 +50,13 @@
       "when": 1798737000000,
       "tag": "0006_per_account_passkey_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798738000000,
+      "tag": "0007_passkey_recovery_tokens",
+      "breakpoints": true
     }
   ]
 }
