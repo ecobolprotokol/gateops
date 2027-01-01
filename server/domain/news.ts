@@ -11,7 +11,8 @@ export const newsSchema = z.object({
   excerpt: z.string().trim().max(300, "Ringkasan maksimal 300 karakter").optional().nullable(),
   content: z.string().trim().min(1, "Konten wajib diisi").max(5000, "Konten maksimal 5000 karakter"),
   audience: z.enum(["SEMUA", "PRAJURIT", "ADMIN"]).default("SEMUA"),
-  expiresAt: z.string().optional().nullable(),
+  expiresAt: z.string().refine(v => Number.isFinite(Date.parse(v)), "Tanggal kedaluwarsa tidak valid").optional().nullable(),
+  isPublished: z.boolean().optional(),
 });
 
 export type NewsInput = z.infer<typeof newsSchema>;
@@ -54,8 +55,8 @@ export async function createNews(actor: Account, data: NewsInput): Promise<{ new
   data = newsSchema.parse(data);
   return withTransaction(async (tx) => {
     const now = new Date();
-    const isPublished = true;
-    const publishedAt = now;
+    const isPublished = data.isPublished ?? true;
+    const publishedAt = isPublished ? now : null;
 
     const result = await tx
       .insert(news)
@@ -181,13 +182,15 @@ export async function getNewsList(
     search,
     audience = "ALL",
     published = "published",
-    page = 1,
-    pageSize = 25,
+    page: requestedPage = 1,
+    pageSize: requestedPageSize = 25,
     viewerAccountId,
     viewerRole,
   } = filters;
   const db = getDb();
 
+  const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
+  const pageSize = Number.isSafeInteger(requestedPageSize) ? Math.max(1, Math.min(requestedPageSize, 100)) : 25;
   const conditions = [];
   if (!isAdminRole(viewerRole) || published === "published") conditions.push(or(isNull(news.expiresAt), gte(news.expiresAt, new Date())));
   if (!isAdminRole(viewerRole)) {
@@ -284,9 +287,8 @@ export async function getNewsById(
   const item = result[0];
 
   const isAdmin = isAdminRole(viewerRole);
-  const isAuthor = !!viewerAccountId && viewerAccountId === item.authorAccountId;
   const audienceOk = isAdmin || item.audience !== "ADMIN";
-  const canSeeContent = item.isPublished || isAdmin || isAuthor;
+  const canSeeContent = item.isPublished || isAdmin;
   if (!canSeeContent || !audienceOk || (!isAdmin && item.expiresAt && item.expiresAt < new Date())) return null;
 
   let isRead = false;
