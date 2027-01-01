@@ -18,7 +18,6 @@ export async function createPersonnelAction(formData: FormData) {
     pangkat: formData.get("pangkat") as string,
     jabatan: formData.get("jabatan") as string,
     username: formData.get("username") as string,
-    password: formData.get("password") as string,
   };
 
   const parsed = personnelSchema.safeParse(data);
