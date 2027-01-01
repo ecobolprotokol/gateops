@@ -16,7 +16,7 @@ export default function CreatePersonnelPage() {
     nama: "",
     pangkat: "",
     jabatan: "",
-    username: "",
+
   });
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false);
@@ -40,10 +40,7 @@ export default function CreatePersonnelPage() {
         if (!value) return "Jabatan wajib diisi";
         if (value.length > 100) return "Jabatan maksimal 100 karakter";
         return "";
-      case "username":
-        if (!value) return "Username wajib diisi";
-        if (!/^[a-z][a-z0-9._]{2,31}$/.test(value)) return "Username tidak valid";
-        return "";
+
       default:
         return "";
     }
@@ -160,19 +157,6 @@ export default function CreatePersonnelPage() {
               {errors.jabatan && <p className="text-sm text-danger">{errors.jabatan}</p>}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                placeholder="username"
-                error={errors.username}
-                disabled={loading}
-              />
-              {errors.username && <p className="text-sm text-danger">{errors.username}</p>}
-            </div>
 
             <div className="flex gap-2 pt-4">
               <Button type="submit" disabled={loading}>
