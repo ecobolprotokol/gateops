@@ -2,7 +2,7 @@
 
 import { getSession } from "@/server/auth/session";
 import { requirePermission } from "@/server/auth/authorization";
-import { createAccount, updateAccount, changeAccountStatus, resetAccountPassword, getAccountList, getAccountById } from "@/server/domain/account";
+import { createAccount, updateAccount, changeAccountStatus, resetAccountPassword, getAccountList, getAccountById, setAccountPasskeyPolicy } from "@/server/domain/account";
 import { revalidatePath } from "next/cache";
 import { getErrorMessage, ERROR_CODES } from "@/lib/constants";
 import { type AccountInput } from "@/server/domain/account";
@@ -78,6 +78,25 @@ export async function resetAccountPasswordAction(accountId: string) {
 
   revalidatePath("/pengelolaan/akun");
   return { tempPassword: result.tempPassword };
+}
+
+export async function setAccountPasskeyPolicyAction(accountId: string, required: boolean) {
+  const session = await getSession();
+  if (!session) return { error: getErrorMessage(ERROR_CODES.UNAUTHENTICATED) };
+  if (session.account.role !== "SUPER_ADMIN" || session.account.mustChangePassword) {
+    return { error: getErrorMessage(ERROR_CODES.FORBIDDEN) };
+  }
+  if (typeof required !== "boolean" || !/^[0-9a-f-]{36}$/i.test(accountId)) {
+    return { error: getErrorMessage(ERROR_CODES.VALIDATION_FAILED) };
+  }
+  try {
+    const result = await setAccountPasskeyPolicy(session.account, accountId, required);
+    revalidatePath("/pengelolaan/akun");
+    revalidatePath(`/pengelolaan/akun/${accountId}`);
+    return { success: true, ...result };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Gagal mengubah kebijakan Passkey." };
+  }
 }
 
 export async function getAccountListAction(filters: {
