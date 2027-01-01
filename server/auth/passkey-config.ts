@@ -17,6 +17,6 @@ export function isTrustedPasskeyOrigin(request: Request): boolean {
   return request.headers.get("origin") === getPasskeyConfig().origin;
 }
 
-export function passkeyUserHandle(accountId: string): Uint8Array {
+export function passkeyUserHandle(accountId: string): Uint8Array<ArrayBuffer> {
   return new TextEncoder().encode(accountId);
 }
