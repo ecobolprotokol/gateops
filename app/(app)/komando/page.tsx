@@ -5,13 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { formatDateTime } from "@/lib/format";
 
-function SummaryCard({ label, value, note }: { label: string; value: number; note?: string }) {
+function SummaryCard({ label, value }: { label: string; value: number }) {
   return (
-    <Card className="p-3 sm:p-4">
-      <p className="text-xs font-medium text-text-secondary">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">{value}</p>
-      {note ? <p className="mt-0.5 text-xs text-text-tertiary">{note}</p> : null}
-    </Card>
+    <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl bg-[#F7F7F8] p-3 sm:p-4">
+      <p className="text-xs font-medium leading-relaxed text-[#636366]">{label}</p>
+      <p className="text-2xl font-semibold tabular-nums tracking-tight text-[#1C1C1E]">{value}</p>
+    </div>
   );
 }
 
@@ -32,10 +31,10 @@ export default async function KomandoDashboard() {
   ].filter(Boolean);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 rounded-2xl bg-white p-3 text-[#1C1C1E] sm:p-5">
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-page-title font-semibold tracking-tight">Dashboard Komando</h1>
+          <h1 className="text-page-title font-semibold tracking-tight text-[#1C1C1E]">Dashboard Komando</h1>
           <p className="mt-0.5 text-sm text-text-secondary">Ringkasan kehadiran dan aktivitas</p>
         </div>
         <p className="text-xs text-text-tertiary">Data personel dan keluarga dihitung terpisah</p>
@@ -47,12 +46,9 @@ export default async function KomandoDashboard() {
         </div>
       )}
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-text-primary">Personel</h2>
-          <Badge variant="neutral">PERSONEL</Badge>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section className="space-y-3 rounded-2xl border border-[#E5E5EA] bg-white p-3 sm:p-4">
+        <h2 className="text-sm font-semibold text-[#1C1C1E]">Personel</h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <SummaryCard label="Total Personel Aktif" value={Number(stats.total)} />
           <SummaryCard label="Di Dalam" value={Number(stats.diDalam)} />
           <SummaryCard label="Di Luar" value={Number(stats.diLuar)} />
@@ -60,12 +56,9 @@ export default async function KomandoDashboard() {
         </div>
       </section>
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-text-primary">Keluarga</h2>
-          <Badge variant="accent">KELUARGA</Badge>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <section className="space-y-3 rounded-2xl border border-[#E5E5EA] bg-white p-3 sm:p-4">
+        <h2 className="text-sm font-semibold text-[#1C1C1E]">Keluarga</h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <SummaryCard label="Total Akun Keluarga Aktif" value={Number(stats.persitTotal)} />
           <SummaryCard label="Di Dalam" value={Number(stats.persitDiDalam)} />
           <SummaryCard label="Di Luar" value={Number(stats.persitDiLuar)} />
@@ -74,10 +67,10 @@ export default async function KomandoDashboard() {
       </section>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card>
+        <Card className="rounded-2xl border-[#E5E5EA] bg-white shadow-none">
           <CardHeader className="pb-2"><CardTitle className="text-sm">Sedang Di Luar</CardTitle></CardHeader>
           <CardContent>
-            {activeActivities.length === 0 ? <p className="py-4 text-sm text-text-secondary">Tidak ada personel atau keluarga yang sedang di luar.</p> : (
+            {activeActivities.length === 0 ? <p className="py-2 text-sm text-[#636366]">Tidak ada personel atau keluarga yang sedang di luar.</p> : (
               <ul className="divide-y divide-border">
                 {activeActivities.slice(0, 6).map(activity => (
                   <li key={activity.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -100,10 +93,10 @@ export default async function KomandoDashboard() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-2xl border-[#E5E5EA] bg-white shadow-none">
           <CardHeader className="pb-2"><CardTitle className="text-sm">Aktivitas Terbaru</CardTitle></CardHeader>
           <CardContent>
-            {recentActivities.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada aktivitas.</p> : (
+            {recentActivities.length === 0 ? <p className="py-2 text-sm text-[#636366]">Belum ada aktivitas.</p> : (
               <ul className="divide-y divide-border">
                 {recentActivities.slice(0, 6).map(activity => (
                   <li key={activity.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
@@ -126,10 +119,10 @@ export default async function KomandoDashboard() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="rounded-2xl border-[#E5E5EA] bg-white shadow-none">
         <CardHeader className="pb-2"><div className="flex items-center justify-between gap-2"><CardTitle className="text-sm">GPS Tracking</CardTitle><Badge variant="neutral">Personel & Keluarga</Badge></div></CardHeader>
         <CardContent>
-          {gpsData.length === 0 ? <p className="py-4 text-sm text-text-secondary">Belum ada data GPS Personel maupun Keluarga.</p> : (
+          {gpsData.length === 0 ? <p className="py-2 text-sm text-[#636366]">Belum ada data GPS Personel maupun Keluarga.</p> : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader><TableRow><TableHead>Nama / Kategori</TableHead><TableHead>Status GPS</TableHead><TableHead>Lokasi Terakhir</TableHead><TableHead>Update</TableHead></TableRow></TableHeader>
