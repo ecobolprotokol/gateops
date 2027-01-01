@@ -65,23 +65,24 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
 
   const validate = (values: { title: string; content: string }) => {
     const e: Record<string, string> = {};
-    if (!values.title.trim()) e.title = "Judul wajib diisi";
+    if (values.title.trim().length < 3) e.title = "Judul minimal 3 karakter";
     else if (values.title.length > 200) e.title = "Judul maksimal 200 karakter";
     if (!values.content.trim()) e.content = "Konten wajib diisi";
     else if (values.content.length > 5000) e.content = "Konten maksimal 5000 karakter";
     return e;
   };
 
-  const handleCreate = async () => {
+  const handleCreate = async (publish = true) => {
     const errors = validate(createForm);
     setCreateErrors(errors);
     if (Object.keys(errors).length > 0) return;
     const formData = new FormData();
+    formData.append("isPublished", String(publish));
     formData.append("title", createForm.title);
     formData.append("excerpt", createForm.excerpt);
     formData.append("content", createForm.content);
     formData.append("audience", createForm.audience);
-    formData.append("expiresAt", createForm.expiresAt);
+    formData.append("expiresAt", createForm.expiresAt ? new Date(createForm.expiresAt).toISOString() : "");
     const result = await createNewsAction(formData);
     if ("error" in result) {
       setError(result.error as string);
@@ -103,7 +104,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
     formData.append("excerpt", editForm.excerpt);
     formData.append("content", editForm.content);
     formData.append("audience", editForm.audience);
-    formData.append("expiresAt", editForm.expiresAt);
+    formData.append("expiresAt", editForm.expiresAt ? new Date(editForm.expiresAt).toISOString() : "");
     const result = await updateNewsAction(editTarget.id, formData);
     if ("error" in result) {
       setError(result.error as string);
@@ -242,7 +243,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                           disabled={publishLoading[item.id]}
                           onClick={() => togglePublish(item.id, item.isPublished)}
                         >
-                          {publishLoading[item.id] ? "..." : item.isPublished ? "Terbit" : "Draft"}
+                          {publishLoading[item.id] ? "..." : item.expiresAt && new Date(item.expiresAt) < new Date() ? "Kedaluwarsa" : item.isPublished ? "Terbit" : "Draft"}
                         </Button>
                       </TableCell>
                       <TableCell>
@@ -308,6 +309,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                 </div>
                 <DialogFooter>
                   <Button variant="outline" type="button" onClick={() => setOpenCreate(false)}>Batal</Button>
+                  <Button type="button" variant="outline" onClick={() => handleCreate(false)}>Simpan draft</Button>
                   <Button type="submit">Terbitkan</Button>
                 </DialogFooter>
               </form>
