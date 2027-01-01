@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { PageGuide } from "@/components/help/page-guide";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardDescription, CardContent } from "@/components/ui/card";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
@@ -70,7 +71,7 @@ export default function LoginPage() {
     }
   }
 
-  return <main className="flex min-h-dvh items-start justify-center bg-background px-4 pb-8 pt-20 sm:pt-24 lg:items-center lg:py-16">
+  return <main className="flex min-h-dvh items-start justify-center bg-background px-4 pb-8 pt-8 sm:pt-12 lg:items-center lg:py-16">
     <div className="w-full max-w-md">
       <header className="mb-6 text-center">
         <p className="text-sm font-semibold tracking-[0.18em] text-accent">GATEOPS</p>
@@ -118,6 +119,7 @@ export default function LoginPage() {
           </div>
         </CardContent>
       </Card>
+      <div className="mt-4"><PageGuide /></div>
       <p className="mt-6 text-center text-xs text-text-tertiary">Batalyon Zeni Tempur 9/Lang-Lang Bhuana</p>
     </div>
   </main>;
