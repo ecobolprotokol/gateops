@@ -49,7 +49,7 @@ export default function ImportPersonnelPage() {
       }
 
       const header = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/\s+/g, ""));
-      const requiredColumns = ["nrp", "nama", "pangkat", "jabatan", "username", "password"];
+      const requiredColumns = ["nrp", "nama", "pangkat", "jabatan", "username"];
 
       for (const col of requiredColumns) {
         if (!header.includes(col)) {
@@ -82,8 +82,6 @@ export default function ImportPersonnelPage() {
         else if (row.jabatan.length > 100) reason = "Jabatan maksimal 100 karakter";
         else if (!row.username) reason = "Username kosong";
         else if (!/^[a-z][a-z0-9._]{2,31}$/.test(row.username)) reason = "Username tidak valid";
-        else if (!row.password) reason = "Password kosong";
-        else if (row.password.length > 256) reason = "Password maksimal 256 karakter";
 
         if (reason) {
           invalid.push({ row: i + 1, reason, data: row });
@@ -124,7 +122,6 @@ export default function ImportPersonnelPage() {
           pangkat: row.pangkat,
           jabatan: row.jabatan,
           username: row.username,
-          password: row.password,
         });
       }
 
@@ -142,7 +139,7 @@ export default function ImportPersonnelPage() {
   };
 
   const downloadTemplate = () => {
-    const csv = "nrp,nama,pangkat,jabatan,username,password\n123456,John Doe,Letnan Dua,Komandan,personel1,password123";
+    const csv = "nrp,nama,pangkat,jabatan,username\n123456,John Doe,Letnan Dua,Komandan,personel1";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -152,8 +149,8 @@ export default function ImportPersonnelPage() {
 
   const downloadResult = () => {
     if (!result) return;
-    const headers = "nrp,nama,pangkat,jabatan,username,password,alasan\n";
-    const rows = result.skipped.map(s => `${s.data.nrp},${s.data.nama},${s.data.pangkat},${s.data.jabatan},${s.data.username},${s.data.password},${s.reason}`).join("\n");
+    const headers = "nrp,nama,pangkat,jabatan,username,alasan\n";
+    const rows = result.skipped.map(s => `${s.data.nrp},${s.data.nama},${s.data.pangkat},${s.data.jabatan},${s.data.username},${s.reason}`).join("\n");
     const csv = headers + rows;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
@@ -173,7 +170,7 @@ export default function ImportPersonnelPage() {
         <CardHeader>
           <CardTitle>Unggah File CSV</CardTitle>
           <CardDescription>
-            Format: nrp,nama,pangkat,jabatan,username,password. Maksimal 500 baris.
+            Format: nrp,nama,pangkat,jabatan,username. Maksimal 500 baris.
             <Button variant="ghost" size="sm" className="ml-2 h-auto p-0 text-text-secondary hover:text-accent" onClick={downloadTemplate}>
               <Download className="h-4 w-4 inline mr-1" /> Unduh Contoh
             </Button>
@@ -183,7 +180,6 @@ export default function ImportPersonnelPage() {
           <div className="space-y-1.5">
             <Label htmlFor="csv-file">File CSV</Label>
             <Input id="csv-file" type="file" accept=".csv" onChange={handleFileChange} />
-            <p className="text-label-sm text-warning">Password hanya dipakai saat impor dan tidak disertakan dalam hasil ekspor.</p>
           </div>
 
           <div className="flex gap-2">
