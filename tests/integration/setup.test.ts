@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../server/db";
-import { accounts, sessions } from "../../server/db/schema";
+import { accounts, sessions, passkeyRecoveryTokens } from "../../server/db/schema";
 import { createInitialSuperAdmin, hasActiveSuperAdmin } from "../../server/domain/setup";
 
 const TEST_DB_URL = "postgresql://gateops:gateops@localhost:5432/gateops";
@@ -14,6 +14,7 @@ describe("Initial Super Admin setup integration", () => {
   beforeEach(async () => {
     const db = getDb();
     await db.delete(sessions);
+    await db.delete(passkeyRecoveryTokens);
     await db.delete(accounts);
   });
 
@@ -22,7 +23,6 @@ describe("Initial Super Admin setup integration", () => {
       code: "test-setup-code",
       nama: "A",
       username: "Invalid Username",
-      password: "",
     }, async () => undefined);
 
     expect(result).toMatchObject({
@@ -39,7 +39,6 @@ describe("Initial Super Admin setup integration", () => {
       code: "test-setup-code",
       nama: "Administrator Pertama",
       username: "admin_pertama",
-      password: "secure-test-password",
     };
 
     const results = await Promise.all([
@@ -55,6 +54,9 @@ describe("Initial Super Admin setup integration", () => {
       code: "FORBIDDEN",
     });
     expect(await hasActiveSuperAdmin()).toBe(true);
+    const bootstrapGrants = await db.select().from(passkeyRecoveryTokens);
+    expect(bootstrapGrants).toHaveLength(1);
+    expect(bootstrapGrants[0].createdBy).toBe(bootstrapGrants[0].accountId);
 
     const db = getDb();
     const admins = await db.select().from(accounts);
