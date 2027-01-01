@@ -121,7 +121,8 @@ export default function BeritaPage({ searchParams: _searchParams }: BeritaPagePr
             <CardHeader className="pb-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <CardTitle className="line-clamp-1">{item.title}</CardTitle>
+                  <CardTitle className="line-clamp-1">{item.isPinned ? "📌 " : ""}{item.title}</CardTitle>
+                  <p className="text-xs text-text-secondary">{item.category === "PENGUMUMAN" ? "Pengumuman" : "Berita"}</p>
                   {item.excerpt && <CardDescription className="line-clamp-2">{item.excerpt}</CardDescription>}
                 </div>
                 <Badge variant={item.isRead ? "neutral" : "accent"} className="shrink-0">

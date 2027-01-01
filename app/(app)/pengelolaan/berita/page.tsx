@@ -35,8 +35,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
   const [deleteTarget, setDeleteTarget] = React.useState<{ id: string; title: string } | null>(null);
   const [deleteLoading, setDeleteLoading] = React.useState(false);
   const [publishLoading, setPublishLoading] = React.useState<Record<string, boolean>>({});
-  const [createForm, setCreateForm] = React.useState<{ title: string; excerpt: string; content: string; audience: "SEMUA" | "PRAJURIT" | "ADMIN"; expiresAt: string }>({ title: "", excerpt: "", content: "", audience: "SEMUA", expiresAt: "" });
-  const [editForm, setEditForm] = React.useState<{ title: string; excerpt: string; content: string; audience: "SEMUA" | "PRAJURIT" | "ADMIN"; expiresAt: string }>({ title: "", excerpt: "", content: "", audience: "SEMUA", expiresAt: "" });
+  const [createForm, setCreateForm] = React.useState<{ title: string; excerpt: string; content: string; audience: "SEMUA" | "PRAJURIT" | "ADMIN"; expiresAt: string; category: "BERITA" | "PENGUMUMAN"; isPinned: boolean }>({ title: "", excerpt: "", content: "", audience: "SEMUA", category: "BERITA", isPinned: false, expiresAt: "" });
+  const [editForm, setEditForm] = React.useState<{ title: string; excerpt: string; content: string; audience: "SEMUA" | "PRAJURIT" | "ADMIN"; expiresAt: string; category: "BERITA" | "PENGUMUMAN"; isPinned: boolean }>({ title: "", excerpt: "", content: "", audience: "SEMUA", category: "BERITA", isPinned: false, expiresAt: "" });
   const [createErrors, setCreateErrors] = React.useState<Record<string, string>>({});
   const [editErrors, setEditErrors] = React.useState<Record<string, string>>({});
 
@@ -78,6 +78,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
     if (Object.keys(errors).length > 0) return;
     const formData = new FormData();
     formData.append("isPublished", String(publish));
+    formData.append("category", createForm.category);
+    formData.append("isPinned", String(createForm.isPinned));
     formData.append("title", createForm.title);
     formData.append("excerpt", createForm.excerpt);
     formData.append("content", createForm.content);
@@ -88,7 +90,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
       setError(result.error as string);
       return;
     }
-    setCreateForm({ title: "", excerpt: "", content: "", audience: "SEMUA", expiresAt: "" });
+    setCreateForm({ title: "", excerpt: "", content: "", audience: "SEMUA", category: "BERITA", isPinned: false, expiresAt: "" });
     setOpenCreate(false);
     setError("");
     await load();
@@ -100,6 +102,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
     setEditErrors(errors);
     if (Object.keys(errors).length > 0) return;
     const formData = new FormData();
+    formData.append("category", editForm.category);
+    formData.append("isPinned", String(editForm.isPinned));
     formData.append("title", editForm.title);
     formData.append("excerpt", editForm.excerpt);
     formData.append("content", editForm.content);
@@ -229,8 +233,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                     <TableRow key={item.id}>
                       <TableCell>
                         <div className="flex flex-col">
-                          <span className="font-medium text-text-primary">{item.title}</span>
-                          {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca</p>}
+                          <span className="font-medium text-text-primary">{item.isPinned ? "📌 " : ""}{item.title}</span>
+                          {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca · {item.category === "PENGUMUMAN" ? "Pengumuman" : "Berita"}</p>}
                           {item.excerpt && <p className="mt-0.5 text-xs text-text-secondary line-clamp-2">{item.excerpt}</p>}
                         </div>
                       </TableCell>
@@ -250,7 +254,7 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
                       <TableCell>
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="sm" onClick={() => {
-                            setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "" });
+                            setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, category: item.category ?? "BERITA", isPinned: !!item.isPinned, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "" });
                             setEditTarget({ id: item.id, title: item.title });
                             setOpenEdit(true);
                           }}>Ubah</Button>
@@ -267,11 +271,11 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
           <div className="grid gap-3 md:hidden">
             {data.length === 0 && <p className="py-8 text-center text-text-secondary">Tidak ada berita yang cocok.</p>}
             {data.map(item => <Card key={item.id}><CardContent className="space-y-3 p-4">
-              <p className="font-semibold break-words">{item.title}</p>
-              {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca</p>}
+              <p className="font-semibold break-words">{item.isPinned ? "📌 " : ""}{item.title}</p>
+              {typeof item.readerCount === "number" && <p className="text-xs text-text-secondary">{item.readerCount} pembaca · {item.category === "PENGUMUMAN" ? "Pengumuman" : "Berita"}</p>}
               <p className="text-sm text-text-secondary break-words">{item.excerpt}</p>
               <div className="flex flex-wrap gap-2"><Badge variant="neutral">{audienceLabel(item.audience)}</Badge><Badge variant="neutral">{item.expiresAt && new Date(item.expiresAt) < new Date() ? "Kedaluwarsa" : item.isPublished ? "Terbit" : "Draft"}</Badge></div>
-              <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={publishLoading[item.id]} onClick={() => togglePublish(item.id, item.isPublished)}>{item.isPublished ? "Tarik" : "Terbitkan"}</Button><Button size="sm" variant="outline" onClick={() => { setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0,16) : "" }); setEditTarget({ id: item.id, title: item.title }); setOpenEdit(true); }}>Ubah</Button><Button size="sm" variant="destructive" onClick={() => { setDeleteTarget({ id: item.id, title: item.title }); setShowDeleteConfirm(true); }}>Hapus</Button></div>
+              <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={publishLoading[item.id]} onClick={() => togglePublish(item.id, item.isPublished)}>{item.isPublished ? "Tarik" : "Terbitkan"}</Button><Button size="sm" variant="outline" onClick={() => { setEditForm({ title: item.title, excerpt: item.excerpt ?? "", content: item.content, audience: item.audience, category: item.category ?? "BERITA", isPinned: !!item.isPinned, expiresAt: item.expiresAt ? new Date(new Date(item.expiresAt).getTime() - new Date(item.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0,16) : "" }); setEditTarget({ id: item.id, title: item.title }); setOpenEdit(true); }}>Ubah</Button><Button size="sm" variant="destructive" onClick={() => { setDeleteTarget({ id: item.id, title: item.title }); setShowDeleteConfirm(true); }}>Hapus</Button></div>
             </CardContent></Card>)}
           </div>
           {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} baseUrl="/pengelolaan/berita" searchParams={{ search, ...(audience !== "ALL" ? { audience } : {}) }} />}
@@ -285,6 +289,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
               <form onSubmit={e => { e.preventDefault(); handleCreate(); }} className="space-y-4">
                 {createErrors.title && <p className="text-sm text-destructive">{createErrors.title}</p>}
                 <div className="space-y-1.5">
+                  <Label>Kategori<select className="block w-full rounded border bg-background p-2" value={createForm.category} onChange={e => setCreateForm(prev => ({...prev, category: e.target.value as "BERITA" | "PENGUMUMAN"}))}><option value="BERITA">Berita</option><option value="PENGUMUMAN">Pengumuman</option></select></Label>
+                  <label className="flex gap-2 items-center"><input type="checkbox" checked={createForm.isPinned} onChange={e => setCreateForm(prev => ({...prev, isPinned: e.target.checked}))} /> Sematkan di atas</label>
                   <Label htmlFor="news-title">Judul</Label>
                   <Input id="news-title" value={createForm.title} onChange={e => setCreateForm(prev => ({ ...prev, title: e.target.value }))} placeholder="Judul berita" />
                 </div>
@@ -327,6 +333,8 @@ export default function BeritaPengelolaanPage({ searchParams: _searchParams }: B
               <form onSubmit={e => { e.preventDefault(); handleEditSave(); }} className="space-y-4">
                 {editErrors.title && <p className="text-sm text-destructive">{editErrors.title}</p>}
                 <div className="space-y-1.5">
+                  <Label>Kategori<select className="block w-full rounded border bg-background p-2" value={editForm.category} onChange={e => setEditForm(prev => ({...prev, category: e.target.value as "BERITA" | "PENGUMUMAN"}))}><option value="BERITA">Berita</option><option value="PENGUMUMAN">Pengumuman</option></select></Label>
+                  <label className="flex gap-2 items-center"><input type="checkbox" checked={editForm.isPinned} onChange={e => setEditForm(prev => ({...prev, isPinned: e.target.checked}))} /> Sematkan di atas</label>
                   <Label htmlFor="edit-news-title">Judul</Label>
                   <Input id="edit-news-title" value={editForm.title} onChange={e => setEditForm(prev => ({ ...prev, title: e.target.value }))} />
                 </div>

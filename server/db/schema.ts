@@ -212,6 +212,8 @@ export const news = pgTable(
     title: text("title").notNull(),
     excerpt: text("excerpt"),
     content: text("content").notNull(),
+    category: text("category", { enum: ["BERITA", "PENGUMUMAN"] }).notNull().default("BERITA"),
+    isPinned: boolean("is_pinned").notNull().default(false),
     audience: newsAudienceEnum("audience").notNull().default("SEMUA"),
     authorAccountId: uuid("author_account_id")
       .notNull()

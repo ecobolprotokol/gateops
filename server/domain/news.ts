@@ -13,6 +13,8 @@ export const newsSchema = z.object({
   audience: z.enum(["SEMUA", "PRAJURIT", "ADMIN"]).default("SEMUA"),
   expiresAt: z.string().refine(v => v === "" || Number.isFinite(Date.parse(v)), "Tanggal kedaluwarsa tidak valid").optional().nullable(),
   isPublished: z.boolean().optional(),
+  category: z.enum(["BERITA", "PENGUMUMAN"]).optional(),
+  isPinned: z.boolean().optional(),
 });
 
 export type NewsInput = z.infer<typeof newsSchema>;
@@ -31,6 +33,8 @@ function toSafeNews(item: News & { authorNama?: string; authorRole?: string; isR
     title: item.title,
     excerpt: item.excerpt ?? null,
     content: item.content,
+    category: item.category,
+    isPinned: item.isPinned,
     audience: item.audience,
     authorAccountId: item.authorAccountId,
     authorNama: item.authorNama ?? "",
@@ -65,6 +69,8 @@ export async function createNews(actor: Account, data: NewsInput): Promise<{ new
         title: data.title,
         excerpt: deriveExcerpt(data.excerpt, data.content),
         content: data.content,
+        category: data.category ?? "BERITA",
+        isPinned: data.isPinned ?? false,
         audience: data.audience,
         authorAccountId: actor.id,
         isPublished,
@@ -115,6 +121,8 @@ export async function updateNews(
       updates.audience = data.audience;
       changedFields.push("audience");
     }
+    if (data.category !== undefined) { updates.category = data.category; changedFields.push("category"); }
+    if (data.isPinned !== undefined) { updates.isPinned = data.isPinned; changedFields.push("isPinned"); }
     if (data.expiresAt !== undefined) {
       updates.expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
       changedFields.push("expiresAt");
@@ -220,6 +228,8 @@ export async function getNewsList(
       title: news.title,
       excerpt: news.excerpt,
       content: news.content,
+      category: news.category,
+      isPinned: news.isPinned,
       audience: news.audience,
       authorAccountId: news.authorAccountId,
       isPublished: news.isPublished,
@@ -233,7 +243,7 @@ export async function getNewsList(
     .from(news)
     .leftJoin(accounts, eq(news.authorAccountId, accounts.id))
     .where(whereClause)
-    .orderBy(desc(news.createdAt))
+    .orderBy(desc(news.isPinned), desc(news.createdAt), desc(news.id))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
@@ -277,6 +287,8 @@ export async function getNewsById(
       title: news.title,
       excerpt: news.excerpt,
       content: news.content,
+      category: news.category,
+      isPinned: news.isPinned,
       audience: news.audience,
       authorAccountId: news.authorAccountId,
       isPublished: news.isPublished,

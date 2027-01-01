@@ -25,6 +25,8 @@ export async function createNewsAction(formData: FormData) {
 
   const data: NewsInput = {
     isPublished: formData.get("isPublished") !== "false",
+    category: (formData.get("category") ?? undefined) as NewsInput["category"],
+    isPinned: formData.has("isPinned") ? formData.get("isPinned") === "true" : undefined,
     title: formData.get("title") as string,
     excerpt: (formData.get("excerpt") as string) || undefined,
     content: formData.get("content") as string,
@@ -50,6 +52,8 @@ export async function updateNewsAction(newsId: string, formData: FormData) {
   requirePermission(session.account, "news:update");
 
   const data: Partial<NewsInput> = {
+    category: (formData.get("category") ?? undefined) as NewsInput["category"],
+    isPinned: formData.has("isPinned") ? formData.get("isPinned") === "true" : undefined,
     title: formData.get("title") as string,
     excerpt: (formData.get("excerpt") as string) || null,
     content: formData.get("content") as string,
