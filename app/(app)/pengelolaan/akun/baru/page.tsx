@@ -13,7 +13,7 @@ export default function CreateAccountPage() {
   const router = useRouter();
   const [formData, setFormData] = React.useState({
     nama: "",
-    username: "",
+
     role: "KOMANDAN" as "SUPER_ADMIN" | "KOMANDAN",
     nrp: "",
     pangkat: "",
@@ -29,10 +29,7 @@ export default function CreateAccountPage() {
         if (!value) return "Nama wajib diisi";
         if (value.length < 3 || value.length > 100) return "Nama 3-100 karakter";
         return "";
-      case "username":
-        if (!value) return "Username wajib diisi";
-        if (!/^[a-z][a-z0-9._]{2,31}$/.test(value)) return "Username tidak valid";
-        return "";
+
       case "nrp":
         if (formData.role === "KOMANDAN") {
           if (!value) return "NRP wajib diisi untuk Komandan";
@@ -77,7 +74,7 @@ export default function CreateAccountPage() {
     try {
       const res = await createAccountActionDirect({
         nama: formData.nama,
-        username: formData.username,
+
         role: formData.role,
         nrp: formData.nrp || undefined,
         pangkat: formData.pangkat || undefined,
@@ -128,19 +125,6 @@ export default function CreateAccountPage() {
               {errors.nama && <p className="text-sm text-danger">{errors.nama}</p>}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                placeholder="username"
-                error={errors.username}
-                disabled={loading}
-              />
-              {errors.username && <p className="text-sm text-danger">{errors.username}</p>}
-            </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="role">Role</Label>
