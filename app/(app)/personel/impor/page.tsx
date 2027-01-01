@@ -49,7 +49,7 @@ export default function ImportPersonnelPage() {
       }
 
       const header = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/\s+/g, ""));
-      const requiredColumns = ["nrp", "nama", "pangkat", "jabatan", "username"];
+      const requiredColumns = ["nrp", "nama", "pangkat", "jabatan"];
 
       for (const col of requiredColumns) {
         if (!header.includes(col)) {
@@ -80,8 +80,7 @@ export default function ImportPersonnelPage() {
         else if (row.nama.length < 3 || row.nama.length > 100) reason = "Nama 3-100 karakter";
         else if (row.pangkat.length > 100) reason = "Pangkat maksimal 100 karakter";
         else if (row.jabatan.length > 100) reason = "Jabatan maksimal 100 karakter";
-        else if (!row.username) reason = "Username kosong";
-        else if (!/^[a-z][a-z0-9._]{2,31}$/.test(row.username)) reason = "Username tidak valid";
+        else if (row.username && !/^[a-z][a-z0-9._]{2,31}$/.test(row.username)) reason = "Username tidak valid";
 
         if (reason) {
           invalid.push({ row: i + 1, reason, data: row });
@@ -121,7 +120,7 @@ export default function ImportPersonnelPage() {
           nama: row.nama,
           pangkat: row.pangkat,
           jabatan: row.jabatan,
-          username: row.username,
+          username: row.username || undefined,
         });
       }
 
@@ -139,7 +138,7 @@ export default function ImportPersonnelPage() {
   };
 
   const downloadTemplate = () => {
-    const csv = "nrp,nama,pangkat,jabatan,username\n123456,John Doe,Letnan Dua,Komandan,personel1";
+    const csv = "nrp,nama,pangkat,jabatan\n123456,John Doe,Letnan Dua,Komandan";
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -149,8 +148,8 @@ export default function ImportPersonnelPage() {
 
   const downloadResult = () => {
     if (!result) return;
-    const headers = "nrp,nama,pangkat,jabatan,username,alasan\n";
-    const rows = result.skipped.map(s => `${s.data.nrp},${s.data.nama},${s.data.pangkat},${s.data.jabatan},${s.data.username},${s.reason}`).join("\n");
+    const headers = "nrp,nama,pangkat,jabatan,alasan\n";
+    const rows = result.skipped.map(s => `${s.data.nrp},${s.data.nama},${s.data.pangkat},${s.data.jabatan},${s.reason}`).join("\n");
     const csv = headers + rows;
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
@@ -170,7 +169,7 @@ export default function ImportPersonnelPage() {
         <CardHeader>
           <CardTitle>Unggah File CSV</CardTitle>
           <CardDescription>
-            Format: nrp,nama,pangkat,jabatan,username. Maksimal 500 baris.
+            Format: nrp,nama,pangkat,jabatan. Maksimal 500 baris.
             <Button variant="ghost" size="sm" className="ml-2 h-auto p-0 text-text-secondary hover:text-accent" onClick={downloadTemplate}>
               <Download className="h-4 w-4 inline mr-1" /> Unduh Contoh
             </Button>
@@ -214,7 +213,7 @@ export default function ImportPersonnelPage() {
                         <TableHead>Baris</TableHead>
                         <TableHead>Alasan</TableHead>
                         <TableHead>NRP</TableHead>
-                        <TableHead>Username</TableHead>
+                        <TableHead>Nama</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -223,7 +222,7 @@ export default function ImportPersonnelPage() {
                           <TableCell>{item.row}</TableCell>
                           <TableCell className="text-danger">{item.reason}</TableCell>
                           <TableCell>{item.data.nrp}</TableCell>
-                          <TableCell>{item.data.username}</TableCell>
+                          <TableCell>{item.data.nama}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
