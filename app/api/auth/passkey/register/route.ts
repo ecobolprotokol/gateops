@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import type { RegistrationResponseJSON } from "@simplewebauthn/server";
+import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
-import { beginPasskeyRegistration, finishPasskeyRegistration } from "@/server/auth/passkey-registration";
+import { beginPasskeyRegistration, finishPasskeyRegistration, beginRegistrationReauthentication, authorizeRegistrationWithPasskey } from "@/server/auth/passkey-registration";
 
 export const runtime = "nodejs";
 
@@ -20,6 +20,14 @@ export async function POST(request: Request) {
     let body;
     try { body = JSON.parse(raw); } catch { return reply({ error: "JSON tidak valid." }, 400); }
     if (!body || typeof body !== "object") return reply({ error: "Permintaan tidak valid." }, 400);
+    if (body.action === "reauth-options") {
+      const result = await beginRegistrationReauthentication();
+      return result ? reply(result) : reply({ error: "Autentikasi ulang tidak diizinkan." }, 403);
+    }
+    if (body.action === "reauth-verify" && typeof body.challengeId === "string" && body.response && typeof body.response === "object") {
+      const result = await authorizeRegistrationWithPasskey(body.challengeId, body.response as AuthenticationResponseJSON);
+      return result ? reply(result) : reply({ error: "Autentikasi ulang gagal." }, 403);
+    }
     if (body.action === "options" && typeof body.password === "string" && body.password.length <= 1024) {
       const result = await beginPasskeyRegistration(body.password);
       return result ? reply(result) : reply({ error: "Registrasi tidak diizinkan." }, 403);
