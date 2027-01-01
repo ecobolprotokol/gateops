@@ -44,7 +44,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-4 sm:flex-row">
             <div className="flex-1">
-              <QueryParamInput name="search" placeholder="Cari nama, username, NRP..." value={search} />
+              <QueryParamInput name="search" placeholder="Cari nama, NRP..." value={search} />
             </div>
             <QueryParamSelect name="role" value={role} className="w-[180px]" options={[{ value: "ALL", label: "Semua Role" }, { value: "SUPER_ADMIN", label: "Super Admin" }, { value: "KOMANDAN", label: "Komandan" }, { value: "PERSONEL", label: "Personel" }, { value: "PERSIT", label: "Keluarga" }]} />
             <QueryParamSelect name="status" value={status} className="w-[150px]" options={[{ value: "ALL", label: "Semua Status" }, { value: "AKTIF", label: "AKTIF" }, { value: "NONAKTIF", label: "NONAKTIF" }]} />
@@ -55,7 +55,6 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nama</TableHead>
-                  <TableHead>Username</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>NRP</TableHead>
                   <TableHead>Pangkat</TableHead>
@@ -67,7 +66,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
               <TableBody>
                 {data.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-text-secondary">
+                    <TableCell colSpan={7} className="text-center py-8 text-text-secondary">
                       Belum ada akun.
                     </TableCell>
                   </TableRow>
@@ -75,7 +74,6 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
                   data.map(account => (
                     <TableRow key={account.id}>
                       <TableCell className="font-medium">{account.nama}</TableCell>
-                      <TableCell>{account.username}</TableCell>
                       <TableCell>
                         <Badge variant={account.role === "SUPER_ADMIN" ? "accent" : "neutral"}>
                           {account.role.replace("_", " ")}
