@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { getSession } from "@/server/auth/session";
 import { PasskeyEnrollment } from "@/components/passkey-enrollment";
+import { PasskeyRevoke } from "@/components/passkey-revoke";
 import { LogoutButton } from "@/components/logout-button";
 
 export default async function SettingsPage() {
   const session = await getSession();
   if (!session) return null;
-  const keys = session.account.mustChangePassword ? [] : await getDb().select({ createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt, deviceType: passkeys.deviceType, backedUp: passkeys.backedUp }).from(passkeys).where(eq(passkeys.accountId, session.account.id)).orderBy(desc(passkeys.createdAt));
+  const keys = session.account.mustChangePassword ? [] : await getDb().select({ id: passkeys.id, createdAt: passkeys.createdAt, lastUsedAt: passkeys.lastUsedAt, deviceType: passkeys.deviceType, backedUp: passkeys.backedUp }).from(passkeys).where(eq(passkeys.accountId, session.account.id)).orderBy(desc(passkeys.createdAt));
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -63,11 +64,12 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <p className="font-medium">{keys.length} passkey terdaftar</p>
             {keys.map((key, index) => (
-              <div key={index} className="rounded-md border p-3 text-sm space-y-1">
+              <div key={key.id} className="rounded-md border p-3 text-sm space-y-1">
                 <p className="font-medium">Passkey {index + 1}</p>
                 <p>{key.deviceType === "multiDevice" ? "Multi-perangkat" : "Perangkat tunggal"} · {key.backedUp ? "Dicadangkan" : "Belum dicadangkan"}</p>
                 <p>Terdaftar: {formatDateTime(key.createdAt)}</p>
                 <p>Terakhir digunakan: {key.lastUsedAt ? formatDateTime(key.lastUsedAt) : "Belum pernah"}</p>
+                <PasskeyRevoke credentialId={key.id} />
               </div>
             ))}
             <PasskeyEnrollment />
