@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!body || typeof body.id !== "string" || !body.id || body.id.length > 2048) return reply({ error: "Permintaan tidak valid." }, 400);
     const current = await getSession();
     if (!current || current.account.mustChangePassword) return reply({ error: "Akses ditolak." }, 403);
-    const limit = await checkRateLimit("passkey-revoke:" + current.account.id);
+    const limit = await checkRateLimit("passkey-revoke:" + current.account.id, 5);
     if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
     const operation = JSON.stringify(["revoke", body.id]);
     if (body.action === "reauth-options") {
