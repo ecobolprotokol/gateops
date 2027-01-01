@@ -63,7 +63,7 @@ async function verifyPasskeyAssertion(challengeId: string, binding: string, resp
   const { key, account } = row;
   if (accountId !== null && account.id !== accountId) return false;
   if (account.status !== "AKTIF" || account.approvalStatus !== "DISETUJUI" || account.mustChangePassword) return false;
-  if ((accountId === null || response.response.userHandle != null) && response.response.userHandle !== Buffer.from(passkeyUserHandle(account.id)).toString("base64url")) return false;
+  if (response.response.userHandle != null && response.response.userHandle !== Buffer.from(passkeyUserHandle(account.id)).toString("base64url")) return false;
   const config = getPasskeyConfig();
   const result = await verifyAuthenticationResponse({
     response, expectedChallenge: challenge, expectedOrigin: config.expectedOrigins,
