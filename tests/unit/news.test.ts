@@ -64,3 +64,27 @@ describe("isAdminRole", () => {
     expect(isAdminRole(undefined)).toBe(false);
   });
 });
+
+describe("news publication and category regression", () => {
+  const input = { title: "Pengumuman satuan", content: "Informasi terbaru." };
+
+  it("accepts pinned announcement drafts", () => {
+    const parsed = newsSchema.parse({ ...input, category: "PENGUMUMAN", isPinned: true, isPublished: false });
+    expect(parsed.category).toBe("PENGUMUMAN");
+    expect(parsed.isPinned).toBe(true);
+    expect(parsed.isPublished).toBe(false);
+  });
+
+  it("rejects unknown categories and non-boolean publication flags", () => {
+    expect(newsSchema.safeParse({ ...input, category: "UNKNOWN" }).success).toBe(false);
+    expect(newsSchema.safeParse({ ...input, isPinned: "true" }).success).toBe(false);
+    expect(newsSchema.safeParse({ ...input, isPublished: "false" }).success).toBe(false);
+  });
+
+  it("validates expiration and permits clearing it", () => {
+    for (const expiresAt of ["2027-02-01T00:00:00Z", "", null]) {
+      expect(newsSchema.safeParse({ ...input, expiresAt }).success).toBe(true);
+    }
+    expect(newsSchema.safeParse({ ...input, expiresAt: "invalid-date" }).success).toBe(false);
+  });
+});
