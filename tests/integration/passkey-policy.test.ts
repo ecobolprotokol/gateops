@@ -9,11 +9,10 @@ describe("Gradual passkey-only policy", () => {
   const password = "passkey-policy-test-password";
   beforeEach(async () => {
     process.env.DATABASE_URL = "postgresql://gateops:gateops@localhost:5432/gateops";
-    vi.stubEnv("PASSKEY_ONLY_ENROLLED", "true");
     [account] = await getDb().insert(accounts).values({
       username: "passkey_policy_test", nama: "Policy Test",
       passwordHash: await hashPassword(password), role: "PERSONEL",
-      status: "AKTIF", approvalStatus: "DISETUJUI", mustChangePassword: false,
+      status: "AKTIF", approvalStatus: "DISETUJUI", mustChangePassword: false, passkeyRequired: true,
     }).returning();
   });
   afterEach(async () => {
@@ -35,14 +34,14 @@ describe("Gradual passkey-only policy", () => {
   it("rejects password login after successful passkey use", async () => {
     await addKey(true);
     expect((await login())?.error).toContain("Gunakan Passkey");
-    vi.stubEnv("PASSKEY_ONLY_ENROLLED", "false");
+    await getDb().update(accounts).set({ passkeyRequired: false }).where(eq(accounts.id, account.id));
     expect((await login())?.error).toBeUndefined();
   });
   it("preserves emergency administrator and forced-password recovery", async () => {
     await addKey(true);
     await getDb().update(accounts).set({ mustChangePassword: true }).where(eq(accounts.id, account.id));
     expect((await login())?.error).toBeUndefined();
-    await getDb().update(accounts).set({ mustChangePassword: false, role: "SUPER_ADMIN" }).where(eq(accounts.id, account.id));
+    await getDb().update(accounts).set({ mustChangePassword: false, role: "SUPER_ADMIN", passkeyRequired: true }).where(eq(accounts.id, account.id));
     expect((await login())?.error).toBeUndefined();
   });
 });
