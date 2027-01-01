@@ -1,6 +1,6 @@
 // import "server-only"; // Temporarily disabled for test compatibility
 
-import { eq, and, or, ilike, desc, asc, count, ne } from "drizzle-orm";
+import { eq, and, or, ilike, desc, asc, count, ne, isNotNull } from "drizzle-orm";
 import { getDb, withTransaction } from "../db";
 import { accounts, activities, sessions, passkeys, authChallenges, type Account, type NewAccount } from "../db/schema";
 import { hashPassword, verifyPassword, generateTempPassword } from "../auth/crypto";
@@ -145,6 +145,7 @@ export async function resetAccountPassword(actor: Account, accountId: string): P
     await tx.update(accounts).set({
       passwordHash,
       mustChangePassword: true,
+      passkeyRequired: false,
       failedLoginCount: 0,
       lockedUntil: null,
       updatedAt: now,
@@ -155,6 +156,31 @@ export async function resetAccountPassword(actor: Account, accountId: string): P
     await createAuditLogInTransaction(tx, actor, "PASSWORD_RESET", "account", accountId, { revokedPasskeyCount: revokedPasskeys.length });
 
     return { tempPassword };
+  });
+}
+
+export async function setAccountPasskeyPolicy(actor: Account, accountId: string, required: boolean): Promise<{ passkeyRequired: boolean }> {
+  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword) throw new Error("FORBIDDEN");
+  if (actor.id === accountId) throw new Error("FORBIDDEN:Kebijakan Passkey akun Super Admin tidak dapat diubah dari menu ini.");
+  return withTransaction(async (tx) => {
+    const [target] = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("update");
+    if (!target) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    if (target.role === "SUPER_ADMIN") throw new Error("FORBIDDEN:Kebijakan akun Super Admin dikelola melalui jalur pemulihan darurat.");
+    if (required) {
+      if (target.status !== "AKTIF" || target.approvalStatus !== "DISETUJUI" || target.mustChangePassword) {
+        throw new Error("VALIDATION_FAILED:Akun harus aktif dan tidak sedang diwajibkan mengganti password.");
+      }
+      const verified = await tx.select({ id: passkeys.id }).from(passkeys)
+        .where(and(eq(passkeys.accountId, accountId), isNotNull(passkeys.lastUsedAt))).limit(1);
+      if (!verified.length) throw new Error("VALIDATION_FAILED:Akun harus memiliki Passkey yang sudah berhasil digunakan sebelum kebijakan diwajibkan.");
+    }
+    if (target.passkeyRequired !== required) {
+      await tx.update(accounts).set({ passkeyRequired: required, updatedAt: new Date() }).where(eq(accounts.id, accountId));
+      await createAuditLogInTransaction(tx, actor, "PASSKEY_POLICY_CHANGED", "account", accountId, {
+        required, previous: target.passkeyRequired,
+      });
+    }
+    return { passkeyRequired: required };
   });
 }
 
