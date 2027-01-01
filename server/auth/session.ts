@@ -169,8 +169,8 @@ export async function verifyLogin(username: string, password: string, ip?: strin
     return { account, error: "Pendaftaran Anda menunggu persetujuan Super Admin." };
   }
 
-  // Opt-in rollout: retain recovery and unenrolled account access.
-  if (process.env.PASSKEY_ONLY_ENROLLED === "true" && !account.mustChangePassword && account.role !== "SUPER_ADMIN") {
+  // Enforce Passkey only for accounts explicitly enrolled by a Super Admin.
+  if (account.passkeyRequired && !account.mustChangePassword && account.role !== "SUPER_ADMIN") {
     const [usedKey] = await db.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.accountId, account.id), sql`${passkeys.lastUsedAt} IS NOT NULL`)).limit(1);
     if (usedKey) return { account, error: "Gunakan Passkey untuk masuk. Hubungi Super Admin jika kehilangan akses." };
   }
