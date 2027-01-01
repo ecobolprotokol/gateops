@@ -1,3 +1,5 @@
+import { beginPasskeyReauthentication, finishPasskeyReauthentication } from "@/server/auth/passkey-authentication";
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { NextResponse } from "next/server";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { getDb, passkeys, auditLogs, accounts } from "@/server/db";
@@ -16,14 +18,25 @@ export async function POST(request: Request) {
     if (!isTrustedPasskeyOrigin(request)) return reply({ error: "Origin tidak diizinkan." }, 403);
     if (!request.headers.get("content-type")?.startsWith("application/json")) return reply({ error: "Format tidak valid." }, 415);
     const raw = await request.text();
-    if (raw.length > 8192) return reply({ error: "Permintaan terlalu besar." }, 413);
+    if (raw.length > 65536) return reply({ error: "Permintaan terlalu besar." }, 413);
     const body = JSON.parse(raw);
-    if (!body || typeof body.id !== "string" || !body.id || body.id.length > 2048 || typeof body.password !== "string" || !body.password || body.password.length > 1024) return reply({ error: "Permintaan tidak valid." }, 400);
+    if (!body || typeof body.id !== "string" || !body.id || body.id.length > 2048) return reply({ error: "Permintaan tidak valid." }, 400);
     const current = await getSession();
     if (!current || current.account.mustChangePassword) return reply({ error: "Akses ditolak." }, 403);
     const limit = await checkRateLimit("passkey-revoke:" + current.account.id);
     if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
-    if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
+    const operation = JSON.stringify(["revoke", body.id]);
+    if (body.action === "reauth-options") {
+      const result = await beginPasskeyReauthentication(current.session.id, current.account.id, operation);
+      return result ? reply(result) : reply({ error: "Autentikasi ulang tidak diizinkan." }, 403);
+    }
+    if (body.action === "reauth-verify") {
+      if (typeof body.challengeId !== "string" || !body.response || typeof body.response !== "object") return reply({ error: "Permintaan tidak valid." }, 400);
+      if (!(await finishPasskeyReauthentication(current.session.id, current.account.id, operation, body.challengeId, body.response as AuthenticationResponseJSON))) return reply({ error: "Autentikasi ulang gagal." }, 403);
+    } else {
+      if (body.action !== undefined || typeof body.password !== "string" || !body.password || body.password.length > 1024) return reply({ error: "Permintaan tidak valid." }, 400);
+      if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
+    }
     const removed = await getDb().transaction(async (tx) => {
       // Serialize self-revocations for this account before counting credentials.
       const [account] = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, current.account.id), eq(accounts.passwordHash, current.account.passwordHash), eq(accounts.mustChangePassword, false), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))).for("update");
