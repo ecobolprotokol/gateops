@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       const keys = await tx.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.accountId, account.id)).limit(2);
       if (keys.length === 1 && keys[0].id === body.id) return "last" as const;
       // Do not silently restore password login by removing the last tested credential.
-      if (process.env.PASSKEY_ONLY_ENROLLED === "true" && current.account.role !== "SUPER_ADMIN") {
+      if (current.account.passkeyRequired && current.account.role !== "SUPER_ADMIN") {
         const verified = await tx.select({ id: passkeys.id }).from(passkeys).where(and(eq(passkeys.accountId, account.id), isNotNull(passkeys.lastUsedAt))).limit(2);
         if (verified.length === 1 && verified[0].id === body.id) return "lastVerified" as const;
       }
