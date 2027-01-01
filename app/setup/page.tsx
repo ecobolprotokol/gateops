@@ -87,8 +87,8 @@ export default function SetupPage() {
         return;
       }
 
-      setSetupComplete(true);
-      setTimeout(() => router.push("/login"), 2000);
+      if (typeof data.token !== "string" || data.token.length < 32) throw new Error("Token pendaftaran Passkey tidak tersedia.");
+      router.replace(`/pemulihan-passkey?token=${encodeURIComponent(data.token)}`);
     } catch {
       setError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
     } finally {
