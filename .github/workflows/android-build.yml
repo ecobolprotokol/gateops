@@ -66,6 +66,19 @@ jobs:
             exit 1
           fi
           printf '%s\n' "$KEYTOOL_OUTPUT"
+      - name: Verify signing keystore fingerprint
+        env:
+          EXPECTED_SHA256: "8F:11:81:4C:FC:72:C8:77:EE:A2:20:81:27:BC:D9:5B:57:B9:5E:56:47:2D:E0:A0:C8:21:DB:9B:C6:EA:A9:8C"
+        run: |
+          set -euo pipefail
+          KEYSTORE_SHA256="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey \
+            | awk '/SHA256:/ {print $2; exit}' \
+            | tr '[:lower:]' '[:upper:]')"
+          echo "Keystore SHA-256: $KEYSTORE_SHA256"
+          if ! test "$KEYSTORE_SHA256" = "$EXPECTED_SHA256"; then
+            echo "::error::Signing keystore fingerprint $KEYSTORE_SHA256 does not match expected $EXPECTED_SHA256. Update GATEOPS_DEBUG_KEYSTORE_BASE64."
+            exit 1
+          fi
       - run: bash gradlew assembleDebug
         working-directory: mobile/android
       - name: Verify APK signing certificate
