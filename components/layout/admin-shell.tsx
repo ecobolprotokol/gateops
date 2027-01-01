@@ -17,14 +17,14 @@ export function AdminShell({ children, role, user }: AdminShellProps) {
   const [menuOpen, setMenuOpen] = React.useState(true);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white">
       {menuOpen ? (
         <Sidebar role={role} user={user} onToggle={() => setMenuOpen(false)} />
       ) : (
         <Button
           variant="outline"
           size="icon"
-          className="fixed left-4 top-4 z-50 hidden shadow-md md:flex"
+          className="fixed left-4 top-4 z-50 hidden md:flex"
           onClick={() => setMenuOpen(true)}
           aria-label="Buka menu samping"
           title="Buka menu"
