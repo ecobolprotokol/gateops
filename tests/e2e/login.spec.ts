@@ -54,3 +54,49 @@ test("passkey login requests a discoverable credential", async ({ page }) => {
   await expect(button).toBeEnabled();
   await expect(page.locator('input[id="password"]')).toBeVisible();
 });
+
+
+test("registers and authenticates a passkey using a virtual authenticator", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "Requires Chromium CDP");
+  test.setTimeout(120000);
+  const { getDb, accounts, passkeys } = await import("../../server/db");
+  const { hashPassword } = await import("../../server/auth/crypto");
+  const { eq } = await import("drizzle-orm");
+  const db = getDb();
+  const username = "passkey_e2e_" + Date.now();
+  const password = "Passkey-e2e-test-password";
+  const [account] = await db.insert(accounts).values({
+    username, nama: "Passkey E2E", passwordHash: await hashPassword(password),
+    role: "SUPER_ADMIN", status: "AKTIF", approvalStatus: "DISETUJUI",
+  }).returning();
+  const cdp = await context.newCDPSession(page);
+  try {
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2", transport: "internal", hasResidentKey: true,
+        hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+      },
+    });
+    await page.goto("/login");
+    await page.locator("#username").fill(username);
+    await page.locator("#password").fill(password);
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/komando/, { timeout: 30000 });
+    await page.goto("/pengaturan");
+    await page.locator("#passkey-password").fill(password);
+    await page.getByRole("button", { name: "Daftarkan Passkey" }).click();
+    await expect(page.getByText("1 passkey terdaftar", { exact: true })).toBeVisible({ timeout: 30000 });
+    expect(await db.select().from(passkeys).where(eq(passkeys.accountId, account.id))).toHaveLength(1);
+    await context.clearCookies();
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Masuk dengan Passkey" }).click();
+    await expect(page).toHaveURL(/\/komando/, { timeout: 30000 });
+    const [key] = await db.select().from(passkeys).where(eq(passkeys.accountId, account.id));
+    expect(key.lastUsedAt).not.toBeNull();
+  } finally {
+    await cdp.send("WebAuthn.disable").catch(() => undefined);
+    await cdp.detach().catch(() => undefined);
+    await db.delete(accounts).where(eq(accounts.id, account.id));
+  }
+});
