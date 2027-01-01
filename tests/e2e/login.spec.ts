@@ -38,3 +38,19 @@ test.describe("Registration Keluarga", () => {
     await expect(page.locator('input[id="password"]')).toBeVisible();
   });
 });
+
+test("passkey login requests a discoverable credential", async ({ page }) => {
+  await page.route("**/api/auth/passkey/login", async route => {
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON()).toEqual({ action: "options" });
+    await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Passkey unavailable" }) });
+  });
+  await page.goto("/login");
+  const button = page.getByRole("button", { name: "Masuk dengan Passkey" });
+  await expect(button).toBeVisible();
+  const request = page.waitForRequest(req => req.url().endsWith("/api/auth/passkey/login") && req.method() === "POST");
+  await button.click();
+  await request;
+  await expect(button).toBeEnabled();
+  await expect(page.locator('input[id="password"]')).toBeVisible();
+});
