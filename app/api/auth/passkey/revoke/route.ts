@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { getDb, passkeys, auditLogs } from "@/server/db";
+import { getDb, passkeys, auditLogs, accounts } from "@/server/db";
 import { getSession, checkRateLimit } from "@/server/auth/session";
 import { verifyPassword } from "@/server/auth/crypto";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
@@ -25,6 +25,11 @@ export async function POST(request: Request) {
     if (!limit.allowed) return reply({ error: "Terlalu banyak percobaan." }, 429);
     if (!(await verifyPassword(body.password, current.account.passwordHash))) return reply({ error: "Password tidak valid." }, 403);
     const removed = await getDb().transaction(async (tx) => {
+      // Serialize self-revocations for this account before counting credentials.
+      const [account] = await tx.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, current.account.id), eq(accounts.passwordHash, current.account.passwordHash), eq(accounts.mustChangePassword, false), eq(accounts.status, "AKTIF"), eq(accounts.approvalStatus, "DISETUJUI"))).for("update");
+      if (!account) return "denied" as const;
+      const keys = await tx.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.accountId, account.id)).limit(2);
+      if (keys.length === 1 && keys[0].id === body.id) return "last" as const;
       const rows = await tx.delete(passkeys).where(and(eq(passkeys.id, body.id), eq(passkeys.accountId, current.account.id))).returning({ id: passkeys.id });
       if (rows.length) {
         await tx.insert(auditLogs).values({
@@ -39,6 +44,8 @@ export async function POST(request: Request) {
       }
       return rows;
     });
+    if (removed === "denied") return reply({ error: "Akses ditolak." }, 403);
+    if (removed === "last") return reply({ error: "Passkey terakhir tidak dapat dicabut. Daftarkan Passkey tambahan terlebih dahulu." }, 409);
     return removed.length ? reply({ revoked: true }) : reply({ error: "Passkey tidak ditemukan." }, 404);
   } catch {
     return reply({ error: "Pencabutan passkey gagal." }, 400);
