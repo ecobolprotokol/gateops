@@ -6,10 +6,11 @@ import { accounts, activities, sessions, passkeys, authChallenges, passkeyRecove
 import { hashPassword, generateRegistrationToken, hashToken } from "../auth/crypto";
 import { createAuditLog, createAuditLogInTransaction } from "../audit";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 
 export const accountSchema = z.object({
   nama: z.string().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
-  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid"),
+  username: z.string().regex(/^[a-z][a-z0-9._]{2,31}$/, "Username tidak valid").optional(),
   role: z.enum(["SUPER_ADMIN", "KOMANDAN"]),
   nrp: z.string().regex(/^[0-9]{6,12}$/, "NRP harus 6-12 digit angka").optional(),
   pangkat: z.string().max(100, "Pangkat maksimal 100 karakter").optional(),
@@ -21,7 +22,7 @@ export type AccountInput = z.infer<typeof accountSchema>;
 export async function createAccount(actor: Account, data: AccountInput): Promise<Account> {
   data = accountSchema.parse(data);
   return withTransaction(async (tx) => {
-    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username.toLowerCase())).limit(1);
+    const existingUsername = await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.username, data.username?.toLowerCase() ?? "")).limit(1);
     if (existingUsername.length > 0) throw new Error("CONFLICT:Username sudah digunakan.");
 
     if (data.role === "KOMANDAN") {
@@ -38,7 +39,7 @@ export async function createAccount(actor: Account, data: AccountInput): Promise
       .insert(accounts)
       .values({
         role: data.role,
-        username: data.username.toLowerCase(),
+        username: data.username?.toLowerCase() ?? ("u" + randomBytes(15).toString("hex")),
         passwordHash,
         nama: data.nama,
         nrp: data.role === "KOMANDAN" ? data.nrp! : null,
