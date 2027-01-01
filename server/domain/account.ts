@@ -133,10 +133,13 @@ export async function changeAccountStatus(actor: Account, accountId: string, sta
 }
 
 export async function resetAccountPassword(actor: Account, accountId: string): Promise<{ tempPassword: string }> {
-  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword) throw new Error("FORBIDDEN");
+  if (actor.role !== "SUPER_ADMIN" || actor.mustChangePassword || actor.id === accountId) throw new Error("FORBIDDEN");
   return withTransaction(async (tx) => {
-    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).limit(1);
+    const existing = await tx.select().from(accounts).where(eq(accounts.id, accountId)).for("update").limit(1);
     if (existing.length === 0) throw new Error("NOT_FOUND:Akun tidak ditemukan.");
+    // Account recovery is an assisted flow for non-admin accounts only. Protect
+    // Super Admin credentials from being reset through the ordinary account UI.
+    if (existing[0].role === "SUPER_ADMIN") throw new Error("FORBIDDEN:Pemulihan akun Super Admin harus melalui prosedur darurat terpisah.");
 
     const tempPassword = generateTempPassword();
     const passwordHash = await hashPassword(tempPassword);
