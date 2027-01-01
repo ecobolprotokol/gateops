@@ -11,6 +11,7 @@ export default function LoginPage() {
   const [supported, setSupported] = React.useState(false);
   const [error, setError] = React.useState("");
   const [username, setUsername] = React.useState("");
+  const [legacyLogin, setLegacyLogin] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [deferredPrompt, setDeferredPrompt] = React.useState<Event | null>(null);
   const [installable, setInstallable] = React.useState(false);
@@ -56,7 +57,7 @@ export default function LoginPage() {
         if (!res.ok) throw new Error(data.error || "Login Passkey gagal.");
         return data;
       };
-      const { options, challengeId } = await post({ action: "options", username });
+      const { options, challengeId } = await post(legacyLogin ? { action: "options", username } : { action: "options" });
       const response = await startAuthentication({ optionsJSON: options });
       await post({ action: "verify", challengeId, response });
       await redirectAfterPasskeyLogin();
@@ -79,6 +80,7 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           {error && <div className="mb-4 rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger" role="alert">{error}</div>}
+          {legacyLogin && <>
           <label htmlFor="passkey-username" className="mb-2 block text-sm font-medium">Username akun</label>
           <input
             id="passkey-username"
@@ -94,9 +96,11 @@ export default function LoginPage() {
             required
             maxLength={32}
           />
-          <Button type="button" className="w-full" disabled={!supported || loading || !/^[a-z][a-z0-9._]{2,31}$/i.test(username.trim())} onClick={login}>
+          </>}
+          <Button type="button" className="w-full" disabled={!supported || loading || (legacyLogin && !/^[a-z][a-z0-9._]{2,31}$/i.test(username.trim()))} onClick={login}>
             {loading ? "Memverifikasi Passkey..." : "Masuk dengan Passkey"}
           </Button>
+          <button type="button" disabled={loading} className="mt-3 w-full text-center text-xs text-accent" onClick={() => { setLegacyLogin(!legacyLogin); setError(""); }}>{legacyLogin ? "Masuk tanpa username" : "Passkey tidak muncul? Gunakan username"}</button>
           {!supported && <p className="mt-3 text-center text-xs text-text-secondary">Browser ini belum mendukung Passkey. Gunakan browser modern pada perangkat Anda.</p>}
           <p className="mt-3 text-center text-xs text-text-secondary">Tidak bisa mengakses Passkey? Hubungi Super Admin untuk pemulihan akun.</p>
           <div className="mt-5 space-y-3 border-t border-border pt-4">
