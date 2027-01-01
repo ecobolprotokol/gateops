@@ -65,6 +65,7 @@ describe("Transaction Integration Tests (S-12, S-13, S-14, S-15, S-16)", () => {
     approvalStatus: "DISETUJUI",
     status: "AKTIF",
     mustChangePassword: false,
+    passkeyRequired: false,
     failedLoginCount: 0,
     lockedUntil: null,
     createdAt: new Date(),
