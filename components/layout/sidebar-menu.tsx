@@ -33,17 +33,16 @@ function SidebarMenuItemComponent({
   groupOpen?: boolean;
   onGroupToggle?: () => void;
 }) {
-  const [expanded, setExpanded] = React.useState<boolean | null>(null);
+  const [expanded, setExpanded] = React.useState<{ pathname: string; open: boolean } | null>(null);
+  const groupId = React.useId();
   const hasChildren = item.children && item.children.length > 0;
   const isActive = item.href ? pathname === item.href || pathname.startsWith(item.href + "/") : false;
   const isChildActive = hasChildren
     ? item.children!.some(c => c.href ? pathname === c.href || pathname.startsWith(c.href + "/") : false)
     : false;
 
-  const isOpen = groupOpen ?? expanded ?? isChildActive;
-  React.useEffect(() => {
-    setExpanded(null);
-  }, [pathname]);
+  const isOpen = groupOpen ?? (expanded?.pathname === pathname ? expanded.open : isChildActive);
+
 
   const rail = variant === "rail";
   const itemBase = cn(
@@ -72,8 +71,9 @@ function SidebarMenuItemComponent({
             rail ? "hidden lg:flex" : "flex",
             isActive || isChildActive ? "text-accent" : "text-text-primary"
           )}
-          onClick={onGroupToggle ?? (() => setExpanded(!isOpen))}
+          onClick={onGroupToggle ?? (() => setExpanded({ pathname, open: !isOpen }))}
           aria-expanded={isOpen}
+          aria-controls={groupId}
         >
           {item.icon && iconMap[item.icon]}
           <span className={cn("min-w-0 flex-1 text-left font-semibold", rail && "md:hidden lg:inline")}>{item.label}</span>
@@ -83,10 +83,11 @@ function SidebarMenuItemComponent({
           className={cn(
             "overflow-hidden transition-all duration-200",
             rail && "md:mt-1",
-            isOpen ? "lg:mt-1 lg:max-h-96 lg:opacity-100" : "lg:max-h-0 lg:opacity-0",
+            rail && (isOpen ? "lg:mt-1 lg:max-h-96 lg:opacity-100" : "lg:max-h-0 lg:opacity-0"),
             !rail && (isOpen ? "mb-1 space-y-0.5 border-l border-border ml-5 pl-2" : "hidden"),
             rail && !isOpen && "lg:invisible"
           )}
+          id={groupId}
           role="group"
           aria-label={item.label}
         >
