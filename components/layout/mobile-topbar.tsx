@@ -38,15 +38,16 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </Button>
       </header>
-      <SheetContent open={open} onOpenChange={setOpen} side="left" className="w-[320px] max-w-[85vw] overflow-y-auto bg-surface text-text-primary">
-        <div className="mb-5 pr-8">
+      <SheetContent open={open} onOpenChange={setOpen} side="left" className="flex h-dvh w-[320px] max-w-[85vw] flex-col gap-0 overflow-hidden bg-surface p-4 text-text-primary" heading={
+        <div>
           <p className="text-lg font-semibold tracking-tight">Kesatrian</p>
           <p className="text-xs text-text-secondary">Navigasi aplikasi</p>
         </div>
-        <nav className="space-y-1.5" aria-label="Menu navigasi">
+      }>
+        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-1" aria-label="Menu navigasi">
           <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="full" onNavigate={() => setOpen(false)} />
         </nav>
-        <div className="mt-4 rounded-2xl border border-border bg-surface-muted p-3">
+        <div className="mt-4 shrink-0 rounded-2xl border border-border bg-surface-muted p-3">
           <div className="flex items-center gap-3 px-2 py-1">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface font-semibold">{user.nama.charAt(0).toUpperCase()}</div>
           <div className="min-w-0">
