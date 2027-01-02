@@ -33,7 +33,8 @@ export const menuItems: Record<AppRole, SidebarMenuItem[]> = {
         { label: "Verifikasi Keluarga", href: "/keluarga/verifikasi", icon: "UserCheck" },
       ],
     },
-    { label: "Administrasi", icon: "SlidersHorizontal", children: administrationItems },
+    { label: "Connect", icon: "Newspaper", children: administrationItems.filter(item => item.href === "/pengelolaan/berita") },
+    { label: "Administrasi Sistem", icon: "SlidersHorizontal", children: administrationItems.filter(item => item.href !== "/pengelolaan/berita") },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
   KOMANDAN: [
