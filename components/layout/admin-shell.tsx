@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
+import { ServiceLauncher } from "./service-launcher";
 import { PanelLeftOpen } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTopbar } from "@/components/layout/mobile-topbar";
@@ -15,9 +17,10 @@ interface AdminShellProps {
 
 export function AdminShell({ children, role, user }: AdminShellProps) {
   const [menuOpen, setMenuOpen] = React.useState(true);
+  const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-dvh bg-white">
       {menuOpen ? (
         <Sidebar role={role} user={user} onToggle={() => setMenuOpen(false)} />
       ) : (
@@ -36,6 +39,9 @@ export function AdminShell({ children, role, user }: AdminShellProps) {
       <main className={`transition-[margin] duration-200 ${menuOpen ? "md:ml-[260px]" : "md:ml-0"}`}>
         <PageGuide />
         <div className="mx-auto w-full max-w-[1200px] p-4 pb-24 lg:p-6 lg:pb-6">
+          {pathname === "/komando" && role === "SUPER_ADMIN" && (
+            <div className="mb-4"><ServiceLauncher role={role} /></div>
+          )}
           {children}
         </div>
       </main>
