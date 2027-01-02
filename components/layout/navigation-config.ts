@@ -26,6 +26,7 @@ export const administrationItems: SidebarMenuItem[] = [
 
 export const menuItems: Record<AppRole, SidebarMenuItem[]> = {
   SUPER_ADMIN: [
+    { label: "Beranda Kesatrian", href: "/kesatrian", icon: "Home" },
     { label: "Dashboard Komando", href: "/komando", icon: "LayoutDashboard" },
     { label: "Pemantauan", icon: "Activity", children: monitoringItems },
     {
