@@ -3,6 +3,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { ServiceLauncher } from "./service-launcher";
+import { AdminBottomNav } from "./admin-bottom-nav";
 import { PanelLeftOpen } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { MobileTopbar } from "@/components/layout/mobile-topbar";
@@ -45,6 +46,7 @@ export function AdminShell({ children, role, user }: AdminShellProps) {
           {children}
         </div>
       </main>
+      {role === "SUPER_ADMIN" && (pathname === "/kesatrian" || pathname.startsWith("/pengelolaan/berita") || pathname === "/pengaturan") && <AdminBottomNav />}
     </div>
   );
 }
