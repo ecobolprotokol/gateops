@@ -34,7 +34,7 @@ const Sheet = ({ open, onOpenChange, children, side = "bottom" }: SheetProps) =>
           <button
             onClick={() => onOpenChange(false)}
             className="rounded-[8px] p-1 text-text-secondary/50 hover:text-text-secondary"
-            aria-label="Close"
+            aria-label="Tutup"
           >
             <X className="h-5 w-5" />
           </button>
@@ -51,7 +51,7 @@ const SheetTrigger = ({ children, onClick }: { children: React.ReactNode; onClic
   </button>
 );
 
-const SheetContent = ({ children, open, onOpenChange, side = "bottom", className }: { children: React.ReactNode; open: boolean; onOpenChange: (open: boolean) => void; side?: "bottom" | "top" | "left" | "right"; className?: string }) => {
+const SheetContent = ({ children, open, onOpenChange, side = "bottom", className, heading }: { children: React.ReactNode; open: boolean; onOpenChange: (open: boolean) => void; side?: "bottom" | "top" | "left" | "right"; className?: string; heading?: React.ReactNode }) => {
   if (!open) return null;
 
   return (
@@ -70,8 +70,8 @@ const SheetContent = ({ children, open, onOpenChange, side = "bottom", className
           className
         )}
       >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex-1" />
+        <div className="flex shrink-0 items-center justify-between gap-3 mb-4">
+          <div className="min-w-0 flex-1">{heading}</div>
           <button
             onClick={() => onOpenChange(false)}
             className="rounded-[8px] p-1 text-text-secondary/50 hover:text-text-secondary"
