@@ -109,7 +109,7 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-secondary:hover { background-color: var(--color-badge-neutral) / 80%; }
+.btn-secondary:hover { background-color: color-mix(in srgb, var(--color-badge-neutral) 80%, transparent); }
 .btn-secondary:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility btn-danger {
@@ -125,7 +125,7 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-danger:hover { background-color: var(--color-danger) / 10%; }
+.btn-danger:hover { background-color: color-mix(in srgb, var(--color-danger) 10%, transparent); }
 .btn-danger:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility btn-danger-confirm {
@@ -141,7 +141,7 @@
   font-weight: 500;
   transition: background-color 0.2s;
 }
-.btn-danger-confirm:hover { background-color: var(--color-danger) / 90%; }
+.btn-danger-confirm:hover { background-color: color-mix(in srgb, var(--color-danger) 90%, transparent); }
 .btn-danger-confirm:disabled { opacity: 0.5; pointer-events: none; }
 
 @utility input {
@@ -160,7 +160,7 @@
 .input:focus {
   border-color: var(--color-accent);
   outline: none;
-  box-shadow: 0 0 0 2px var(--color-accent) / 25%;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 .input:disabled { cursor: not-allowed; opacity: 0.5; }
 
@@ -175,7 +175,7 @@
 @utility card {
   border-radius: var(--radius-card);
   background-color: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--color-border);
   padding: 1.25rem;
 }
 
@@ -190,17 +190,17 @@
 
 @utility badge-success {
   @apply badge;
-  background-color: var(--color-success) / 10%;
+  background-color: color-mix(in srgb, var(--color-success) 10%, transparent);
   color: var(--color-success);
 }
 @utility badge-warning {
   @apply badge;
-  background-color: var(--color-warning) / 10%;
+  background-color: color-mix(in srgb, var(--color-warning) 10%, transparent);
   color: var(--color-warning);
 }
 @utility badge-danger {
   @apply badge;
-  background-color: var(--color-danger) / 10%;
+  background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
   color: var(--color-danger);
 }
 @utility badge-neutral {
@@ -210,7 +210,7 @@
 }
 @utility badge-accent {
   @apply badge;
-  background-color: var(--color-accent) / 10%;
+  background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: var(--color-accent);
 }
 
@@ -226,7 +226,7 @@
   border-bottom: 1px solid var(--color-border);
   transition: background-color 0.2s;
 }
-.table-row:hover { background-color: var(--color-background) / 50%; }
+.table-row:hover { background-color: color-mix(in srgb, var(--color-background) 50%, transparent); }
 @utility table-head {
   height: 2.5rem;
   padding: 0 0.75rem;
