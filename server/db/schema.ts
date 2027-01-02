@@ -7,6 +7,16 @@ import { createPasskeySchema } from "./passkey-schema";
 import { createOperationsSchema } from "./operations-schema";
 
 export const {
+  roleEnum,
+  approvalStatusEnum,
+  accountStatusEnum,
+  accounts,
+  sessions,
+  rateLimits,
+  registrationLink,
+} = createIdentitySchema();
+
+export const {
   gateStatusEnum,
   activityStatusEnum,
   permissionStateEnum,
@@ -16,16 +26,6 @@ export const {
   gpsLocations,
   persitLinks,
 } = createOperationsSchema(accounts);
-
-export const {
-  roleEnum,
-  approvalStatusEnum,
-  accountStatusEnum,
-  accounts,
-  sessions,
-  rateLimits,
-  registrationLink,
-} = createIdentitySchema();
 
 export const { newsAudienceEnum, news, newsMedia, newsReads } = createConnectSchema(accounts);
 
