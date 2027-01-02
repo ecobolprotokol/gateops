@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SheetContent } from "@/components/ui/sheet";
+import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { SidebarMenu } from "./sidebar-menu";
 import type { SidebarMenuItem } from "./navigation-config";
@@ -11,7 +11,7 @@ import { menuItems } from "./navigation-config";
 import { iconMap } from "./navigation-icons";
 import { logoutAction } from "@/app/actions/auth";
 import { stopNativeGps } from "@/lib/native-gps";
-import { Menu, LogOut } from "lucide-react";
+import { Menu, LogOut, X } from "lucide-react";
 
 interface MobileTopbarProps {
   role: "SUPER_ADMIN" | "KOMANDAN";
@@ -29,21 +29,31 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
   };
 
   return (
-    <>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
         <Link href={role === "SUPER_ADMIN" ? "/kesatrian" : "/"} className="text-lg font-semibold tracking-tight text-text-primary">
           Kesatrian
         </Link>
-        <Button variant="ghost" size="icon" className="rounded-xl bg-surface-muted" onClick={() => setOpen(true)} aria-label="Buka menu" aria-expanded={open}>
+        <Dialog.Trigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-xl bg-surface-muted" aria-label="Buka menu">
           <Menu className="h-5 w-5" aria-hidden="true" />
         </Button>
+        </Dialog.Trigger>
       </header>
-      <SheetContent open={open} onOpenChange={setOpen} side="left" className="flex h-auto max-h-full w-[320px] max-w-[85vw] flex-col gap-0 overflow-hidden bg-surface px-3 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-text-primary" heading={
-        <div>
-          <p className="text-lg font-semibold tracking-tight">Kesatrian</p>
-          <p className="text-xs text-text-secondary">Navigasi aplikasi</p>
-        </div>
-      }>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-[320px] max-w-[85vw] flex-col overflow-hidden bg-surface px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-text-primary shadow-xl">
+          <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
+            <div>
+              <Dialog.Title className="text-lg font-semibold tracking-tight">Kesatrian</Dialog.Title>
+              <Dialog.Description className="text-xs text-text-secondary">Navigasi aplikasi</Dialog.Description>
+            </div>
+            <Dialog.Close asChild>
+              <Button variant="ghost" size="icon" className="rounded-xl bg-surface-muted" aria-label="Tutup menu">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </Dialog.Close>
+          </div>
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain" aria-label="Menu navigasi">
           <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="full" onNavigate={() => setOpen(false)} />
         </nav>
@@ -61,7 +71,8 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
             <LogOut className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
-      </SheetContent>
-    </>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
