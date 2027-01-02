@@ -39,7 +39,7 @@ function SidebarMenuItemComponent({
 
   const rail = variant === "rail";
   const itemBase = cn(
-    "flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors duration-200 hover:bg-[#F2F2F7] hover:text-text-primary focus:bg-[#F2F2F7] focus:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+    "flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors duration-200 hover:bg-[#F2F2F7] hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
     rail && "md:justify-center lg:justify-start"
   );
 
@@ -67,7 +67,7 @@ function SidebarMenuItemComponent({
           aria-expanded={isOpen}
         >
           {item.icon && iconMap[item.icon]}
-          <span className={cn("flex-1", rail && "md:hidden lg:inline")}>{item.label}</span>
+          <span className={cn("flex-1 text-left", rail && "md:hidden lg:inline")}>{item.label}</span>
           <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", rail && "hidden lg:block", isOpen && "rotate-180")} />
         </button>
         <div
