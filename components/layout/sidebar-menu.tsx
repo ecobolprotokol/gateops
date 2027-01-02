@@ -29,27 +29,28 @@ function SidebarMenuItemComponent({
   depth: number;
   onNavigate?: () => void;
 }) {
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [expanded, setExpanded] = React.useState<boolean | null>(null);
   const hasChildren = item.children && item.children.length > 0;
   const isActive = item.href ? pathname === item.href || pathname.startsWith(item.href + "/") : false;
   const isChildActive = hasChildren
     ? item.children!.some(c => c.href ? pathname === c.href || pathname.startsWith(c.href + "/") : false)
     : false;
 
+  const isOpen = expanded ?? isChildActive;
   React.useEffect(() => {
-    if (isChildActive) setIsOpen(true);
-  }, [isChildActive]);
+    setExpanded(null);
+  }, [pathname]);
 
   const rail = variant === "rail";
   const itemBase = cn(
-    "flex w-full items-center min-h-11 gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200 hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+    "flex w-full items-center min-h-11 justify-start gap-3 text-left [&>svg]:shrink-0 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200 hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
     rail && "md:justify-center lg:justify-start"
   );
 
   if (hasChildren) {
     const firstChildHref = item.children!.find(c => c.href)?.href || "#";
     return (
-      <div className={cn("group", depth > 0 && (rail ? "md:pl-0 lg:pl-4" : "pl-4"))}>
+      <div className={cn("group", !rail && "my-2 rounded-2xl border border-border bg-surface-muted/40 p-1", depth > 0 && (rail ? "md:pl-0 lg:pl-4" : "pl-4"))}>
         {rail && (
           <Link
             href={firstChildHref}
@@ -65,13 +66,13 @@ function SidebarMenuItemComponent({
           className={cn(
             itemBase,
             rail ? "hidden lg:flex" : "flex",
-            isActive || isChildActive ? "bg-surface-muted text-accent" : "text-text-secondary"
+            isActive || isChildActive ? "text-accent" : "text-text-primary"
           )}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => setExpanded(!isOpen)}
           aria-expanded={isOpen}
         >
           {item.icon && iconMap[item.icon]}
-          <span className={cn("flex-1 text-left", rail && "md:hidden lg:inline")}>{item.label}</span>
+          <span className={cn("min-w-0 flex-1 text-left font-semibold", rail && "md:hidden lg:inline")}>{item.label}</span>
           <ChevronDown className={cn("h-4 w-4 transition-transform duration-200", rail && "hidden lg:block", isOpen && "rotate-180")} />
         </button>
         <div
@@ -79,7 +80,7 @@ function SidebarMenuItemComponent({
             "overflow-hidden transition-all duration-200",
             rail && "md:mt-1",
             isOpen ? "lg:mt-1 lg:max-h-96 lg:opacity-100" : "lg:max-h-0 lg:opacity-0",
-            !rail && (isOpen ? "mt-1" : "max-h-0 opacity-0 invisible"),
+            !rail && (isOpen ? "mt-1 space-y-0.5 border-l border-border ml-5 pl-2" : "hidden"),
             rail && !isOpen && "lg:invisible"
           )}
           role="group"
@@ -107,8 +108,8 @@ function SidebarMenuItemComponent({
       onNavigate={onNavigate}
       className={cn(
         itemBase,
-        depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "pl-8"),
-        isActive ? "bg-surface-muted text-accent" : "text-text-secondary hover:text-text-primary"
+        depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "min-h-10 px-2 text-[13px]"),
+        isActive ? "bg-surface-muted font-semibold text-accent" : "text-text-secondary hover:text-text-primary"
       )}
       aria-current={isActive ? "page" : undefined}
       aria-label={item.label}
