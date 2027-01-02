@@ -20,6 +20,24 @@ Kesatrian administrative services use a modular monolith within the existing Nex
 
 These are target boundaries, not a claim that existing code has already been migrated.
 
+## Database module boundaries
+
+The schema entry point remains `server/db/schema.ts` for Drizzle and existing application imports.
+
+| Schema file | Responsibility |
+| --- | --- |
+| identity-schema.ts | Accounts, sessions, registration and rate limits |
+| passkey-schema.ts | Existing passkey authentication records |
+| audit-schema.ts | Shared audit records |
+| connect-schema.ts | News and related media/read records |
+| operations-schema.ts | Existing legacy administrative records |
+
+Initialize identity before dependent schema factories. Keep existing table names, exported symbols, column definitions, constraints and foreign keys stable during structural refactors. Domain services should use the shared database connection; schema factories must not perform database operations.
+
+These schema boundaries are not independent databases or authorization boundaries. Planned services must define their own access policies before activation. Do not infer service ownership solely from a legacy table name.
+
+Schema extraction passed CI validation and browser smoke tests at commit `51ece63`. Generated SQL equivalence, production deployment and Android compatibility still require separate verification.
+
 ## Module lifecycle
 Connect is available through its existing news administration route. Permit (ordinary administrative requests), Office, Residence, Care and Asset remain planned. Do not expose planned modules as active links.
 
