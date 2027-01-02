@@ -8,7 +8,7 @@ import { SidebarMenu } from "./sidebar-menu";
 import { logoutAction } from "@/app/actions/auth";
 import { stopNativeGps } from "@/lib/native-gps";
 import { iconMap } from "./navigation-icons";
-import { menuItems, type AppRole, type SidebarMenuItem } from "./navigation-config";
+import { menuItems, type AppRole } from "./navigation-config";
 import { PanelLeftClose } from "lucide-react";
 
 interface SidebarProps {
