@@ -39,7 +39,7 @@ export function AdminShell({ children, role, user }: AdminShellProps) {
       <MobileTopbar role={role} user={user} />
       <main className={`transition-[margin] duration-200 ${menuOpen ? "md:ml-[260px]" : "md:ml-0"}`}>
         <PageGuide />
-        <div className="mx-auto w-full max-w-[1200px] p-4 pb-24 lg:p-6 lg:pb-6">
+        <div className="mx-auto w-full max-w-[1200px] p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6 lg:p-6">
           {pathname === "/komando" && role === "SUPER_ADMIN" && (
             <div className="mb-4"><ServiceLauncher role={role} /></div>
           )}
