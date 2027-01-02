@@ -21,6 +21,8 @@ function SidebarMenuItemComponent({
   variant,
   depth = 0,
   onNavigate,
+  groupOpen,
+  onGroupToggle,
 }: {
   item: SidebarMenuItem;
   pathname: string;
@@ -28,6 +30,8 @@ function SidebarMenuItemComponent({
   variant: "rail" | "full";
   depth: number;
   onNavigate?: () => void;
+  groupOpen?: boolean;
+  onGroupToggle?: () => void;
 }) {
   const [expanded, setExpanded] = React.useState<boolean | null>(null);
   const hasChildren = item.children && item.children.length > 0;
@@ -36,7 +40,7 @@ function SidebarMenuItemComponent({
     ? item.children!.some(c => c.href ? pathname === c.href || pathname.startsWith(c.href + "/") : false)
     : false;
 
-  const isOpen = expanded ?? isChildActive;
+  const isOpen = groupOpen ?? expanded ?? isChildActive;
   React.useEffect(() => {
     setExpanded(null);
   }, [pathname]);
@@ -50,7 +54,7 @@ function SidebarMenuItemComponent({
   if (hasChildren) {
     const firstChildHref = item.children!.find(c => c.href)?.href || "#";
     return (
-      <div className={cn("group", !rail && "my-2 rounded-2xl border border-border bg-surface-muted/40 p-1", depth > 0 && (rail ? "md:pl-0 lg:pl-4" : "pl-4"))}>
+      <div className={cn("group", !rail && "rounded-xl border border-border bg-surface-muted/40 p-0.5", depth > 0 && (rail ? "md:pl-0 lg:pl-4" : "pl-4"))}>
         {rail && (
           <Link
             href={firstChildHref}
@@ -68,7 +72,7 @@ function SidebarMenuItemComponent({
             rail ? "hidden lg:flex" : "flex",
             isActive || isChildActive ? "text-accent" : "text-text-primary"
           )}
-          onClick={() => setExpanded(!isOpen)}
+          onClick={onGroupToggle ?? (() => setExpanded(!isOpen))}
           aria-expanded={isOpen}
         >
           {item.icon && iconMap[item.icon]}
@@ -80,7 +84,7 @@ function SidebarMenuItemComponent({
             "overflow-hidden transition-all duration-200",
             rail && "md:mt-1",
             isOpen ? "lg:mt-1 lg:max-h-96 lg:opacity-100" : "lg:max-h-0 lg:opacity-0",
-            !rail && (isOpen ? "mt-1 space-y-0.5 border-l border-border ml-5 pl-2" : "hidden"),
+            !rail && (isOpen ? "mb-1 space-y-0.5 border-l border-border ml-5 pl-2" : "hidden"),
             rail && !isOpen && "lg:invisible"
           )}
           role="group"
@@ -108,7 +112,7 @@ function SidebarMenuItemComponent({
       onNavigate={onNavigate}
       className={cn(
         itemBase,
-        depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "min-h-10 px-2 text-[13px]"),
+        depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "min-h-10 px-2 text-[13px] [&>svg]:h-4 [&>svg]:w-4"),
         isActive ? "bg-surface-muted font-semibold text-accent" : "text-text-secondary hover:text-text-primary"
       )}
       aria-current={isActive ? "page" : undefined}
@@ -121,6 +125,9 @@ function SidebarMenuItemComponent({
 }
 
 export function SidebarMenu({ items, pathname, iconMap, variant = "rail", onNavigate }: SidebarMenuProps) {
+  const [selection, setSelection] = React.useState<{ pathname: string; group: string | null } | null>(null);
+  const activeGroup = items.find(item => item.children?.some(child => child.href && (pathname === child.href || pathname.startsWith(child.href + "/"))))?.label ?? null;
+  const openGroup = selection?.pathname === pathname ? selection.group : activeGroup;
   return (
     <>
       {items.map(item => (
@@ -131,6 +138,8 @@ export function SidebarMenu({ items, pathname, iconMap, variant = "rail", onNavi
           iconMap={iconMap}
           variant={variant}
           depth={0}
+          groupOpen={variant === "full" ? openGroup === item.label : undefined}
+          onGroupToggle={variant === "full" ? () => setSelection({ pathname, group: openGroup === item.label ? null : item.label }) : undefined}
           onNavigate={onNavigate}
         />
       ))}
