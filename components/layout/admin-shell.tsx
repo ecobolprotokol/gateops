@@ -21,7 +21,7 @@ export function AdminShell({ children, role, user }: AdminShellProps) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className="min-h-dvh bg-surface">
       {menuOpen ? (
         <Sidebar role={role} user={user} onToggle={() => setMenuOpen(false)} />
       ) : (
