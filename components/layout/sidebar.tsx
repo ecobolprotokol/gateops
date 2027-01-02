@@ -30,7 +30,7 @@ export function Sidebar({ role, user, onToggle }: SidebarProps) {
   return (
     <aside className="fixed left-0 top-0 z-40 hidden h-full w-[260px] flex-col border-r border-border bg-white transition-transform duration-200 md:flex">
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
-        <Link href="/" className="text-base font-semibold tracking-tight">Yonzipur 9/LLB</Link>
+        <Link href="/" className="text-base font-semibold tracking-tight">Kesatrian</Link>
         <Button variant="ghost" size="icon" onClick={onToggle} aria-label="Tutup menu samping" title="Tutup menu">
           <PanelLeftClose className="h-5 w-5" />
         </Button>
