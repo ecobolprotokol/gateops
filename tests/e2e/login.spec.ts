@@ -40,11 +40,11 @@ test("initial Super Admin setup does not request a password", async ({ page }) =
   await expect(page.locator('input[id="password"]')).toHaveCount(0);
 });
 
-test("family registration does not request a password", async ({ page }) => {
+test("family registration does not request username or password", async ({ page }) => {
   await page.goto("/registrasi-keluarga");
   await expect(page.getByText("Registrasi Keluarga", { exact: true })).toBeVisible();
   await expect(page.locator('input[id="nrp"]')).toBeVisible();
   await expect(page.locator('input[id="nama"]')).toBeVisible();
-  await expect(page.locator('input[id="username"]')).toBeVisible();
+  await expect(page.locator('input[id="username"]')).toHaveCount(0);
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
 });
