@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { registerPersonnelAction } from "@/app/actions/registration";
+import { startRegistration, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 import { validateRegistrationTokenAction } from "@/app/actions/registration";
 
 interface DaftarPageProps {
@@ -31,6 +32,9 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
   const [submitError, setSubmitError] = React.useState("");
   const [submitSuccess, setSubmitSuccess] = React.useState(false);
+  const [passkeyBusy, setPasskeyBusy] = React.useState(false);
+  const [passkeyError, setPasskeyError] = React.useState("");
+  const [pendingAccountId, setPendingAccountId] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     const checkToken = async () => {
@@ -58,6 +62,39 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
     return Object.keys(errors).length === 0;
   };
 
+
+
+  const enrollPasskey = async (accountId: string, registrationToken: string) => {
+    if (!browserSupportsWebAuthn()) throw new Error("Browser ini belum mendukung Passkey.");
+    const post = async (body: object) => {
+      const res = await fetch("/api/auth/passkey/register", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        cache: "no-store", body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Pendaftaran Passkey gagal.");
+      return data;
+    };
+    const opts = await post({ action: "register-options", accountId, registrationToken });
+    const response = await startRegistration({ optionsJSON: opts.options });
+    const result = await post({ action: "register-verify", challengeId: opts.challengeId, response, accountId, registrationToken });
+    if (result.verified !== true) throw new Error("Verifikasi Passkey gagal.");
+  };
+
+  const retryPasskey = async () => {
+    if (!pendingAccountId) return;
+    setPasskeyBusy(true);
+    setPasskeyError("");
+    try {
+      await enrollPasskey(pendingAccountId, token);
+      setSubmitSuccess(true);
+    } catch (e) {
+      setPasskeyError(e instanceof Error ? e.message : "Pendaftaran Passkey gagal. Coba lagi.");
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
@@ -82,7 +119,22 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
           setSubmitError(errorMsg);
         }
       } else {
-        setSubmitSuccess(true);
+        const accountId = (result as { account?: { id: string } }).account?.id;
+        if (!accountId) {
+          setSubmitError("Pendaftaran berhasil tetapi akun tidak ditemukan. Hubungi admin.");
+          return;
+        }
+        setPendingAccountId(accountId);
+        setPasskeyBusy(true);
+        setPasskeyError("");
+        try {
+          await enrollPasskey(accountId, token);
+          setSubmitSuccess(true);
+        } catch (e) {
+          setPasskeyError(e instanceof Error ? e.message : "Pendaftaran Passkey gagal. Coba lagi.");
+        } finally {
+          setPasskeyBusy(false);
+        }
       }
     } catch {
       setSubmitError("Koneksi terputus. Periksa jaringan Anda, lalu coba lagi.");
@@ -222,7 +274,25 @@ export default function DaftarPage({ params: _params }: DaftarPageProps) {
               </div>
 
 
-              <Button type="submit" className="w-full" disabled={formLoading}>
+              {passkeyError && (
+                <div className="p-3 rounded-[8px] bg-danger/10 text-danger text-sm" role="alert">
+                  {passkeyError}
+                  {pendingAccountId && (
+                    <div className="mt-2">
+                      <Button type="button" size="sm" disabled={passkeyBusy} onClick={retryPasskey}>
+                        {passkeyBusy ? "Mendaftarkan..." : "Coba lagi daftar Passkey"}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {passkeyBusy && (
+                <div className="p-3 rounded-[8px] bg-accent/10 text-accent text-sm" role="status">
+                  Mendaftarkan Passkey... Ikuti petunjuk di perangkat Anda.
+                </div>
+              )}
+
+              <Button type="submit" className="w-full" disabled={formLoading || passkeyBusy}>
                 {formLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : "Daftar"}
               </Button>
             </form>

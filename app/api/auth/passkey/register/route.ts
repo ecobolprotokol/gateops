@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { isTrustedPasskeyOrigin } from "@/server/auth/passkey-config";
-import { finishPasskeyRegistration, beginRegistrationReauthentication, authorizeRegistrationWithPasskey } from "@/server/auth/passkey-registration";
+import { finishPasskeyRegistration, beginRegistrationReauthentication, authorizeRegistrationWithPasskey, beginRegistrationPasskey, finishRegistrationPasskeyUnauth } from "@/server/auth/passkey-registration";
 
 export const runtime = "nodejs";
 
@@ -29,6 +29,14 @@ export async function POST(request: Request) {
       return result ? reply(result) : reply({ error: "Autentikasi ulang gagal." }, 403);
     }
     if (body.action === "options") return reply({ error: "Pendaftaran awal harus melalui pemulihan Passkey oleh Super Admin." }, 403);
+    if (body.action === "register-options" && typeof body.accountId === "string" && typeof body.registrationToken === "string") {
+      const result = await beginRegistrationPasskey(body.accountId, body.registrationToken);
+      return result ? reply(result) : reply({ error: "Pendaftaran passkey tidak diizinkan." }, 403);
+    }
+    if (body.action === "register-verify" && typeof body.challengeId === "string" && body.response && typeof body.response === "object" && typeof body.accountId === "string" && typeof body.registrationToken === "string") {
+      const verified = await finishRegistrationPasskeyUnauth(body.challengeId, body.response as RegistrationResponseJSON, body.accountId, body.registrationToken);
+      return verified ? reply({ verified: true }) : reply({ error: "Verifikasi passkey gagal." }, 400);
+    }
     if (body.action === "verify" && typeof body.challengeId === "string" && body.response && typeof body.response === "object") {
       const verified = await finishPasskeyRegistration(body.challengeId, body.response as RegistrationResponseJSON);
       return verified ? reply({ verified: true }) : reply({ error: "Verifikasi passkey gagal." }, 400);
