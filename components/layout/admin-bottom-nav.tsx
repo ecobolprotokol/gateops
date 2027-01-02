@@ -2,23 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Newspaper, Settings } from "lucide-react";
+import { Home, Settings } from "lucide-react";
+import { availableServiceModules } from "@/core/modules/registry";
+import { iconMap } from "./navigation-icons";
 
 const links = [
-  { href: "/kesatrian", label: "Beranda", Icon: Home },
-  { href: "/pengelolaan/berita", label: "Connect", Icon: Newspaper },
-  { href: "/pengaturan", label: "Pengaturan", Icon: Settings },
+  { href: "/kesatrian", label: "Beranda", icon: <Home className="h-5 w-5" aria-hidden="true" /> },
+  ...availableServiceModules("SUPER_ADMIN").map(module => ({ ...module, icon: iconMap[module.icon] })),
+  { href: "/pengaturan", label: "Pengaturan", icon: <Settings className="h-5 w-5" aria-hidden="true" /> },
 ];
 
 export function AdminBottomNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Navigasi layanan administratif" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      {links.map(({ href, label, Icon }) => {
+      {links.map(({ href, label, icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
           <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent font-semibold" : "text-text-secondary"}`}>
-            <Icon className="h-5 w-5" aria-hidden="true" />
+            <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
             {label}
           </Link>
         );
