@@ -1,4 +1,6 @@
-export type AppRole = "SUPER_ADMIN" | "KOMANDAN" | "PERSONEL" | "PERSIT";
+import { availableServiceModules, type ModuleRole } from "@/core/modules/registry";
+
+export type AppRole = ModuleRole;
 
 export interface SidebarMenuItem {
   label: string;
@@ -33,7 +35,7 @@ export const menuItems: Record<AppRole, SidebarMenuItem[]> = {
         { label: "Verifikasi Keluarga", href: "/keluarga/verifikasi", icon: "UserCheck" },
       ],
     },
-    { label: "Connect", icon: "Newspaper", children: administrationItems.filter(item => item.href === "/pengelolaan/berita") },
+    ...availableServiceModules("SUPER_ADMIN"),
     { label: "Administrasi Sistem", icon: "SlidersHorizontal", children: administrationItems.filter(item => item.href !== "/pengelolaan/berita") },
     { label: "Pengaturan", href: "/pengaturan", icon: "Settings" },
   ],
