@@ -31,14 +31,14 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
   return (
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-white px-4 md:hidden">
-        <Link href="/" className="text-base font-semibold tracking-tight">
+        <Link href={role === "SUPER_ADMIN" ? "/kesatrian" : "/"} className="text-base font-semibold tracking-tight text-text-primary">
           Kesatrian
         </Link>
         <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Buka menu">
           <Menu className="h-5 w-5" aria-hidden="true" />
         </Button>
       </header>
-      <SheetContent open={open} onOpenChange={setOpen} side="left" className="w-[280px] max-w-[80vw]">
+      <SheetContent open={open} onOpenChange={setOpen} side="left" className="w-[280px] max-w-[80vw] overflow-y-auto bg-white text-text-primary">
         <nav className="space-y-1" aria-label="Menu navigasi">
           <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="full" />
         </nav>
