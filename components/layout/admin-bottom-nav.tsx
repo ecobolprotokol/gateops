@@ -15,11 +15,11 @@ const links = [
 export function AdminBottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigasi layanan administratif" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Navigasi layanan administratif" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
       {links.map(({ href, label, icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent font-semibold" : "text-text-secondary"}`}>
+          <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${active ? "text-accent font-semibold" : "text-text-secondary"}`}>
             <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center [&>svg]:h-5 [&>svg]:w-5">{icon}</span>
             {label}
           </Link>
