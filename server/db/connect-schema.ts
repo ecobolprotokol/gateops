@@ -12,9 +12,9 @@ import {
 import { sql } from "drizzle-orm";
 
 export function createConnectSchema(accounts: typeof import("./schema").accounts) {
-  export const newsAudienceEnum = pgEnum("news_audience", ["SEMUA", "PRAJURIT", "ADMIN"]);
+  const newsAudienceEnum = pgEnum("news_audience", ["SEMUA", "PRAJURIT", "ADMIN"]);
 
-  export const news = pgTable(
+  const news = pgTable(
     "news",
     {
       id: uuid("id").primaryKey().defaultRandom(),
@@ -51,14 +51,14 @@ export function createConnectSchema(accounts: typeof import("./schema").accounts
     })
   );
 
-  export const newsMedia = pgTable("news_media", {
+  const newsMedia = pgTable("news_media", {
     newsId: uuid("news_id").notNull().references(() => news.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(),
     mime: text("mime").notNull(),
     payload: text("payload").notNull(),
   }, t => ({ uniqueMedia: uniqueIndex("news_media_unique").on(t.newsId, t.kind) }));
 
-  export const newsReads = pgTable(
+  const newsReads = pgTable(
     "news_reads",
     {
       id: uuid("id").primaryKey().defaultRandom(),
@@ -77,5 +77,5 @@ export function createConnectSchema(accounts: typeof import("./schema").accounts
     })
   );
 
-  return { news, newsMedia, newsReads };
+  return { newsAudienceEnum, news, newsMedia, newsReads };
 }
