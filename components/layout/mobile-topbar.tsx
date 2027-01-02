@@ -11,7 +11,7 @@ import { menuItems } from "./navigation-config";
 import { iconMap } from "./navigation-icons";
 import { logoutAction } from "@/app/actions/auth";
 import { stopNativeGps } from "@/lib/native-gps";
-import { Menu } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 
 interface MobileTopbarProps {
   role: "SUPER_ADMIN" | "KOMANDAN";
@@ -38,18 +38,18 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </Button>
       </header>
-      <SheetContent open={open} onOpenChange={setOpen} side="left" className="flex h-dvh w-[320px] max-w-[85vw] flex-col gap-0 overflow-hidden bg-surface p-4 text-text-primary" heading={
+      <SheetContent open={open} onOpenChange={setOpen} side="left" className="flex h-auto max-h-full w-[320px] max-w-[85vw] flex-col gap-0 overflow-hidden bg-surface px-3 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-text-primary" heading={
         <div>
           <p className="text-lg font-semibold tracking-tight">Kesatrian</p>
           <p className="text-xs text-text-secondary">Navigasi aplikasi</p>
         </div>
       }>
-        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-1" aria-label="Menu navigasi">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain" aria-label="Menu navigasi">
           <SidebarMenu items={items} pathname={pathname} iconMap={iconMap} variant="full" onNavigate={() => setOpen(false)} />
         </nav>
-        <div className="mt-4 shrink-0 rounded-2xl border border-border bg-surface-muted p-3">
-          <div className="flex items-center gap-3 px-2 py-1">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface font-semibold">{user.nama.charAt(0).toUpperCase()}</div>
+        <div className="mt-3 flex shrink-0 items-center gap-2 rounded-xl border border-border bg-surface-muted p-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface font-semibold">{user.nama.charAt(0).toUpperCase()}</div>
           <div className="min-w-0">
           <p className="truncate text-sm font-medium text-text-primary">{user.nama}</p>
           <p className="text-label-sm capitalize text-text-secondary">
@@ -57,8 +57,8 @@ export function MobileTopbar({ role, user }: MobileTopbarProps) {
           </p>
           </div>
           </div>
-          <Button variant="outline" className="mt-3 w-full rounded-xl" onClick={handleLogout}>
-            Keluar
+          <Button variant="outline" size="icon" className="shrink-0 rounded-xl" onClick={handleLogout} aria-label="Keluar" title="Keluar">
+            <LogOut className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
       </SheetContent>
