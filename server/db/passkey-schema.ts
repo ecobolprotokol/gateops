@@ -9,7 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
-export function createPasskeySchema(accounts: any) {
+export function createPasskeySchema(accounts: typeof import("./schema").accounts) {
   const passkeys = pgTable("passkeys", {
     id: text("id").primaryKey(),
     accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
