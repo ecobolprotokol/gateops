@@ -11,6 +11,7 @@ interface SidebarMenuProps {
   pathname: string;
   iconMap: Record<string, React.ReactNode>;
   variant?: "rail" | "full";
+  onNavigate?: () => void;
 }
 
 function SidebarMenuItemComponent({
@@ -19,12 +20,14 @@ function SidebarMenuItemComponent({
   iconMap,
   variant,
   depth = 0,
+  onNavigate,
 }: {
   item: SidebarMenuItem;
   pathname: string;
   iconMap: Record<string, React.ReactNode>;
   variant: "rail" | "full";
   depth: number;
+  onNavigate?: () => void;
 }) {
   const [isOpen, setIsOpen] = React.useState(false);
   const hasChildren = item.children && item.children.length > 0;
@@ -50,6 +53,7 @@ function SidebarMenuItemComponent({
         {rail && (
           <Link
             href={firstChildHref}
+            onNavigate={onNavigate}
             className={cn(itemBase, "md:flex lg:hidden", isChildActive ? "bg-surface-muted text-accent" : "text-text-secondary")}
             aria-label={item.label}
           >
@@ -75,7 +79,8 @@ function SidebarMenuItemComponent({
             "overflow-hidden transition-all duration-200",
             rail && "md:mt-1",
             isOpen ? "lg:mt-1 lg:max-h-96 lg:opacity-100" : "lg:max-h-0 lg:opacity-0",
-            !rail && (isOpen ? "mt-1" : "max-h-0 opacity-0")
+            !rail && (isOpen ? "mt-1" : "max-h-0 opacity-0 invisible"),
+            rail && !isOpen && "lg:invisible"
           )}
           role="group"
           aria-label={item.label}
@@ -88,6 +93,7 @@ function SidebarMenuItemComponent({
               iconMap={iconMap}
               variant={variant}
               depth={depth + 1}
+              onNavigate={onNavigate}
             />
           ))}
         </div>
@@ -98,6 +104,7 @@ function SidebarMenuItemComponent({
   return (
     <Link
       href={item.href || "#"}
+      onNavigate={onNavigate}
       className={cn(
         itemBase,
         depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "pl-8"),
@@ -112,7 +119,7 @@ function SidebarMenuItemComponent({
   );
 }
 
-export function SidebarMenu({ items, pathname, iconMap, variant = "rail" }: SidebarMenuProps) {
+export function SidebarMenu({ items, pathname, iconMap, variant = "rail", onNavigate }: SidebarMenuProps) {
   return (
     <>
       {items.map(item => (
@@ -123,6 +130,7 @@ export function SidebarMenu({ items, pathname, iconMap, variant = "rail" }: Side
           iconMap={iconMap}
           variant={variant}
           depth={0}
+          onNavigate={onNavigate}
         />
       ))}
     </>
