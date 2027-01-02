@@ -205,7 +205,7 @@ export const persitLinks = pgTable(
   })
 );
 
-export const { news, newsMedia, newsReads } = createConnectSchema(accounts);
+export const { newsAudienceEnum, news, newsMedia, newsReads } = createConnectSchema(accounts);
 
 export const auditLogs = pgTable(
   "audit_logs",
