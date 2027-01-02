@@ -39,7 +39,7 @@ function SidebarMenuItemComponent({
 
   const rail = variant === "rail";
   const itemBase = cn(
-    "flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors duration-200 hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
+    "flex w-full items-center min-h-11 gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200 hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2",
     rail && "md:justify-center lg:justify-start"
   );
 
@@ -50,7 +50,7 @@ function SidebarMenuItemComponent({
         {rail && (
           <Link
             href={firstChildHref}
-            className={cn(itemBase, "md:flex lg:hidden", isChildActive ? "bg-surface-muted text-text-primary" : "text-text-secondary")}
+            className={cn(itemBase, "md:flex lg:hidden", isChildActive ? "bg-surface-muted text-accent" : "text-text-secondary")}
             aria-label={item.label}
           >
             {item.icon && iconMap[item.icon]}
@@ -61,7 +61,7 @@ function SidebarMenuItemComponent({
           className={cn(
             itemBase,
             rail ? "hidden lg:flex" : "flex",
-            isActive || isChildActive ? "bg-surface-muted text-text-primary" : "text-text-secondary"
+            isActive || isChildActive ? "bg-surface-muted text-accent" : "text-text-secondary"
           )}
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}
@@ -101,7 +101,7 @@ function SidebarMenuItemComponent({
       className={cn(
         itemBase,
         depth > 0 && (rail ? "md:pl-0 lg:pl-8" : "pl-8"),
-        isActive ? "bg-surface-muted text-text-primary" : "text-text-secondary hover:text-text-primary"
+        isActive ? "bg-surface-muted text-accent" : "text-text-secondary hover:text-text-primary"
       )}
       aria-current={isActive ? "page" : undefined}
       aria-label={item.label}
